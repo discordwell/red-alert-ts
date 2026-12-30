@@ -110,7 +110,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - A civilian who walks over a crate with a vehicle in it, on a map with a village, may own no vehicle. The original searched for one that he may, and never came back. The patch gives
   money instead, as the original does when the house has vehicles enough. So does the port.
 - A vehicle or a ship sets out in the same moment in which it gets the order, and a crate in its way can blow it up at once. It is so when it is shot at and drives away, when it goes
-  back to the place that it guards, comes out of the factory, makes room, goes on to the next place of its queue, or looks for a place to deploy. The original then went on with what
+  back to the place that it guards, comes out of the factory, makes room, goes on to the next place of its queue, looks for a place to deploy or for ore. The original then went on with what
   was gone, and crashed. The patch stops there. So does the port.
 - A harvester that was destroyed while the next place of its queue of moves was a refinery took this place from the queue again and again, until the original's stack was full. The
   patch lets it do so once. So does the port.

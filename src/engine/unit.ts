@@ -1987,6 +1987,8 @@ export class UnitClass extends DriveClass {
           this.Status = HARVESTING
           return 1
         } else {
+          if (!this.IsActive) return 1 // A crate blew it up.
+
           /*
           **	If the harvester isn't on Tiberium and it is not heading toward Tiberium, then
           **	force it to go into guard mode. This will prevent the harvester from repeatedly

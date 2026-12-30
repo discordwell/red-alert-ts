@@ -799,7 +799,7 @@ index 3affd8f..18e8911 100644
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
 diff --git a/RA/unit.cpp b/RA/unit.cpp
-index f2f608a..b8f178d 100644
+index f2f608a..d9c2948 100644
 --- a/RA/unit.cpp
 +++ b/RA/unit.cpp
 @@ -1004,6 +1004,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
@@ -847,6 +847,14 @@ index f2f608a..b8f178d 100644
  		/*
  		**	If this is a loaner unit and is is off the edge of the
  		**	map, then it gets eliminated. That is, unless it is carrying cargo. This means that
+@@ -2803,6 +2813,7 @@ int UnitClass::Mission_Harvest(void)
+ 				Status = HARVESTING;
+ 				return(1);
+ 			} else {
++				if (!IsActive) return(1);	// a crate blew it up
+ 
+ 				/*
+ 				**	If the harvester isn't on Tiberium and it is not heading toward Tiberium, then
 diff --git a/RA/vessel.cpp b/RA/vessel.cpp
 index fd22930..318318f 100644
 --- a/RA/vessel.cpp
