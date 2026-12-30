@@ -139,10 +139,10 @@ async function Play(): Promise<void> {
   Theme.Queue_Song(THEME_NONE)
 }
 
-/** A mission is loaded: its map appears, and the briefing on top of it. */
+/** A mission is loaded: its map appears, and the briefing on top of it. The maps of skirmishes hold briefings of other missions, which nobody is to see. */
 async function Begin(): Promise<void> {
   await loop.Show(Fade_To(GamePalette, FADE_PALETTE_MEDIUM))
-  await Restate_Mission()
+  if (Session.Type === GAME_NORMAL) await Restate_Mission()
 }
 
 /** The keys and the mouse belong to the game while it runs, and not to the page. */
