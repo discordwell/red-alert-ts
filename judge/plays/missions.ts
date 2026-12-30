@@ -1,0 +1,148 @@
+// What single missions ask of the general, beyond beating everybody.
+
+import * as ra from '../../src/engine/all.ts'
+import type { Foot, General } from './general.ts'
+import type { Mine } from './hands.ts'
+import { alive, apart, cellOf, HARMLESS, nameOf } from './player.ts'
+
+/** It runs from one `yield` to the next in each tick. */
+export type Script = Generator<void, void, void>
+
+const at = (x: number, y: number): number => ra.XY_Cell(x, y)
+const infantry = (o: ra.ObjectClass): boolean => o.What_Am_I() === ra.RTTI_INFANTRY
+
+const { Map: map, Scen } = ra
+const BRIDGES: readonly number[] = [ra.TEMPLATE_BRIDGE1, ra.TEMPLATE_BRIDGE2, ra.TEMPLATE_BRIDGE1H, ra.TEMPLATE_BRIDGE2H, ra.TEMPLATE_BRIDGE_1A, ra.TEMPLATE_BRIDGE_1B, ra.TEMPLATE_BRIDGE_2A, ra.TEMPLATE_BRIDGE_2B]
+
+/** Tanya lays her charges under one bridge after the other, the nearest first. */
+function* bridges(g: General): Script {
+  g.plan.wave = 1
+  const tanya = yield* g.meet(/^E7$/)
+  const doctors = g.take(/^MEDI$/)
+  const fear = g.dice.pick([0.3, 1, 1, 2, 4])
+  yield* g.wait(g.dice.below(400))
+  while (Scen.BridgeCount > 0) {
+    const cells = map.Array.filter((cell) => BRIDGES.includes(cell.TType) && cell.Land_Type() !== ra.LAND_WATER).map((cell) => cell.ID)
+    const target = g.closest(tanya, cells, fear)
+    if (target < 0) return
+    const count = Scen.BridgeCount
+    const hurt = () => tanya.Strength < 70 && doctors.some((o) => alive(o) && apart(cellOf(o), cellOf(tanya)) < 8)
+    while (alive(tanya) && !(yield* g.walk([tanya, ...doctors], target, { near: 2, fear, until: hurt }))) return
+    if (hurt()) {
+      yield* g.walk([tanya], cellOf(doctors.find(alive)!), { near: 1, fear })
+      for (let i = 0; i < 400 && hurt(); i++) yield
+      if (apart(cellOf(tanya), target) > 2) continue
+    }
+    for (let i = 0; i < 300 && Scen.BridgeCount === count; i++) {
+      if (i % 60 === 0) g.hands.click([tanya], target)
+      yield
+    }
+  }
+}
+
+/** Sends somebody into a building: a spy to look around, an engineer to take it. */
+function* enter(g: General, who: Foot, building: ra.ObjectClass): Script {
+  yield* g.walk([who], cellOf(building), { near: 2, fear: 3, shoot: false })
+  yield* g.press([who], building)
+}
+
+/** The nearest building of this type that is not his. */
+const nearest = (g: General, who: Foot, names: RegExp): Mine | undefined =>
+  g.foes.filter((foe) => names.test(nameOf(foe))).sort((a, b) => who.Distance_Abstract(a) - who.Distance_Abstract(b))[0]
+
+/** Tanya blows up everything of this type, the nearest first. */
+function* demolish(g: General, tanya: Foot, names: RegExp): Script {
+  for (;;) {
+    const cells = g.foes.filter((foe) => names.test(nameOf(foe)))
+    const target = cells.sort((a, b) => tanya.Distance_Abstract(a) - tanya.Distance_Abstract(b))[0]
+    if (target === undefined || !alive(tanya)) return
+    yield* g.walk([tanya], cellOf(target), { near: 2, fear: 2 })
+    yield* g.press([tanya], target)
+  }
+}
+
+function* board(g: General, who: Foot, craft: RegExp): Script {
+  const ship = yield* g.sight(craft)
+  while (ship.What_Am_I() === ra.RTTI_AIRCRAFT && ship.Height > 0) yield
+  yield* g.walk([who], cellOf(ship), { near: 2, fear: 2 })
+  yield* g.press([who], ship)
+}
+
+/** The spy opens the way to Tanya's prison, she shoots the way free for the helicopter, and then the army comes and takes the enemy's yard. */
+function* prison(g: General): Script {
+  g.plan.attack = false
+  const spy = yield* g.meet(/^SPY$/)
+  yield* enter(g, spy, nearest(g, spy, /^WEAP$/)!)
+  const tanya = yield* g.meet(/^E7$/)
+  yield* demolish(g, tanya, /^SAM$/)
+  yield* board(g, tanya, /^TRAN$/)
+  const engineer = yield* g.meet(/^E6$/)
+  const engineers = [engineer, ...g.take(/^E6$/)]
+  const yard = nearest(g, engineer, /^FACT$/)!
+  // Shot to a quarter it can be taken
+  g.plan.goal = (foe) => foe === yard ? yard.Strength * 4 > yard.Class_Of().MaxStrength : !HARMLESS.test(nameOf(foe)) && apart(cellOf(foe), cellOf(yard)) < 12
+  g.plan.attack = true
+  g.plan.wave = 1
+  while (yard.Strength * 4 > yard.Class_Of().MaxStrength) yield
+  for (const man of engineers) if (alive(yard) && !g.mine(yard)) yield* enter(g, man, yard)
+  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe))
+  g.plan.wave = 14
+}
+
+/** The chronosphere has to be taken unhurt, so nobody may shoot at it: the enemy dies around it. */
+function* spare(g: General): Script {
+  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'PDOX'
+}
+
+/** Two lorries have to get through to the far corner. They wait at home until the way is free. */
+function* lorries(g: General, x: number, y: number): Script {
+  const cars = g.take(/^TRUK$/)
+  // The enemy's ships reach far, but not to the way
+  while (g.foes.some((foe) => foe.What_Am_I() !== ra.RTTI_VESSEL && !HARMLESS.test(nameOf(foe)))) yield
+  for (const car of cars) yield* g.walk([car], at(x, y), { near: 0, shoot: false })
+}
+
+export const SCRIPTS: Record<string, (general: General) => Script> = {
+  // Tanya shoots the two guards of the laboratory, and the scientist goes to the helicopter
+  *SCG01EA(g) {
+    g.plan.wave = 1
+    g.plan.goal = (foe) => infantry(foe) && ra.Cell_Y(cellOf(foe)) < 62
+    const tanya = yield* g.meet(/^E7$/)
+    yield* g.wait(900)
+    yield* g.walk([tanya], at(62, 63), { until: () => g.men.some((o) => nameOf(o) === 'EINSTEIN') })
+    const einstein = yield* g.meet(/^EINSTEIN$/)
+    const helicopter = yield* g.sight(/^TRAN$/)
+    while (helicopter.Height > 0) yield
+    yield* g.walk([einstein], cellOf(helicopter), { near: 2, shoot: false })
+    yield* g.press([einstein], helicopter)
+  },
+  SCG03EA: bridges,
+  SCG03EB: bridges,
+  // Little ore: what there is goes into one great crowd of men
+  *SCU02EA(g) {
+    Object.assign(g.plan, { guns: 0, refineries: 1, barracks: 2, wave: 13 })
+  },
+  // The enemy sits on the other shore
+  *SCG06EA(g) {
+    Object.assign(g.plan, { shore: true, ships: true, guns: 2 })
+  },
+  *SCG06EB(g) {
+    Object.assign(g.plan, { shore: true, ships: true, guns: 2 })
+  },
+  // It is the village itself that has to go
+  *SCU01EA(g) {
+    g.plan.wave = 1
+    g.plan.goal = (foe) => !/^(BARL|BRL3)$/.test(nameOf(foe))
+  },
+  // The spy runs from hut to hut
+  *SCU03EA(g) {
+    g.plan.wave = 1
+    g.plan.goal = (foe) => nameOf(foe) === 'SPY' || (infantry(foe) && !g.foes.some((o) => nameOf(o) === 'SPY'))
+  },
+  SCU06EA: (g) => lorries(g, 84, 9),
+  SCU06EB: (g) => lorries(g, 86, 11),
+  SCU13EA: spare,
+  SCU13EB: spare,
+  SCG05EA: prison,
+  SCG05EC: prison,
+}

@@ -28,8 +28,10 @@ node judge/run.ts SCU02EA --orders judge/orders/SCU02EA-build.txt
 node judge/run.ts --player 7 --ticks 12000     # orders by chance: the player with seed 7 plays each mission in the port, then both get his orders
 node judge/run.ts --player 7 --skirmish random # and a skirmish on each map, against 1 to 7 computers
 node judge/run.ts --clicker 7 --ticks 2000     # a player with mouse and keyboard: what each click orders, selects and scrolls has to be the same too
-node judge/run.ts SCG01EA --clicks judge/clicks/SCG01EA-won.txt --difficulty 0 --ticks 2480   # and a whole play with the mouse, made in a browser
-node judge/run.ts --player 7 --saved "300 1000"  # the port saves before these ticks, plays another mission, and goes on with the saved game
+node judge/run.ts SCG01EA --clicks clicks.txt  # and with clicks from a file
+node judge/plays/generate.ts SCU04EA -plan win -difficulty 0 -ticks 60000 -watch 5000 -out play.txt    # a general plays a mission
+node judge/run.ts play.txt                      # and both sides play it again
+node judge/run.ts --plays                       # every whole play that is kept in judge/orders
 node judge/run.ts --out judge/results/port.json && node judge/table.ts    # the table in README.md
 node judge/detail.ts SCG01EA 77           # what the original does in tick 77, function by function
 node judge/detail.ts SCG01EA 77 UNIT 1    # and only to this vehicle
@@ -57,7 +59,8 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `format.ts` | The record that both sides write once per tick, and the file of orders |
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
-| `plays/` | A player who watches the port play and gives orders by chance: `hands.ts` is his mouse and keyboard, `random.ts` what he does with them. `clicker.ts` clicks on the screen instead |
+| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `generate.ts` starts them |
+| `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |
 | `original.ts` | Starts the programs and reads the original's log of a tick |

@@ -1,0 +1,2 @@
+# SCG05EC -seed 1 -difficulty 1 -ticks 646 lost
+160 MEGAMISSION INFANTRY:32 2 0 153846696

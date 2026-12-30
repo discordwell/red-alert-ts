@@ -1,5 +1,4 @@
-// The dialog behind the button at the top left and the Escape key: what GOPTIONS.CPP, GAMEDLG.CPP, SOUNDDLG.CPP and VISUDLG.CPP of the
-// original offer.
+// The dialog behind the button at the top left and the Escape key: what GOPTIONS.CPP, GAMEDLG.CPP and SOUNDDLG.CPP of the original offer.
 
 import {
   CCINIClass, EventClass_DESTRUCT, EventClass_GAMESPEED, EventClass_Int, EventClass_Type, G, GAME_NORMAL, Int_Times_Fixed, Load_Alloc_Data, MOUSE_NORMAL, Map, Options,
@@ -15,18 +14,6 @@ const SCROLLS = OptionsClass.MAX_SCROLL_SETTING - 1
 /** The original shows the briefing once more when there is no film of it. */
 export async function Restate_Mission(): Promise<void> {
   if (Scen.BriefingText !== '') await Tell('Briefing', [Scen.BriefingText])
-}
-
-/** What the player sees changes at once: VISUDLG.CPP. */
-function Visual_Controls(): HTMLElement[] {
-  const Gauge = (name: string, value: fixed, changed: (value: fixed) => void): HTMLElement =>
-    Labelled(name, Slider(Int_Times_Fixed(256, value), 256, (now) => changed(fixed(now, 256))))
-  return [
-    Gauge('Brightness', Options.Get_Brightness(), (value) => Options.Set_Brightness(value)),
-    Gauge('Colour', Options.Get_Saturation(), (value) => Options.Set_Saturation(value)),
-    Gauge('Contrast', Options.Get_Contrast(), (value) => Options.Set_Contrast(value)),
-    Gauge('Tint', Options.Get_Tint(), (value) => Options.Set_Tint(value)),
-  ]
 }
 
 /** What the player hears changes at once. */
@@ -95,7 +82,7 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
   for (;;) {
     const speed = Slider(SPEEDS - Options.GameSpeed, SPEEDS)
     const scrolling = Slider(SCROLLS - Options.ScrollRate, SCROLLS)
-    const answer = await Ask('Options', [Labelled('Speed', speed), Labelled('Scrolling', scrolling), ...Sound_Controls(), ...Visual_Controls()], answers)
+    const answer = await Ask('Options', [Labelled('Speed', speed), Labelled('Scrolling', scrolling), ...Sound_Controls()], answers)
     Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
     if (answer === 'resume') return

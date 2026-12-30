@@ -23,11 +23,11 @@ import {
   Frame, G, Map, Scen, Sound_Effect, Speak, _1_2,
 } from './all.ts'
 
+/** The frame in which AI last ran. */
+let _last = 0
+
 /** The number of credits on the screen, which runs after the player's money. */
 export class CreditClass {
-  /** The frame in which AI last ran. */
-  static Last = 0
-
   Credits: number = 0
   Current: number = 0
   IsToRedraw: boolean = false
@@ -73,8 +73,8 @@ export class CreditClass {
   }
 
   AI(forced = false): void {
-    if (!forced && Frame === CreditClass.Last) return
-    CreditClass.Last = Frame
+    if (!forced && Frame === _last) return
+    _last = Frame
 
     this.Credits = G.PlayerPtr!.Available_Money()
 

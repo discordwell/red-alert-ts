@@ -1,0 +1,2 @@
+# SCG05EA -seed 1 -difficulty 1 -ticks 1980 lost
+130 MEGAMISSION INFANTRY:34 2 0 156139976

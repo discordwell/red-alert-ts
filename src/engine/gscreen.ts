@@ -132,9 +132,6 @@ export class GScreenClass {
 
   Draw_It(_complete = false): void {}
 
-  /** C++ `HidPage.Clear()`: the page that is drawn on becomes black. Without drawing there is none. */
-  Clear_Page(): void {}
-
   Blit_Display(): void {
     throw new Untranslated('GScreenClass::Blit_Display')
   }

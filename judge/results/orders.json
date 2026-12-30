@@ -1,0 +1,345 @@
+{
+ "date": "2026-12-30",
+ "ticks": "12000",
+ "seed": "1",
+ "difficulty": "1",
+ "player": "1",
+ "missions": {
+  "SCG01EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG02EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG03EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG03EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG04EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG05EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG05EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG05EC": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG06EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG06EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG07EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG08EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG08EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG09EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG09EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG10EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG10EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG11EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG11EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG12EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG13EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG14EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU01EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU02EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU02EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU03EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU04EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU04EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU05EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU06EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU06EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU07EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU08EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU08EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU09EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU10EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU11EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU11EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU12EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU13EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU13EB": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU14EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  }
+ }
+}

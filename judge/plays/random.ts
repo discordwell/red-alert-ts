@@ -2,19 +2,14 @@
 // is no good at winning. He is there to lead both engines into every corner.
 
 import * as ra from '../../src/engine/all.ts'
-import { Dice } from './dice.ts'
-import type { Hands, Mine } from './hands.ts'
+import type { Mine } from './hands.ts'
+import { all, Player, typeOf } from './player.ts'
 
-const { G, Map: map } = ra
-const alive = (o: ra.ObjectClass) => o.IsActive && !o.IsInLimbo && o.Strength > 0
-const all = <T extends ra.ObjectClass>(heap: ra.TFixedIHeapClass<T>): T[] => heap.ActivePointers.filter(alive)
+const { Map: map } = ra
 
 const TYPES = [ra.RTTI_BUILDINGTYPE, ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.RTTI_VESSELTYPE, ra.RTTI_AIRCRAFTTYPE]
-const typeOf = (b: ra.BuildingClass) => ra.BuildingTypes.Raw_Ptr(b.Class)
 
-export class RandomPlayer {
-  private readonly hands: Hands
-  private readonly dice: Dice
+export class RandomPlayer extends Player {
   private readonly built = new Map<number, number>()
   /** What he can do, and how often in a hundred. */
   private readonly deeds: [number, () => void][] = [
@@ -22,13 +17,7 @@ export class RandomPlayer {
     [6, () => this.repair()], [2, () => this.sell()], [3, () => this.special()], [3, () => this.primary()], [3, () => this.hold()], [1, () => this.settings()],
   ]
 
-  constructor(hands: Hands, seed: number) {
-    this.hands = hands
-    this.dice = new Dice(seed)
-  }
-
-  /** Once per tick, where the game reads its input. */
-  think(): void {
+  override think(): void {
     if (this.hands.room < 30 || this.dice.below(6) > 0) return
     let at = this.dice.below(this.deeds.reduce((sum, [often]) => sum + often, 0))
     for (const [often, deed] of this.deeds) {
@@ -37,22 +26,6 @@ export class RandomPlayer {
     }
   }
 
-  private get player(): ra.HouseClass {
-    return G.PlayerPtr!
-  }
-  private mine(o: ra.TechnoClass): boolean {
-    return ra.Houses.Raw_Ptr(o.House) === this.player
-  }
-  private get buildings(): ra.BuildingClass[] {
-    return all(ra.Buildings).filter((b) => this.mine(b))
-  }
-  private get men(): Mine[] {
-    return ([...all(ra.Infantry), ...all(ra.Units), ...all(ra.Vessels), ...all(ra.Aircraft)] as Mine[]).filter((o) => this.mine(o))
-  }
-  private get foes(): Mine[] {
-    const others = [...all(ra.Buildings), ...all(ra.Units), ...all(ra.Infantry), ...all(ra.Vessels), ...all(ra.Aircraft)] as Mine[]
-    return others.filter((o) => !this.player.Is_Ally_Object(o))
-  }
   private cell(): number {
     const { MapCellX, MapCellY, MapCellWidth, MapCellHeight } = map
     return ra.XY_Cell(MapCellX + this.dice.below(MapCellWidth), MapCellY + this.dice.below(MapCellHeight))
@@ -65,22 +38,21 @@ export class RandomPlayer {
 
   /** Clicks on the sidebar: starts something, or puts a finished building down. */
   private produce(): void {
-    const icons = map.Column.flatMap((strip) => strip!.Buildables.slice(0, strip!.BuildableCount))
     for (const rtti of this.dice.some(TYPES, TYPES.length)) {
-      const factory = this.player.Fetch_Factory(rtti)
+      const factory = this.house.Fetch_Factory(rtti)
       if (factory !== null) {
         if (rtti === ra.RTTI_BUILDINGTYPE && factory.Has_Completed()) this.place(factory.Get_Object() as ra.BuildingClass | null)
         else if (!factory.Is_Building() && !factory.Has_Completed()) this.hands.give('PRODUCE', rtti, this.producing(rtti))
         continue
       }
-      let choice = icons.filter((icon) => icon.BuildableType === rtti && !this.player.Is_Hack_Prevented(rtti, icon.BuildableID)).map((icon) => icon.BuildableID)
+      let choice = this.offers(rtti)
       if (rtti === ra.RTTI_BUILDINGTYPE && this.dice.chance(80)) {
         // One of each first, and power when it runs short
         const plants = choice.filter((id) => id === ra.STRUCT_POWER || id === ra.STRUCT_ADVANCED_POWER)
         const least = Math.min(...choice.map((id) => this.built.get(id) ?? 0))
-        choice = this.player.Drain >= this.player.Power && plants.length > 0 ? plants : choice.filter((id) => (this.built.get(id) ?? 0) === least)
+        choice = this.house.Drain >= this.house.Power && plants.length > 0 ? plants : choice.filter((id) => (this.built.get(id) ?? 0) === least)
       }
-      if (choice.length === 0 || this.player.Available_Money() < 50) continue
+      if (choice.length === 0 || this.house.Available_Money() < 50) continue
       const id = this.dice.pick(choice)
       if (rtti === ra.RTTI_BUILDINGTYPE) this.built.set(id, (this.built.get(id) ?? 0) + 1)
       this.hands.give('PRODUCE', rtti, id)
@@ -88,7 +60,7 @@ export class RandomPlayer {
   }
 
   private producing(rtti: number): number {
-    const object = this.player.Fetch_Factory(rtti)!.Get_Object() as Mine | null
+    const object = this.house.Fetch_Factory(rtti)!.Get_Object() as Mine | null
     return object === null ? 0 : object.Class
   }
 
@@ -98,7 +70,7 @@ export class RandomPlayer {
     const type = typeOf(building)
     for (let i = 0; i < 80; i++) {
       const cell = this.near(ra.Coord_Cell(this.dice.pick(own).Coord), 7)
-      if (!map.Passes_Proximity_Check(type, this.player.Class, type.Occupy_List(true), cell)) continue
+      if (!map.Passes_Proximity_Check(type, this.house.Class, type.Occupy_List(true), cell)) continue
       if (building.Can_Enter_Cell(cell) !== ra.MOVE_OK && !this.dice.chance(2)) continue
       return this.hands.give('PLACE', ra.RTTI_BUILDING, cell)
     }
@@ -108,7 +80,7 @@ export class RandomPlayer {
   /** The other button on the sidebar. */
   private hold(): void {
     const rtti = this.dice.pick(TYPES)
-    const factory = this.player.Fetch_Factory(rtti)
+    const factory = this.house.Fetch_Factory(rtti)
     if (factory !== null && !factory.Has_Completed()) this.hands.give(factory.Is_Building() ? 'SUSPEND' : 'ABANDON', rtti)
   }
 
@@ -194,7 +166,7 @@ export class RandomPlayer {
     for (const b of this.buildings.slice(0, 20)) {
       const cell = this.near(ra.Coord_Cell(b.Coord), 4)
       const { Overlay, Owner } = map.Array[cell]!
-      if (Overlay !== ra.OVERLAY_NONE && ra.OverlayTypes.Raw_Ptr(Overlay).IsWall && Owner === ra.HouseTypes.Raw_Ptr(this.player.Class).House) walls.push(cell)
+      if (Overlay !== ra.OVERLAY_NONE && ra.OverlayTypes.Raw_Ptr(Overlay).IsWall && Owner === ra.HouseTypes.Raw_Ptr(this.house.Class).House) walls.push(cell)
     }
     if (walls.length > 0 && dice.chance(50)) return hands.give('SELLCELL', dice.pick(walls))
     const goods = [...this.buildings.filter(() => dice.chance(25)), ...all(ra.Units).filter((u) => this.mine(u))].filter((o) => o.Can_Demolish())
@@ -217,15 +189,15 @@ export class RandomPlayer {
   }
 
   private special(): void {
-    const { dice, hands, player } = this
+    const { dice, hands, house } = this
     if (map.IsTargettingMode === ra.SPC_CHRONO2) {
-      const object = ra.As_Techno(player.UnitToTeleport)
+      const object = ra.As_Techno(house.UnitToTeleport)
       const cell = this.cell()
       if (object !== null && object.Can_Teleport_Here(cell)) hands.give('SPECIAL_PLACE', ra.SPC_CHRONO2, cell, 0, 0)
       return
     }
     for (const weapon of dice.some([0, 1, 2, 3, 4, 5, 6], 7)) {
-      if (!player.SuperWeapon[weapon]!.Is_Ready()) continue
+      if (!house.SuperWeapon[weapon]!.Is_Ready()) continue
       const own = [...all(ra.Units), ...all(ra.Vessels)].filter((o) => this.mine(o))
       const helps = weapon === ra.SPC_IRON_CURTAIN || weapon === ra.SPC_CHRONOSPHERE
       const foes = this.foes
@@ -239,7 +211,7 @@ export class RandomPlayer {
     const { dice, hands } = this
     if (dice.chance(80)) return
     if (ra.Session.Type === ra.GAME_NORMAL) return hands.give('GAMESPEED', dice.below(7))
-    const others = ra.Houses.ActivePointers.filter((h) => h !== this.player && !h.IsDefeated && h.Class >= ra.HOUSE_MULTI1)
+    const others = ra.Houses.ActivePointers.filter((h) => h !== this.house && !h.IsDefeated && h.Class >= ra.HOUSE_MULTI1)
     if (others.length > 0) hands.give('ALLY', dice.pick(others).Class)
   }
 }

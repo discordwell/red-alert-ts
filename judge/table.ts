@@ -2,7 +2,11 @@
 //
 //   node judge/table.ts
 //
-// judge/results/port.json is this port, judge/results/older.json the older one. Either may be missing.
+// All of them lie in judge/results, and each may be missing:
+//   port.json      this port without orders
+//   orders.json    with the orders of a player who does things by chance: node judge/run.ts --player 1 --ticks 12000 --out judge/results/orders.json
+//   plays.json     the whole plays of judge/orders, won and lost: node judge/run.ts --plays --out judge/results/plays.json
+//   older.json     the older port without orders
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +16,7 @@ const BEGIN = '<!-- judge/table.ts writes from here -->'
 const END = '<!-- to here -->'
 
 const root = join(import.meta.dirname, '..')
-const [older, port] = ['older', 'port'].map((name): Results | null => {
+const [older, port, orders, plays] = ['older', 'port', 'orders', 'plays'].map((name): Results | null => {
   try {
     return JSON.parse(readFileSync(join(root, 'judge', 'results', `${name}.json`), 'utf8')) as Results
   } catch {
@@ -39,6 +43,13 @@ function course(mission: string): string {
   return result.draws === undefined || result.draws === null ? `all ${result.of}` : String(result.draws)
 }
 
+/** A whole play of a mission, `won` or `lost`: whether both sides agree up to its last tick. */
+function play(mission: string, end: string): string {
+  const result = plays?.missions[`${mission}-${end}`]
+  if (!result) return '-'
+  return result.failure === null && result.field === null ? `**all ${result.of}**` : cell(plays, `${mission}-${end}`)
+}
+
 const names = [...new Set([...Object.keys(older?.missions ?? {}), ...Object.keys(port?.missions ?? {})])].sort()
 const whole = (results: Results | null | undefined) =>
   Object.values(results?.missions ?? {}).filter((result) => result.failure === null && result.field === null).length
@@ -54,11 +65,21 @@ const lines = run
       '',
       `Whole missions: ${older ? `${whole(older)} in the older port, ` : ''}${whole(port)} of ${names.length} in this one${port ? ` (${port.date})` : ''}.`,
       '',
+      ...(orders
+        ? [`With orders: ${whole(orders)} of ${Object.keys(orders.missions).length} missions run ${orders.ticks} ticks like the original while a player builds, moves, attacks and sells by chance.`, '']
+        : []),
+      ...(plays
+        ? [
+            `Whole plays: ${names.filter((name) => plays.missions[`${name}-won`]).length} missions are won and ${names.filter((name) => plays.missions[`${name}-lost`]).length} lost by orders kept in ` +
+              `\`judge/orders\`; ${whole(plays)} of these ${Object.keys(plays.missions).length} plays agree with the original from the first tick to the last. The table says how many ticks each has.`,
+            '',
+          ]
+        : []),
       ...missing('the older port', older),
       ...missing('this port', port),
-      '| Mission | Older port: first difference | Older port: the game takes another course at | This port |',
-      '|---|---|---|---|',
-      ...names.map((name) => `| ${name} | ${cell(older, name)} | ${course(name)} | ${cell(port, name)} |`),
+      '| Mission | Older port: first difference | Older port: the game takes another course at | This port | With orders | A won play | A lost play |',
+      '|---|---|---|---|---|---|---|',
+      ...names.map((name) => `| ${[name, cell(older, name), course(name), cell(port, name), cell(orders, name), play(name, 'won'), play(name, 'lost')].join(' | ')} |`),
     ]
   : ['No mission has been judged yet.']
 

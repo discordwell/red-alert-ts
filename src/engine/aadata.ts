@@ -34,7 +34,7 @@ import { MixFileClass } from '../formats/mixfile.ts'
 **	  fixed wing, rotor, custom rotor, landable, stealthy, selectable, legal target, insignificant, immune;
 **	  building to land at, landing speed, rotation stages, order.
 */
-type AircraftTypeParameters = Readonly<Parameters<AircraftTypeClass['Construct_AircraftType']>>
+type AircraftTypeParameters = Parameters<AircraftTypeClass['Construct_AircraftType']>
 
 // Badger bomber
 const BadgerPlane: AircraftTypeParameters = [

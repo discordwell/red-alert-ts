@@ -10,8 +10,6 @@ import { SoundClass, type Sample } from '../sound.ts'
 import { SpeechClass } from '../speech.ts'
 
 const AUD_FLAG_16BIT = 2
-/** So many samples go to the sound card at a time. Most sounds are shorter, and a song is cut up. */
-const PIECE = 1 << 16
 
 /** The numbers come from the header, and the samples are unpacked when the sound is played for the first time. */
 function Read_Sample(data: Uint8Array): Sample {
@@ -20,10 +18,7 @@ function Read_Sample(data: Uint8Array): Sample {
   return {
     Rate: view.getUint16(0, true),
     Length: view.getInt32(6, true) >> (view.getUint8(10) & AUD_FLAG_16BIT ? 1 : 0),
-    *Blocks() {
-      samples ??= Uncompress_Sample(data)?.Samples ?? new Uint8Array(0)
-      for (let at = 0; at < samples.length; at += PIECE) yield samples.subarray(at, at + PIECE)
-    },
+    Blocks: () => [(samples ??= Uncompress_Sample(data)?.Samples ?? new Uint8Array(0))],
   }
 }
 

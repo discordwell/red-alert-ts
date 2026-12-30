@@ -556,10 +556,6 @@ export let FrameTimer = 0
 /** The original's system clock, in sixtieths of a second. Process_Input counts it, since whoever waits for the next tick calls that in each of them. */
 export let SystemTicks = 0
 
-export function Set_System_Ticks(value: number): void {
-  SystemTicks = value
-}
-
 /**
  * What the player does: buttons, clicks and keys. Main_Loop asks for it once in each tick. The original asks again and again while it waits for the
  * next tick, in Sync_Delay, and so may whoever waits here: an order that is given then carries the number of the next tick.

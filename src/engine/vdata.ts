@@ -34,7 +34,7 @@ import { MixFileClass } from '../formats/mixfile.ts'
 **	  only eight facings, nominal, turret;
 **	  rotation stages, turret offset.
 */
-type VesselTypeParameters = Readonly<Parameters<VesselTypeClass['Construct_VesselType']>>
+type VesselTypeParameters = Parameters<VesselTypeClass['Construct_VesselType']>
 
 // Submarine
 const VesselSubmarine: VesselTypeParameters = [

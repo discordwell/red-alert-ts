@@ -12,51 +12,55 @@ How many ticks each mission runs exactly like the original, of 5000, without ord
 
 Whole missions: 0 in the older port, 42 of 42 in this one (2026-12-30).
 
+With orders: 42 of 42 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
+
+Whole plays: 11 missions are won and 38 lost by orders kept in `judge/orders`; 49 of these 49 plays agree with the original from the first tick to the last. The table says how many ticks each has.
+
 Not compared in the older port, because its record does not hold it: AIRCRAFT.head, AIRCRAFT.path, AIRCRAFT.speed, AIRCRAFT.status, ANIM, BUILDING.cargo, BUILDING.cloak, BUILDING.limbo, BUILDING.stage, BUILDING.state, BUILDING.status, BULLET.limbo, BULLET.type, FACTORY.special, GAME.speed, HOUSE.aircraft, HOUSE.buildings, HOUSE.center, HOUSE.infantry, HOUSE.timer, HOUSE.units, HOUSE.vessels, INFANTRY.speed, INFANTRY.status, INFANTRY.turn, TERRAIN.limbo, TERRAIN.stage, UNIT.status, VESSEL.status.
 
-| Mission | Older port: first difference | Older port: the game takes another course at | This port |
-|---|---|---|---|
-| SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** |
-| SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** |
-| SCG03EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCG03EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCG04EA | differs at loading: TERRAIN.strength | 352 | **all 5000** |
-| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** |
-| SCG05EC | does not run | - | **all 5000** |
-| SCG06EA | differs at loading: TERRAIN.strength | 3333 | **all 5000** |
-| SCG06EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** |
-| SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** |
-| SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** |
-| SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** |
-| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** |
-| SCG10EA | differs at loading: TERRAIN.strength | 4395 | **all 5000** |
-| SCG10EB | 33: INFANTRY.timer, `MissionClass::Commence` | 2754 | **all 5000** |
-| SCG11EA | differs at loading: TERRAIN.order | 4128 | **all 5000** |
-| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** |
-| SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** |
-| SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** |
-| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** |
-| SCU01EA | differs at loading: HOUSE.blockage | 103 | **all 5000** |
-| SCU02EA | differs at loading: TERRAIN.strength | 208 | **all 5000** |
-| SCU02EB | differs at loading: TERRAIN.strength | 587 | **all 5000** |
-| SCU03EA | differs at loading: TERRAIN.strength | 180 | **all 5000** |
-| SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** |
-| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** |
-| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** |
-| SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** |
-| SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** |
-| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** |
-| SCU08EB | differs at loading: TERRAIN.strength | 1310 | **all 5000** |
-| SCU09EA | differs at loading: TERRAIN.strength | 521 | **all 5000** |
-| SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** |
-| SCU11EA | differs at loading: TERRAIN.order | 2590 | **all 5000** |
-| SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** |
-| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** |
-| SCU13EA | differs at loading: TERRAIN.strength | 3026 | **all 5000** |
-| SCU13EB | differs at loading: TERRAIN.strength | 1650 | **all 5000** |
-| SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** |
+| Mission | Older port: first difference | Older port: the game takes another course at | This port | With orders | A won play | A lost play |
+|---|---|---|---|---|---|---|
+| SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** | **all 12000** | **all 1743** | **all 203** |
+| SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** | **all 12000** | **all 10406** | **all 4035** |
+| SCG03EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1266** |
+| SCG03EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1163** |
+| SCG04EA | differs at loading: TERRAIN.strength | 352 | **all 5000** | **all 12000** | **all 28826** | **all 2269** |
+| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1980** |
+| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** | **all 12000** | - | **all 765** |
+| SCG05EC | does not run | - | **all 5000** | **all 12000** | - | **all 646** |
+| SCG06EA | differs at loading: TERRAIN.strength | 3333 | **all 5000** | **all 12000** | - | **all 1413** |
+| SCG06EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 10782** |
+| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** | **all 12000** | - | - |
+| SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** | **all 12000** | **all 40526** | **all 72** |
+| SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** | **all 12000** | **all 40616** | **all 72** |
+| SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** | **all 12000** | - | - |
+| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** | **all 12000** | - | - |
+| SCG10EA | differs at loading: TERRAIN.strength | 4395 | **all 5000** | **all 12000** | - | **all 1523** |
+| SCG10EB | 33: INFANTRY.timer, `MissionClass::Commence` | 2754 | **all 5000** | **all 12000** | - | **all 199** |
+| SCG11EA | differs at loading: TERRAIN.order | 4128 | **all 5000** | **all 12000** | - | **all 2245** |
+| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | - | **all 2170** |
+| SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** | **all 12000** | - | **all 3067** |
+| SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** | **all 12000** | - | **all 887** |
+| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | - | **all 154** |
+| SCU01EA | differs at loading: HOUSE.blockage | 103 | **all 5000** | **all 12000** | **all 1795** | - |
+| SCU02EA | differs at loading: TERRAIN.strength | 208 | **all 5000** | **all 12000** | **all 10082** | **all 754** |
+| SCU02EB | differs at loading: TERRAIN.strength | 587 | **all 5000** | **all 12000** | **all 8157** | **all 1947** |
+| SCU03EA | differs at loading: TERRAIN.strength | 180 | **all 5000** | **all 12000** | - | **all 974** |
+| SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 29435** | **all 2588** |
+| SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** | **all 12000** | **all 28703** | **all 2461** |
+| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | - | **all 1861** |
+| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 735** |
+| SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** | **all 12000** | - | **all 498** |
+| SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** | **all 12000** | - | **all 179** |
+| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** | **all 12000** | - | **all 18233** |
+| SCU08EB | differs at loading: TERRAIN.strength | 1310 | **all 5000** | **all 12000** | **all 25482** | **all 9925** |
+| SCU09EA | differs at loading: TERRAIN.strength | 521 | **all 5000** | **all 12000** | - | **all 7482** |
+| SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** | **all 12000** | - | **all 1673** |
+| SCU11EA | differs at loading: TERRAIN.order | 2590 | **all 5000** | **all 12000** | - | **all 6709** |
+| SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** | **all 12000** | - | **all 2744** |
+| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** | **all 12000** | - | **all 1799** |
+| SCU13EA | differs at loading: TERRAIN.strength | 3026 | **all 5000** | **all 12000** | - | **all 2934** |
+| SCU13EB | differs at loading: TERRAIN.strength | 1650 | **all 5000** | **all 12000** | - | **all 3161** |
+| SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** | **all 12000** | - | **all 3552** |
 
 <!-- to here -->

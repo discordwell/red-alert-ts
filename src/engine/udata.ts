@@ -38,7 +38,7 @@ import { MixFileClass } from '../formats/mixfile.ts'
 **	  goodie, nominal, crusher, harvest, stealthy, insignificant, turret, radar, fire anim, lock turret, gigundo, animating, jammer, gapper;
 **	  rotation stages, turret offset, order.
 */
-type UnitTypeParameters = Readonly<Parameters<UnitTypeClass['Construct_UnitType']>>
+type UnitTypeParameters = Parameters<UnitTypeClass['Construct_UnitType']>
 
 // V2 rocket launcher
 const UnitV2Launcher: UnitTypeParameters = [

@@ -2485,8 +2485,7 @@ export class HouseClass {
     if (G.PlayerPtr === this) {
       Session.ObiWan = true
       G.Debug_Unshroud = true
-      Map.Clear_Page()
-      Map.Flag_To_Redraw(true)
+      Map.Flag_To_Redraw(true) // The C++ blackens the hidden page before.
 
       /*
       **	Pop up a message showing that I was defeated
@@ -2582,10 +2581,7 @@ export class HouseClass {
       // The C++ closes the connections of a game over the network here.
     }
 
-    /*
-    **	Be sure our messages get displayed, even if we're about to exit.
-    */
-    Map.Render()
+    // The C++ draws the map here, so that the messages can be seen before the game ends.
   }
 
   /** When the game is over, everyone gets a score. */

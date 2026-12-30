@@ -25,10 +25,10 @@ import {
 /** How far one step goes, in leptons, from the fastest to the slowest. */
 const _rate: readonly number[] = [0x00E0, 0x00C0, 0x00A0, 0x0080, 0x0060, 0x0040, 0x0020, 0x0010, 0x0008].map((rate) => rate * RESFACTOR)
 
-export class ScrollClass extends HelpClass {
-  /** Where the view was last scrolled to. It goes on for a while after the pointer has left the edge. */
-  static Direction = 0
+/** Where the view was last scrolled to. It goes on for a while after the pointer has left the edge. */
+let direction = 0
 
+export class ScrollClass extends HelpClass {
   /** The view scrolls as soon as the pointer is at the edge, without a button held down. */
   IsAutoScroll: boolean = true
   Inertia: number = 0
@@ -74,10 +74,10 @@ export class ScrollClass extends HelpClass {
           if (alty > 150 * RESFACTOR) alty += alty - 150 * RESFACTOR
           alty = Math.min(alty, 200 * RESFACTOR)
 
-          ScrollClass.Direction = Desired_Facing256((320 / 2) * RESFACTOR, (200 / 2) * RESFACTOR, altx, alty) & 0xFF
+          direction = Desired_Facing256((320 / 2) * RESFACTOR, (200 / 2) * RESFACTOR, altx, alty) & 0xFF
         }
 
-        const control = Dir_Facing(ScrollClass.Direction)
+        const control = Dir_Facing(direction)
 
         /*
         **	The mouse is over a scroll region so set the mouse shape accordingly if the map
@@ -102,9 +102,9 @@ export class ScrollClass extends HelpClass {
         **	one of the 8 facings, then adjust the direction value
         **	accordingly.
         */
-        ScrollClass.Direction = Facing_Dir(Dir_Facing(ScrollClass.Direction))
+        direction = Facing_Dir(Dir_Facing(direction))
 
-        if (!this.Scroll_Map(ScrollClass.Direction, { Value: (_rate[rate]! / 2) | 0 }, false)) {
+        if (!this.Scroll_Map(direction, { Value: (_rate[rate]! / 2) | 0 }, false)) {
           this.Override_Mouse_Shape(MOUSE_NO_N + control, false)
         } else {
           this.Override_Mouse_Shape(MOUSE_N + control, false)
@@ -114,7 +114,7 @@ export class ScrollClass extends HelpClass {
           **	the map.
           */
           if (Keyboard.Down(KN_LMOUSE) || this.IsAutoScroll) {
-            this.Scroll_Map(ScrollClass.Direction, { Value: _rate[rate]! }, true)
+            this.Scroll_Map(direction, { Value: _rate[rate]! }, true)
 
             if (player_scrolled) {
               this.Inertia++

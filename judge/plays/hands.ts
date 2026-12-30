@@ -64,7 +64,10 @@ export class Hands {
     if (ra.CurrentObject.length === 0) return
     const down = [keys.ctrl && Options.KeyForceAttack1, keys.alt && Options.KeyForceMove1, keys.queue && Options.KeyQueueMove1]
     for (const key of down) if (key) Keyboard.Held.add(key & 0xff)
-    const [object, cell] = typeof on === 'number' ? [null, on] : [on, ra.Coord_Cell(on.Center_Coord())]
+    const cell = typeof on === 'number' ? on : ra.Coord_Cell(on.Center_Coord())
+    // As TacticalClass::Action: nothing can be pointed at under the shroud, and no ship under water
+    const hidden = typeof on === 'number' || !map.Array[cell]!.IsMapped || (on.Is_Techno() && !(on as Mine).IsOwnedByPlayer && (on as Mine).Cloak === ra.CLOAKED)
+    const object = hidden ? null : on
     const first = ra.CurrentObject[0]!
     const action = object ? first.What_Action_Object(object) : first.What_Action_Cell(cell)
     // These belong to the hand and not to the game, but an order for a formation sets them too, and then they stay
