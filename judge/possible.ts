@@ -51,11 +51,11 @@ function clicked(whom: ra.ObjectClass, where: () => Iterable<Click>, wanted: (ev
   return false
 }
 
-function megamission(kind: number, [who, mission, target, destination]: readonly number[], others: readonly number[]): string | null {
+function megamission([who, mission, target, destination]: readonly number[], others: readonly number[]): string | null {
   const whom = ra.As_Object(who!)
   if (whom === null || !selectable(whom)) return `nobody can select ${whom?.IsActive ? nameOf(whom) : 'somebody who is gone'}`
   if (mission === ra.MISSION_GUARD_AREA && !target && !destination && whom.Can_Player_Move() && whom.Can_Player_Fire()) return null // the key G
-  const wanted = ({ Type, Data: d }: ra.EventClass) => Type === kind && d.Whom === who && d.Mission === mission && d.Target >>> 0 === target! >>> 0 && d.Destination >>> 0 === destination! >>> 0
+  const wanted = ({ Type, Data: d }: ra.EventClass) => Type === ra.EventClass_MEGAMISSION && d.Whom === who && d.Mission === mission && d.Target >>> 0 === target! >>> 0 && d.Destination >>> 0 === destination! >>> 0
   const at = target || destination || who!
   if (at >>> 24 !== ra.RTTI_CELL) {
     const object = ra.As_Object(at)
@@ -64,11 +64,14 @@ function megamission(kind: number, [who, mission, target, destination]: readonly
     return clicked(whom, () => clicksOn(object), wanted) ? null : `no click of ${nameOf(whom)} on ${nameOf(object)} orders mission ${mission}`
   }
   const cell = ra.As_Cell(at)
-  // Who is sent where he cannot go gets the nearest place (MapClass::Nearby_Location), which may be far from the click. He gets cell 0 when there is none in his zone, or none
-  // within 64 cells of the click: where the others were sent, then
-  if (clicked(whom, () => all(cell === 0 ? [...others, ...outward(ra.Coord_Cell(whom.Center_Coord()), 1)] : outward(cell, 6)), wanted)) return null
-  if (cell !== 0 && mission === ra.MISSION_MOVE && clicked(whom, () => all(outward(cell, 63)), wanted, [[]])) return null
-  return `no click of ${nameOf(whom)} sends him to ${ra.Cell_X(cell)},${ra.Cell_Y(cell)} on mission ${mission}`
+  // Who is sent where he cannot go gets the nearest place (MapClass::Nearby_Location), which may be far from the click. He gets cell 0 when there is none within 64 cells of
+  // the click, or none in the whole of his zone. Then the click was where the others were sent, or somewhere on the map
+  const near = cell === 0 ? [...others, ...outward(ra.Coord_Cell(whom.Center_Coord()), 1)] : [...outward(cell, 6)]
+  if (clicked(whom, () => all(near), wanted)) return null
+  if (mission !== ra.MISSION_MOVE) return `no click of ${nameOf(whom)} orders mission ${mission} at ${ra.Cell_X(cell)},${ra.Cell_Y(cell)}`
+  const far = cell === 0 ? map.Array.map(({ ID }) => ID).filter((one) => one % 8 === 0 && ra.Cell_Y(one) % 8 === 0) : [...outward(cell, 63)]
+  if (clicked(whom, () => all(far), wanted, [[]])) return null
+  return `no click of ${nameOf(whom)} sends him to ${ra.Cell_X(cell)},${ra.Cell_Y(cell)}`
 }
 
 /** SelectClass::Action: a click on an icon of the sidebar. */
@@ -112,10 +115,11 @@ function special([weapon, cell]: readonly number[]): string | null {
 }
 
 function check(type: string, values: readonly number[], others: readonly number[]): string | null {
-  const object = /^(IDLE|SCATTER|SELECT|PRIMARY|SELL|REPAIR)$/.test(type) ? ra.As_Object(values[0]!) : null
+  const object = /^(MEGAMISSION_F|IDLE|SCATTER|SELECT|PRIMARY|SELL|REPAIR)$/.test(type) ? ra.As_Object(values[0]!) : null
   switch (type) {
-    case 'MEGAMISSION': return megamission(ra.EventClass_MEGAMISSION, values, others)
-    case 'MEGAMISSION_F': return megamission(ra.EventClass_MEGAMISSION_F, values, others)
+    case 'MEGAMISSION': return megamission(values, others)
+    // Where each man of a formation goes is not looked at
+    case 'MEGAMISSION_F': return object !== null && selectable(object) && ((object as ra.FootClass).XFormOffset | 0) !== (0x80000000 | 0) ? null : 'he is in no formation'
     case 'SELECT': case 'IDLE': case 'SCATTER': return object !== null && selectable(object) ? null : 'nobody can select it'
     case 'PRIMARY': return object !== null && selectable(object) && clicked(object, () => clicksOn(object), ({ Type }) => Type === ra.EventClass_PRIMARY) ? null : 'no click makes it the first'
     // The keys T and Y do what the buttons do, and need only a building
