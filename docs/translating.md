@@ -13,3 +13,17 @@ assembly, Electronic Arts' first release (`https://github.com/electronicarts/CnC
 - The game's data is never committed. Tools find it in the folder named by `RA_DATA`, or in `data/`.
 
 Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` drawing, sound and input, `judge` the comparison with the original.
+
+## Objects and memory
+
+- `src/engine/defines.ts` holds every enum of `DEFINES.H`. `node tools/enums.ts <C++ folder>` writes it. Do not edit it by hand.
+- An object lives at a fixed place in the heap of its class (`src/engine/heap.ts`), and its `ID` is that place. The first free place is given out again, and
+  `ActivePointers` keeps the order of allocation. All loops of the game run over that order.
+- A place keeps one JavaScript object for good. `Allocate` blanks it, as `memset` does. So an old pointer to a freed object sees the new one, as in the original.
+- `new InfantryClass(...)` in the C++ becomes: allocate, stop at `null`, set `IsActive`, then run the constructor's body as a method. `delete` runs the destructor's body,
+  clears `IsActive` and frees the place.
+- A `CCPtr` is a heap place kept as a number, with -1 for none, and is resolved through the heap at each use. A plain pointer is a reference or `null`.
+- A `TARGET` is the packed 32-bit number of the original: kind in the upper 8 bits, value in the lower 24.
+- Bit fields of one bit are booleans. A `COORDINATE` is unsigned wherever the C++ compares it.
+- The original writes past the end of some arrays and works with what lies behind them. `HouseClass::BQuantity` is three places too short, for example. Keep the effect, and say so in a comment.
+- The C++ leaves open in which order the arguments of a call are evaluated. Where two of them draw a random number, follow what the judge's build does.
