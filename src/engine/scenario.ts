@@ -79,7 +79,8 @@ export class ScenarioClass {
   GlobalFlags: boolean[] = Array.from({ length: 30 }, () => false)
   Views: Int16Array = new Int16Array(4)
   BridgeCount: number = 0
-  CarryOverTimer: number = 0
+  /** Not in the C++: -1 when no mission came before this one. */
+  CarryOverTimer: number = -1
   IsBridgeChanged: boolean = false
   IsGlobalChanged: boolean = false
   IsToCarryOver: boolean = false
@@ -532,7 +533,7 @@ function End_Skirmish(): void {
 
 /** Start the scenario timer with the carried over value if necessary. */
 function Inherit_Timer(): void {
-  if (Scen.IsInheritTimer) {
+  if (Scen.IsInheritTimer && Scen.CarryOverTimer !== -1) {
     Scen.MissionTimer.Set(Scen.CarryOverTimer)
     Scen.MissionTimer.Start()
   }

@@ -221,7 +221,10 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
 
   if (name !== null) {
     G.AntsEnabled = name.charAt(2) === 'A'
+    // The original begins with the first mission of a campaign, and nothing is there to be carried over. Here the player may start in the middle, behind another game.
     Scen.CarryOverMoney = 0
+    Scen.CarryOverTimer = -1
+    G.Carryover = null
     G.BuildLevel = 10
     G.IsTanyaDead = false
     G.SaveTanya = false
