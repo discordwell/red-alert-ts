@@ -105,9 +105,10 @@ export class WebAudioOutput implements SoundOutput {
   }
 }
 
-/** Opens the sound card. The sound begins with the first key or click of the player, as browsers demand. */
+/** Opens the sound card. The sound begins with the first key or click of the player, as browsers demand, and comes back with one after Context.suspend(). */
 export function Audio_Init(): { Context: AudioContext; Output: WebAudioOutput } {
   const context = new AudioContext({ sampleRate: SAMPLE_RATE })
-  for (const event of ['pointerdown', 'keydown']) addEventListener(event, () => void context.resume(), { once: true, capture: true })
+  const Resume = (): void => void (context.state === 'running' || context.resume())
+  for (const event of ['pointerdown', 'keydown']) addEventListener(event, Resume, { capture: true })
   return { Context: context, Output: new WebAudioOutput(context) }
 }

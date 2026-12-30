@@ -66,7 +66,7 @@ const SoundEffectName: readonly (readonly [Name: string, Priority: number, Where
 ]
 
 export function Voc_From_Name(name: string): number {
-  return SoundEffectName.findIndex(([own]) => own === name.toUpperCase())
+  return SoundEffectName.findIndex(([own]) => own.toUpperCase() === name.toUpperCase())
 }
 
 export function Voc_Name(voc: number): string {
