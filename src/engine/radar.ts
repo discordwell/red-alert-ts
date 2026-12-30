@@ -628,7 +628,7 @@ export class RadarClass extends DisplayClass {
 
         // The original compares cells with pixels here.
         if (!forced && (radw !== this.RadarWidth || radh !== this.RadarHeight)) {
-          // Here it moves the part of the picture that stays visible, and marks only the rest.
+          // Here it also moves the part of the picture that stays visible. Whoever draws has to do that when RadarX or RadarY has changed.
           if (radx !== 0) {
             const min = radx < 0 ? radw : 0
             const max = radx < 0 ? radw + Math.abs(radx) : radx
