@@ -458,7 +458,7 @@ export class StripClass {
    * Returns whether the object is new in the list.
    *
    * Factory keeps what an entry removed by Recalc left there, as in the original. The original also lets a 76th entry through, which would run into
-   * the memory behind the strip; there are never that many kinds.
+   * the memory behind the strip; fewer kinds than that can be built.
    */
   Add(type: number, id: number): boolean {
     if (this.BuildableCount <= MAX_BUILDABLES) {
