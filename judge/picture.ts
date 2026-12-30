@@ -57,6 +57,14 @@ const at = new Set(values.at?.split(',').map(Number))
 const game = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
 const expected = Math.ceil(Number(values.ticks) / Number(values.every))
 if (!(expected >= 1)) throw new Error('there is no tick to compare')
+const hasPage = (tick: number) => tick >= 0 && tick < Number(values.ticks) && tick % Number(values.every) === 0
+for (const tick of at) if (!hasPage(tick)) throw new Error(`--at ${tick}: this tick is not compared`)
+if (values.at && !save) throw new Error('--at needs --save')
+const planted = values.pixel?.split(' ').map(Number)
+const [tick = -1, x = -1, y = -1] = planted ?? []
+if (planted && !(planted.every(Number.isInteger) && hasPage(tick) && x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT)) {
+  throw new Error(`--pixel ${values.pixel}: no pixel of a page that is compared`)
+}
 
 /** The parts of the screen: x and y of the upper left corner, and of the pixel behind the lower right one. The first that holds a pixel has it. */
 const PARTS = {
