@@ -28,7 +28,10 @@ export class SmudgeClass extends ObjectClass {
 
   Class: CCPtr = -1
 
-  /** C++ new: null when the heap is full. A smudge that went onto the map is deleted again, and is returned all the same, as in C++. */
+  /**
+   * C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Smudges.Avail() first.
+   * A smudge that went onto the map has been deleted again, and is returned all the same.
+   */
   static New(type: number, pos: number = -1, house: number = HOUSE_NONE): SmudgeClass | null {
     const object = Smudges.Allocate()
     if (object === null) return null

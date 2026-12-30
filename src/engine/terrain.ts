@@ -35,7 +35,10 @@ export class TerrainClass extends ObjectClass {
   IsOnFire: boolean = false
   IsCrumbling: boolean = false
 
-  /** C++ new: null when the heap is full. An object that the constructor has deleted again is returned all the same, as in C++. */
+  /**
+   * C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Terrains.Avail() first.
+   * An object that the constructor has deleted again is returned all the same.
+   */
   static New(type: number, cell: number): TerrainClass | null {
     const object = Terrains.Allocate()
     if (object === null) return null
