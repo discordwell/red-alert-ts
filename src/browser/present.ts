@@ -31,9 +31,14 @@ export function Palette_Pixels(palette: PaletteClass, pixels = new Uint32Array(C
   return pixels
 }
 
-/** How many pixels of the screen one pixel of the page takes on each side. Always a whole number, so that all are the same size. */
-export function Whole_Steps(width: number, height: number, room_width: number, room_height: number): number {
-  return Math.max(1, Math.floor(Math.min(room_width / width, room_height / height)))
+/**
+ * How many pixels of the screen one pixel of the page takes on each side. A whole number, so that all are the same size, unless the page would then stay much
+ * smaller than its room, or not fit: that of a small laptop holds 640 by 400 pixels nearly twice.
+ */
+export function Scale(width: number, height: number, room_width: number, room_height: number): number {
+  const most = Math.min(room_width / width, room_height / height)
+  const whole = Math.floor(most)
+  return most > whole * 1.25 ? most : whole
 }
 
 export class ScreenClass {
@@ -48,7 +53,7 @@ export class ScreenClass {
     this.canvas = canvas
     canvas.width = width
     canvas.height = height
-    canvas.style.cssText = 'position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated'
+    canvas.style.cssText = 'position: absolute; left: 0; top: 0; transform-origin: 0 0'
     this.context = canvas.getContext('2d', { alpha: false })!
     this.image = this.context.createImageData(width, height)
     this.bits = new Uint32Array(this.image.data.buffer)
@@ -65,9 +70,10 @@ export class ScreenClass {
     const ratio = devicePixelRatio
     const room_width = parentElement!.clientWidth * ratio
     const room_height = parentElement!.clientHeight * ratio
-    const step = Whole_Steps(width, height, room_width, room_height)
+    const step = Scale(width, height, room_width, room_height)
     const x = Math.max(0, Math.floor((room_width - width * step) / 2))
     const y = Math.max(0, Math.floor((room_height - height * step) / 2))
+    style.imageRendering = Number.isInteger(step) ? 'pixelated' : 'auto'
     style.transform = `translate(${x / ratio}px, ${y / ratio}px) scale(${step / ratio})`
   }
 
