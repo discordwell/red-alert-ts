@@ -167,7 +167,7 @@ index 77fdcda..6c786e4 100644
  
  		/*
 diff --git a/RA/conquer.cpp b/RA/conquer.cpp
-index b830874..756c04c 100644
+index b830874..61be69b 100644
 --- a/RA/conquer.cpp
 +++ b/RA/conquer.cpp
 @@ -86,6 +86,7 @@ B<A> test;
@@ -178,7 +178,13 @@ index b830874..756c04c 100644
  #ifdef WIN32
  #ifdef WINSOCK_IPX
  #include	"wsproto.h"
-@@ -2097,6 +2098,7 @@ static void Sync_Delay(void)
+@@ -2093,10 +2094,13 @@ FacingType KN_To_Facing(int input)
+  *=============================================================================================*/
+ static void Sync_Delay(void)
+ {
++	Judge_Wait();
++
+ 	/*
  	**	Accumulate the number of 'spare' ticks that are frittered away here.
  	*/
  	SpareTicks += FrameTimer;
@@ -186,7 +192,7 @@ index b830874..756c04c 100644
  
  	/*
  	**	Delay until the frame timer expires. This forces the game loop to be regulated to a
-@@ -2232,6 +2234,8 @@ Mono_Set_Cursor(0,0);
+@@ -2232,6 +2236,8 @@ Mono_Set_Cursor(0,0);
  		}
  	}
  
@@ -195,7 +201,15 @@ index b830874..756c04c 100644
  	/*
  	**	Update the display, unless we're inside a dialog.
  	*/
-@@ -2303,6 +2307,8 @@ Mono_Set_Cursor(0,0);
+@@ -2246,6 +2252,7 @@ Mono_Set_Cursor(0,0);
+ 			if (input) {
+ 				Keyboard_Process(input);
+ 			}
++			Judge_Input();
+ 			Map.Render();
+ 		}
+ 	}
+@@ -2303,6 +2310,8 @@ Mono_Set_Cursor(0,0);
  	*/
  	Queue_AI();
  
@@ -204,7 +218,7 @@ index b830874..756c04c 100644
  	/*
  	**	Keep track of elapsed time in the game.
  	*/
-@@ -2832,6 +2838,8 @@ extern GraphicBufferClass VQ640;
+@@ -2832,6 +2841,8 @@ extern GraphicBufferClass VQ640;
  #endif
  void Play_Movie(char const * name, ThemeType theme, bool clrscrn)
  	{
@@ -618,6 +632,19 @@ index c58e60c..0764c4e 100644
  	return (((char*)data) + ptr[string]);
  }
 \ No newline at end of file
+diff --git a/SDLLIB/keyboard.cpp b/SDLLIB/keyboard.cpp
+index 331f47d..3d8655c 100644
+--- a/SDLLIB/keyboard.cpp
++++ b/SDLLIB/keyboard.cpp
+@@ -118,7 +118,7 @@ int WWKeyboardClass::Down(int key)
+             case KN_LSHIFT:
+                 return keymod & KMOD_SHIFT;
+             case KN_LCTRL:
+-                return keymod & KMOD_SHIFT;
++                return keymod & KMOD_CTRL;
+             case KN_LALT:
+                 return keymod & KMOD_ALT;
+         }
 diff --git a/SDLLIB/window.cpp b/SDLLIB/window.cpp
 index bf75b7f..39c1b9e 100644
 --- a/SDLLIB/window.cpp

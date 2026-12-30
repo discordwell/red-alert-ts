@@ -41,10 +41,7 @@ union SDL_Event {
 };
 inline int SDL_PushEvent(SDL_Event *) { return 0; }
 inline Uint32 SDL_RegisterEvents(int) { return SDL_USEREVENT; }
-inline int SDL_GetModState() { return 0; }
 inline int SDL_GetKeyFromScancode(SDL_Scancode) { return 0; }
-inline Uint32 SDL_GetMouseState(int *, int *) { return 0; }
-inline const Uint8 *SDL_GetKeyboardState(int *count) { *count = 0; return NULL; }
 
 // time
 typedef Uint32 (*SDL_TimerCallback)(Uint32 interval, void *param);
@@ -55,6 +52,27 @@ struct StubClock {
 	struct { SDL_TimerCallback call; Uint32 interval; void *param; } timer[TIMERS];
 };
 inline StubClock &Stub_Clock() { static StubClock clock; return clock; }
+inline void Stub_Tick()
+{
+	StubClock &clock = Stub_Clock();
+	clock.polls++;
+	for (int i = 0; i < StubClock::TIMERS; i++) {
+		if (clock.timer[i].call && !clock.timer[i].call(clock.timer[i].interval, clock.timer[i].param)) clock.timer[i].call = NULL;
+	}
+}
+
+// A player at mouse and keyboard, when judge.cpp has one. Then it runs the clock, and events come from Next.
+struct StubPlayer {
+	int (*Next)(SDL_Event *event);
+	int waits;					// how often the game has asked for events since the clock went on
+	Uint32 buttons;
+	int mods;
+	Uint8 keys[512];
+};
+inline StubPlayer &Stub_Player() { static StubPlayer player; return player; }
+inline int SDL_GetModState() { return Stub_Player().mods; }
+inline Uint32 SDL_GetMouseState(int *, int *) { return Stub_Player().buttons; }
+inline const Uint8 *SDL_GetKeyboardState(int *count) { *count = 512; return Stub_Player().keys; }
 inline SDL_TimerID SDL_AddTimer(Uint32 interval, SDL_TimerCallback call, void *param)
 {
 	StubClock &clock = Stub_Clock();
@@ -79,11 +97,13 @@ inline Uint32 SDL_GetTicks() { return Stub_Clock().polls * 16; }
 inline int SDL_PollEvent(SDL_Event *event)
 {
 	StubClock &clock = Stub_Clock();
-	clock.polls++;
-	for (int i = 0; i < StubClock::TIMERS; i++) {
-		if (clock.timer[i].call && !clock.timer[i].call(clock.timer[i].interval, clock.timer[i].param)) clock.timer[i].call = NULL;
-	}
+	StubPlayer &player = Stub_Player();
 	memset(event, 0, sizeof(*event));
+	if (player.Next) {
+		if (++player.waits > 100) Stub_Tick();	// a loop that waits for the clock, as when the screen shakes
+		return player.Next(event);
+	}
+	Stub_Tick();
 	if (clock.polls == 1) {
 		event->type = SDL_WINDOWEVENT;
 		event->window.event = SDL_WINDOWEVENT_FOCUS_GAINED;

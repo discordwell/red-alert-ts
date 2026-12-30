@@ -12,6 +12,7 @@ export const DATA = resolve(process.env.RA_DATA ?? 'data')
 /** What to run for a name: a variant of the original, the port, or any other command line. */
 export function program(name: string): string[] {
   if (name === 'player') return [process.execPath, resolve(import.meta.dirname, 'plays', 'generate.ts')]
+  if (name === 'clicker') return [process.execPath, resolve(import.meta.dirname, 'plays', 'clicker.ts')]
   if (name === 'port') return [process.execPath, resolve(import.meta.dirname, 'port.ts')]
   if (name === 'wasm') return [process.execPath, join(BUILD, 'wasm', 'ra.js')]
   if (name.includes(' ') || name.includes('/')) return name.split(' ')

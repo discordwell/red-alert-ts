@@ -2,7 +2,7 @@
 //
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
 //
-// With -pages, -every, -input or -pixel it also draws: see picture-port.ts.
+// With -clicks it is played with mouse and keyboard: see clicks.ts. With -pages, -every, -input or -pixel it also draws: see picture-port.ts.
 
 import { closeSync, openSync, writeSync } from 'node:fs'
 import * as ra from '../src/engine/all.ts'
@@ -23,7 +23,8 @@ export interface Engine {
   Sprung: string[]
 }
 
-const { run, data, rest: { record = '/dev/null', ...show } } = parseRun(process.argv.slice(2), 'record', 'pages', 'every', 'input', 'pixel')
+const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'clicks', 'given', 'pages', 'every', 'input', 'pixel')
+const { record = '/dev/null', clicks, given, ...show } = rest
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
 const { Start_Mission, Start_Skirmish, Main_Loop, Give_Order, Sprung } = engine
@@ -125,16 +126,19 @@ const shown = Object.keys(show).length > 0 ? new (await import('./picture-port.t
 if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
 else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
 shown?.start()
+const player = clicks === undefined ? undefined : new (await import('./clicks-port.ts')).Clicks(clicks, given)
 const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
 let next = 0
 for (let tick = 0; tick < run.ticks; tick++) {
   Main_Loop(
     () => {
+      player?.read()
       shown?.read(tick)
       for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
     },
     () => {
+      player?.tick()
       shown?.write(tick)
       const events = sprung()
       if (G.PlayerWins) events.push('won')
@@ -145,8 +149,10 @@ for (let tick = 0; tick < run.ticks; tick++) {
       G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
     },
   )
+  if (tick + 1 < run.ticks) player?.wait()
   shown?.wait()
 }
+player?.end()
 writer.end(run.ticks - 1)
 writeSync(file, text)
 closeSync(file)

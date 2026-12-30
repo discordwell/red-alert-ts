@@ -22,6 +22,7 @@
 
 #include "function.h"
 #include "judge.h"
+#include <SDL.h>
 #include <unistd.h>
 #include <algorithm>
 #include <string>
@@ -37,6 +38,7 @@ static int FaultTick = -2;
 static std::vector<std::string> Fault;		// "draw", or KIND id field value
 static FILE *Record;
 static FILE *Detail;
+static FILE *Given;
 
 static int Draws;							// steps of Scen.RandomNumber since the last tick was written
 static std::string Events;
@@ -52,6 +54,7 @@ static void Finish(int code)
 {
 	if (Record) fclose(Record);
 	if (Detail) fclose(Detail);
+	if (Given) fclose(Given);
 	fflush(stdout);
 	_exit(code);
 }
@@ -632,8 +635,129 @@ static void Make_Fault(void)
 	}
 }
 
+/*
+**	-clicks: a player at mouse and keyboard, for judge/clicks.ts, which says what the lines of the file mean. -given: what came of it.
+*/
+
+struct ClickType {
+	int Step;
+	std::string What;
+	int A, B;
+};
+static std::vector<ClickType> Clicks;
+static size_t NextClick;
+static int Step = -1;					// the sixtieth of a second, from the first Main_Loop() on
+static int StepsLeft;
+static int OrdersGiven;
+
+static void Read_Clicks(char const *name)
+{
+	FILE *file = fopen(name, "r");
+	if (!file) Fail("cannot read the clicks", name);
+	char what[20];
+	ClickType click;
+	while (fscanf(file, "%d %19s %d", &click.Step, what, &click.A) == 3) {
+		click.What = what;
+		if (click.What == "move" && fscanf(file, "%d", &click.B) != 1) Fail("a move needs x and y", name);
+		Clicks.push_back(click);
+	}
+	fclose(file);
+}
+
+static int Next_Event(SDL_Event *event)
+{
+	static int _x, _y;
+	StubPlayer &player = Stub_Player();
+	if (NextClick >= Clicks.size() || Clicks[NextClick].Step > Step) return(0);
+	ClickType const &click = Clicks[NextClick++];
+	bool const down = click.What == "down";
+	if (click.What == "move") {
+		event->type = SDL_MOUSEMOTION;
+		event->motion.x = _x = click.A;
+		event->motion.y = _y = click.B;
+	} else if (click.A == KN_LMOUSE || click.A == KN_RMOUSE) {
+		int const button = click.A == KN_LMOUSE ? SDL_BUTTON_LEFT : SDL_BUTTON_RIGHT;
+		if (down) player.buttons |= SDL_BUTTON(button); else player.buttons &= ~SDL_BUTTON(button);
+		event->type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+		event->button.button = button;
+		event->button.state = down ? SDL_PRESSED : SDL_RELEASED;
+		event->button.x = _x;
+		event->button.y = _y;
+	} else {
+		int const mod = click.A == KN_LSHIFT ? KMOD_SHIFT : click.A == KN_LCTRL ? KMOD_CTRL : click.A == KN_LALT ? KMOD_ALT : 0;
+		if (down) player.mods |= mod; else player.mods &= ~mod;
+		player.keys[click.A & 0xFF] = down;
+		event->type = down ? SDL_KEYDOWN : SDL_KEYUP;
+		event->key.state = down ? SDL_PRESSED : SDL_RELEASED;
+		event->key.keysym.scancode = click.A;
+	}
+	return(1);
+}
+
+static void Next_Step(void)
+{
+	Step++;
+	Stub_Player().Next = Next_Event;
+	Stub_Player().waits = 0;
+	Stub_Tick();
+}
+
+// The orders that are new, and what the player sees and has selected if he did something
+void Judge_Input(void)
+{
+	static size_t _seen = 0;
+	if (!Given) return;
+	for (; OrdersGiven < OutList.Count; OrdersGiven++) {
+		EventClass &event = OutList[OrdersGiven];
+		fprintf(Given, "%d %s", Step, EventClass::EventNames[event.Type]);
+		#define Print(format, ...) fprintf(Given, format, __VA_ARGS__); break
+		switch (event.Type) {
+			case EventClass::MEGAMISSION: case EventClass::MEGAMISSION_F:
+				fprintf(Given, " %d %d %d %d", event.Data.MegaMission.Whom.As_TARGET(), event.Data.MegaMission.Mission, event.Data.MegaMission.Target.As_TARGET(), event.Data.MegaMission.Destination.As_TARGET());
+				if (event.Type == EventClass::MEGAMISSION_F) fprintf(Given, " %d %d", event.Data.MegaMission_F.Speed, event.Data.MegaMission_F.MaxSpeed);
+				break;
+			case EventClass::IDLE: case EventClass::SCATTER: case EventClass::PRIMARY: case EventClass::REPAIR: case EventClass::SELL:
+				Print(" %d", event.Data.Target.Whom.As_TARGET());
+			case EventClass::ARCHIVE: Print(" %d %d", event.Data.NavCom.Whom.As_TARGET(), event.Data.NavCom.Where.As_TARGET());
+			case EventClass::ALLY: case EventClass::GAMESPEED: Print(" %d", event.Data.General.Value);
+			case EventClass::SELLCELL: Print(" %d", event.Data.SellCell.Cell);
+			case EventClass::PRODUCE: Print(" %d %d", event.Data.Specific.Type, event.Data.Specific.ID);
+			case EventClass::SUSPEND: case EventClass::ABANDON: Print(" %d", event.Data.Specific.Type);
+			case EventClass::PLACE: Print(" %d %d", event.Data.Place.Type, event.Data.Place.Cell);
+			case EventClass::SPECIAL_PLACE: Print(" %d %d", event.Data.Special.ID, event.Data.Special.Cell);
+			case EventClass::ANIMATION: Print(" %d %d %d", event.Data.Anim.What, event.Data.Anim.Owner, event.Data.Anim.Where);
+			default: break;
+		}
+		#undef Print
+		fputc('\n', Given);
+	}
+	if (_seen == NextClick) return;
+	_seen = NextClick;
+	fprintf(Given, "%d sees view=%d pointer=%d band=%d repair=%d sell=%d selected=", Step, Map.DesiredTacticalCoord, Map.CurrentMouseShape, Map.IsRubberBand, Map.IsRepairMode, Map.IsSellMode);
+	for (int i = 0; i < CurrentObject.Count(); i++) fprintf(Given, "%s%d", i ? "," : "", CurrentObject[i]->As_Target());
+	fputc('\n', Given);
+}
+
+extern void Keyboard_Process(KeyNumType &input);
+void Judge_Wait(void)
+{
+	while (!Clicks.empty() && --StepsLeft > 0) {
+		Next_Step();
+		KeyNumType input = KN_NONE;
+		int x, y;
+		Map.Input(input, x, y);
+		if (input) Keyboard_Process(input);
+		Judge_Input();
+		Map.Render();
+	}
+}
+
 void Judge_Orders(void)
 {
+	if (!Clicks.empty()) {
+		StepsLeft = FrameTimer;
+		Next_Step();
+	}
 	static size_t _next = 0;
 	static bool _ready = false;
 	if (!_ready) {
@@ -655,6 +779,8 @@ void Judge_Orders(void)
 
 void Judge_Tick(void)
 {
+	OrdersGiven = 0;
+	if (!Clicks.empty()) SpecialDialog = SDLG_NONE;		// the options, which nobody can close
 	Watching = false;
 	if (Detail && Frame >= DetailLast) Finish(0);
 	if (PlayerWins) Events += "event won\n";
@@ -752,6 +878,7 @@ void Judge_Select_Game(void)
 
 // ra list
 // ra <mission> [-seed n] [-difficulty 0..2] [-ticks n] [-orders file] [-data folder] -record file
+//    [-clicks file] [-given file]    mouse and keys (see judge/clicks.ts), and the file for the orders that come of them
 //    [-skirmish "house colour credits bases units computers crates ore level shroud"]    with a map in place of the mission
 //    [-detail tick file | -detail first-last file] [-cell id]    the log of these ticks, and the cell to watch in it
 //    [-fault tick draw | -fault tick UNIT id]                     one draw too many, or one point of health lost
@@ -770,6 +897,8 @@ void Judge_Command_Line(int argc, char *argv[])
 		else if (option == "-ticks") Ticks = atoi(value);
 		else if (option == "-orders") Read_Orders(value);
 		else if (option == "-skirmish") Skirmish = value;
+		else if (option == "-clicks") Read_Clicks(value);
+		else if (option == "-given") Given = fopen(value, "w");
 		else if (option == "-data") data = value;
 		else if (option == "-record") record = value;
 		else if (option == "-detail" && i + 1 < argc) {
