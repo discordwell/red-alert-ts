@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TEMPLATE.CPP and its header.
 
-import { ObjectClass, ObjectTypeClass, Untranslated, type CCPtr } from './all.ts'
+import { ObjectClass, ObjectTypeClass, Untranslated, Templates, type CCPtr } from './all.ts'
 
 export class TemplateClass extends ObjectClass {
   Class: CCPtr = -1
@@ -41,5 +41,29 @@ export class TemplateClass extends ObjectClass {
 
   override Mark(_mark: number): boolean {
     throw new Untranslated('TemplateClass::Mark')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Templates.Avail() first. */
+  static New(type: number, pos?: number): TemplateClass | null {
+    const object = Templates.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Template(type, pos)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Template()
+    this.IsActive = false
+    Templates.Free(this)
+  }
+
+  Construct_Template(_type: number, _pos?: number): void {
+    throw new Untranslated('TemplateClass::TemplateClass')
+  }
+
+  Destruct_Template(): void {
+    throw new Untranslated('TemplateClass::~TemplateClass')
   }
 }

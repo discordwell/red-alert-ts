@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TRIGTYPE.CPP and its header.
 
-import { AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerClass, Untranslated } from './all.ts'
+import { AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerClass, Untranslated, TriggerTypes } from './all.ts'
 
 export class TriggerTypeClass extends AbstractTypeClass {
   IsActive: boolean = false
@@ -77,5 +77,29 @@ export class TriggerTypeClass extends AbstractTypeClass {
 
   Draw_It(_index: number, _x: number, _y: number, _width: number, _height: number, _selected: boolean, _flags: number): void {
     throw new Untranslated('TriggerTypeClass::Draw_It')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks TriggerTypes.Avail() first. */
+  static New(): TriggerTypeClass | null {
+    const object = TriggerTypes.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_TriggerType()
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_TriggerType()
+    this.IsActive = false
+    TriggerTypes.Free(this)
+  }
+
+  Construct_TriggerType(): void {
+    throw new Untranslated('TriggerTypeClass::TriggerTypeClass')
+  }
+
+  Destruct_TriggerType(): void {
+    throw new Untranslated('TriggerTypeClass::~TriggerTypeClass')
   }
 }

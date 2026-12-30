@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: IDATA.CPP and its header.
 
-import { CCINIClass, DoInfoStruct, HouseClass, ObjectClass, TechnoTypeClass, Untranslated, type Ref } from './all.ts'
+import { CCINIClass, DoInfoStruct, HouseClass, ObjectClass, TechnoTypeClass, Untranslated, InfantryTypes, type Ref } from './all.ts'
 
 export class InfantryTypeClass extends TechnoTypeClass {
   IsFemale: boolean = false
@@ -31,7 +31,7 @@ export class InfantryTypeClass extends TechnoTypeClass {
   IsRemapOverride: boolean = false
   Type: number = 0
   Pip: number = 0
-  DoControls: DoInfoStruct | null = null
+  DoControls: readonly DoInfoStruct[] = []
   FireLaunch: number = 0
   ProneLaunch: number = 0
   OverrideRemap: unknown = null // const unsigned char *
@@ -76,11 +76,33 @@ export class InfantryTypeClass extends TechnoTypeClass {
     throw new Untranslated('InfantryTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('InfantryTypeClass::Occupy_List')
   }
 
   override Full_Name(): number {
     throw new Untranslated('InfantryTypeClass::Full_Name')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks InfantryTypes.Avail() first. */
+  static New(type: number, name: number, ininame: string, verticaloffset: number, primaryoffset: number, is_female: boolean, is_crawling: boolean, is_civilian: boolean, is_remap_override: boolean, is_nominal: boolean, is_theater: boolean, pip: number, controls: DoInfoStruct | null, firelaunch: number, pronelaunch: number, override_remap: unknown): InfantryTypeClass | null {
+    const object = InfantryTypes.Allocate()
+    if (object === null) return null
+    object.Construct_InfantryType(type, name, ininame, verticaloffset, primaryoffset, is_female, is_crawling, is_civilian, is_remap_override, is_nominal, is_theater, pip, controls, firelaunch, pronelaunch, override_remap)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_InfantryType()
+    InfantryTypes.Free(this)
+  }
+
+  Construct_InfantryType(_type: number, _name: number, _ininame: string, _verticaloffset: number, _primaryoffset: number, _is_female: boolean, _is_crawling: boolean, _is_civilian: boolean, _is_remap_override: boolean, _is_nominal: boolean, _is_theater: boolean, _pip: number, _controls: DoInfoStruct | null, _firelaunch: number, _pronelaunch: number, _override_remap: unknown): void {
+    throw new Untranslated('InfantryTypeClass::InfantryTypeClass')
+  }
+
+  Destruct_InfantryType(): void {
+    throw new Untranslated('InfantryTypeClass::~InfantryTypeClass')
   }
 }

@@ -110,4 +110,12 @@ export class DriveClass extends FootClass {
   Smooth_Turn(_adj: number, _dir: Ref<number>): number {
     throw new Untranslated('DriveClass::Smooth_Turn')
   }
+
+  Construct_Drive(_rtti: number, _id: number, _house: number): void {
+    throw new Untranslated('DriveClass::DriveClass')
+  }
+
+  Destruct_Drive(): void {
+    throw new Untranslated('DriveClass::~DriveClass')
+  }
 }

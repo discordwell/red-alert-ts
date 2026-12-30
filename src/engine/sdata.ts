@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: SDATA.CPP and its header.
 
-import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated } from './all.ts'
+import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, SmudgeTypes } from './all.ts'
 
 export class SmudgeTypeClass extends ObjectTypeClass {
   Type: number = 0
@@ -59,15 +59,37 @@ export class SmudgeTypeClass extends ObjectTypeClass {
     throw new Untranslated('SmudgeTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('SmudgeTypeClass::Occupy_List')
   }
 
-  override Overlap_List_Void(): Int16Array | null {
+  override Overlap_List_Void(): readonly number[] {
     throw new Untranslated('SmudgeTypeClass::Overlap_List')
   }
 
   Draw_It(_x: number, _y: number, _data: number): void {
     throw new Untranslated('SmudgeTypeClass::Draw_It')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks SmudgeTypes.Avail() first. */
+  static New(smudge: number, ininame: string, fullname: number, width: number, height: number, isbib: boolean, iscrater: boolean): SmudgeTypeClass | null {
+    const object = SmudgeTypes.Allocate()
+    if (object === null) return null
+    object.Construct_SmudgeType(smudge, ininame, fullname, width, height, isbib, iscrater)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_SmudgeType()
+    SmudgeTypes.Free(this)
+  }
+
+  Construct_SmudgeType(_smudge: number, _ininame: string, _fullname: number, _width: number, _height: number, _isbib: boolean, _iscrater: boolean): void {
+    throw new Untranslated('SmudgeTypeClass::SmudgeTypeClass')
+  }
+
+  Destruct_SmudgeType(): void {
+    throw new Untranslated('SmudgeTypeClass::~SmudgeTypeClass')
   }
 }

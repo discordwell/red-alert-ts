@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: BUILDING.CPP and its header.
 
-import { AnimControlType, CCINIClass, CDTimerClass, HouseClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { AnimControlType, CCINIClass, CDTimerClass, HouseClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, Buildings, type CCPtr, type Ref } from './all.ts'
 
 export class BuildingClass extends TechnoClass {
   Class: CCPtr = -1
@@ -112,7 +112,7 @@ export class BuildingClass extends TechnoClass {
     throw new Untranslated('BuildingClass::Fire_Direction')
   }
 
-  override Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  override Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('BuildingClass::Overlap_List')
   }
 
@@ -334,5 +334,29 @@ export class BuildingClass extends TechnoClass {
 
   Drop_Debris(_source?: number): void {
     throw new Untranslated('BuildingClass::Drop_Debris')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Buildings.Avail() first. */
+  static New(type: number, house: number): BuildingClass | null {
+    const object = Buildings.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Building(type, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Building()
+    this.IsActive = false
+    Buildings.Free(this)
+  }
+
+  Construct_Building(_type: number, _house: number): void {
+    throw new Untranslated('BuildingClass::BuildingClass')
+  }
+
+  Destruct_Building(): void {
+    throw new Untranslated('BuildingClass::~BuildingClass')
   }
 }

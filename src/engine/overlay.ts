@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: OVERLAY.CPP and its header.
 
-import { CCINIClass, ObjectClass, ObjectTypeClass, Untranslated, type CCPtr } from './all.ts'
+import { CCINIClass, ObjectClass, ObjectTypeClass, Untranslated, Overlays, type CCPtr } from './all.ts'
 
 export class OverlayClass extends ObjectClass {
   Class: CCPtr = -1
@@ -45,5 +45,29 @@ export class OverlayClass extends ObjectClass {
 
   override Draw_It(_arg0: number, _arg1: number, _arg2: number): void {
     throw new Untranslated('OverlayClass::Draw_It')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Overlays.Avail() first. */
+  static New(type: number, pos?: number, arg2?: number): OverlayClass | null {
+    const object = Overlays.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Overlay(type, pos, arg2)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Overlay()
+    this.IsActive = false
+    Overlays.Free(this)
+  }
+
+  Construct_Overlay(_type: number, _pos?: number, _arg2?: number): void {
+    throw new Untranslated('OverlayClass::OverlayClass')
+  }
+
+  Destruct_Overlay(): void {
+    throw new Untranslated('OverlayClass::~OverlayClass')
   }
 }

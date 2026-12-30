@@ -18,15 +18,15 @@
 
 // Translated to TypeScript and changed: TDATA.CPP and its header.
 
-import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated } from './all.ts'
+import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, TerrainTypes } from './all.ts'
 
 export class TerrainTypeClass extends ObjectTypeClass {
   Type: number = 0
   CenterBase: number = 0
   Theater: number = 0
   IsWaterBased: boolean = false
-  Occupy: Int16Array | null = null
-  Overlap: Int16Array | null = null
+  Occupy: readonly number[] = []
+  Overlap: readonly number[] = []
 
   static Init_Heap(): void {
     throw new Untranslated('TerrainTypeClass::Init_Heap')
@@ -64,11 +64,33 @@ export class TerrainTypeClass extends ObjectTypeClass {
     throw new Untranslated('TerrainTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('TerrainTypeClass::Occupy_List')
   }
 
-  override Overlap_List_Void(): Int16Array | null {
+  override Overlap_List_Void(): readonly number[] {
     throw new Untranslated('TerrainTypeClass::Overlap_List')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks TerrainTypes.Avail() first. */
+  static New(terrain: number, theater: number, centerbase: number, is_immune: boolean, is_water: boolean, ininame: string, fullname: number, occupy: Int16Array | null, overlap: Int16Array | null): TerrainTypeClass | null {
+    const object = TerrainTypes.Allocate()
+    if (object === null) return null
+    object.Construct_TerrainType(terrain, theater, centerbase, is_immune, is_water, ininame, fullname, occupy, overlap)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_TerrainType()
+    TerrainTypes.Free(this)
+  }
+
+  Construct_TerrainType(_terrain: number, _theater: number, _centerbase: number, _is_immune: boolean, _is_water: boolean, _ininame: string, _fullname: number, _occupy: Int16Array | null, _overlap: Int16Array | null): void {
+    throw new Untranslated('TerrainTypeClass::TerrainTypeClass')
+  }
+
+  Destruct_TerrainType(): void {
+    throw new Untranslated('TerrainTypeClass::~TerrainTypeClass')
   }
 }

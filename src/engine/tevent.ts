@@ -42,3 +42,19 @@ export class TEventClass {
     throw new Untranslated('TEventClass::Build_INI_Entry')
   }
 }
+
+export function Event_From_Name(_name: string): number {
+  throw new Untranslated('Event_From_Name')
+}
+
+export function Event_Needs(_event: number): number {
+  throw new Untranslated('Event_Needs')
+}
+
+export function Name_From_Event(_event: number): string {
+  throw new Untranslated('Name_From_Event')
+}
+
+export function Attaches_To(_event: number): number {
+  throw new Untranslated('Attaches_To')
+}

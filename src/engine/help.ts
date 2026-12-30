@@ -63,7 +63,7 @@ export class HelpClass extends TabClass {
     throw new Untranslated('HelpClass::Set_Cost')
   }
 
-  Overlap_List_Void(): Int16Array | null {
+  Overlap_List_Void(): readonly number[] {
     throw new Untranslated('HelpClass::Overlap_List')
   }
 

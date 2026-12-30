@@ -267,4 +267,12 @@ export class FootClass extends TechnoClass {
   Unravel_Loop(_path: PathType | null, _cell: Ref<number>, _dir: Ref<number>, _sx: number, _sy: number, _dx: number, _dy: number, _threshhold: number): boolean {
     throw new Untranslated('FootClass::Unravel_Loop')
   }
+
+  Construct_Foot(_rtti: number, _id: number, _house: number): void {
+    throw new Untranslated('FootClass::FootClass')
+  }
+
+  Destruct_Foot(): void {
+    throw new Untranslated('FootClass::~FootClass')
+  }
 }

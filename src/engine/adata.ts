@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: ADATA.CPP and its header.
 
-import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, type fixed } from './all.ts'
+import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, AnimTypes, type fixed } from './all.ts'
 
 export class AnimTypeClass extends ObjectTypeClass {
   IsNormalized: boolean = false
@@ -66,4 +66,30 @@ export class AnimTypeClass extends ObjectTypeClass {
   override Create_One_Of(_arg0: HouseClass | null): ObjectClass | null {
     throw new Untranslated('AnimTypeClass::Create_One_Of')
   }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks AnimTypes.Avail() first. */
+  static New(anim: number, name: string, size: number, biggest: number, istheater: boolean, isnormal: boolean, iswhite: boolean, isscorcher: boolean, iscrater: boolean, issticky: boolean, ground: boolean, istrans: boolean, isflame: boolean, damage: fixed, delaytime: number, start: number, loopstart: number, loopend: number, stages: number, loops: number, sound: number, chainto: number): AnimTypeClass | null {
+    const object = AnimTypes.Allocate()
+    if (object === null) return null
+    object.Construct_AnimType(anim, name, size, biggest, istheater, isnormal, iswhite, isscorcher, iscrater, issticky, ground, istrans, isflame, damage, delaytime, start, loopstart, loopend, stages, loops, sound, chainto)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_AnimType()
+    AnimTypes.Free(this)
+  }
+
+  Construct_AnimType(_anim: number, _name: string, _size: number, _biggest: number, _istheater: boolean, _isnormal: boolean, _iswhite: boolean, _isscorcher: boolean, _iscrater: boolean, _issticky: boolean, _ground: boolean, _istrans: boolean, _isflame: boolean, _damage: fixed, _delaytime: number, _start: number, _loopstart: number, _loopend: number, _stages: number, _loops: number, _sound: number, _chainto: number): void {
+    throw new Untranslated('AnimTypeClass::AnimTypeClass')
+  }
+
+  Destruct_AnimType(): void {
+    throw new Untranslated('AnimTypeClass::~AnimTypeClass')
+  }
+}
+
+export function Anim_Name(_anim: number): string {
+  throw new Untranslated('Anim_Name')
 }

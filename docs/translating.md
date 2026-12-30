@@ -39,6 +39,10 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
 
 - A file that the source map marks as both becomes `src/engine/X.ts` for what decides the game and `src/browser/X.ts` for what only shows it.
 
+- `new InfantryClass(type, house)` is `InfantryClass.New(type, house)`, and `delete p` is `p.Delete()`. A constructor is `Construct_Techno(rtti, id, house)` and calls its base's first; a
+  destructor is `Destruct_Techno()` and calls its base's last. The class is in the name because the parameters differ between base and heir.
+- `Map[cell]` is `Map.Array[cell]!`, and `Map[coord]` is `Map.Array[Coord_Cell(coord)]!`.
+- An order is made by one of the functions `EventClass_...` of `event.ts` and goes in with `OutList.Add(...)`.
 - Every engine file imports from `src/engine/all.ts` and from nowhere else in the engine. `all.ts` lists each class behind its base, since the classes refer to each other in circles.
 - A function without a translation throws `Untranslated` with its C++ name. Translating means replacing that line.
 - A C++ name with several signatures has the types of its parameters as an ending: `What_Action_Object`, `What_Action_Cell`.

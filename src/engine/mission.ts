@@ -142,6 +142,14 @@ export class MissionClass extends ObjectClass {
   Restore_Mission(): boolean {
     throw new Untranslated('MissionClass::Restore_Mission')
   }
+
+  Construct_Mission(_rtti: number, _id: number): void {
+    throw new Untranslated('MissionClass::MissionClass')
+  }
+
+  Destruct_Mission(): void {
+    throw new Untranslated('MissionClass::~MissionClass')
+  }
 }
 
 export class MissionControlClass {

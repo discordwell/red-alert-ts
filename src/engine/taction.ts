@@ -38,3 +38,15 @@ export class TActionClass {
     throw new Untranslated('TActionClass::Build_INI_Entry')
   }
 }
+
+export function Action_From_Name(_name: string): number {
+  throw new Untranslated('Action_From_Name')
+}
+
+export function Name_From_Action(_action: number): string {
+  throw new Untranslated('Name_From_Action')
+}
+
+export function Action_Needs(_action: number): number {
+  throw new Untranslated('Action_Needs')
+}

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: SCENARIO.CPP and its header.
 
-import { CDTimerClass, RandomClass, TTimerClass, Untranslated, type fixed } from './all.ts'
+import { CDTimerClass, RandomClass, TTimerClass, Untranslated, ObjectClass, type fixed, type Ref } from './all.ts'
 
 export class ScenarioClass {
   RandomNumber: RandomClass = new RandomClass()
@@ -87,4 +87,64 @@ export class ScenarioClass {
   Do_Fade_AI(): void {
     throw new Untranslated('ScenarioClass::Do_Fade_AI')
   }
+}
+
+export function Write_Scenario_INI(_root: string): void {
+  throw new Untranslated('Write_Scenario_INI')
+}
+
+export function Read_Scenario_INI(_root: string, _fresh?: boolean): boolean {
+  throw new Untranslated('Read_Scenario_INI')
+}
+
+export function Scan_Place_Object(_obj: ObjectClass | null, _cell: number): number {
+  throw new Untranslated('Scan_Place_Object')
+}
+
+export function Assign_Houses(): void {
+  throw new Untranslated('Assign_Houses')
+}
+
+export function Disect_Scenario_Name(_name: string, _scenario: Ref<number>, _player: Ref<number>, _dir: Ref<number>, _var: Ref<number>): void {
+  throw new Untranslated('Disect_Scenario_Name')
+}
+
+export function Post_Load_Game(_load_net: number): void {
+  throw new Untranslated('Post_Load_Game')
+}
+
+export function Read_Scenario(_root: string): boolean {
+  throw new Untranslated('Read_Scenario')
+}
+
+export function Start_Scenario(_root: string, _briefing?: boolean): boolean {
+  throw new Untranslated('Start_Scenario')
+}
+
+export function Clear_Scenario(): void {
+  throw new Untranslated('Clear_Scenario')
+}
+
+export function Do_Lose(): void {
+  throw new Untranslated('Do_Lose')
+}
+
+export function Do_Win(): void {
+  throw new Untranslated('Do_Win')
+}
+
+export function Do_Restart(): void {
+  throw new Untranslated('Do_Restart')
+}
+
+export function Fill_In_Data(): void {
+  throw new Untranslated('Fill_In_Data')
+}
+
+export function Restate_Mission(_name: string, _button1: number, _button2: number): boolean {
+  throw new Untranslated('Restate_Mission')
+}
+
+export function BGMessageBox(_text: string, _button1: number, _button2: number): boolean {
+  throw new Untranslated('BGMessageBox')
 }

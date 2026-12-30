@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TEAM.CPP and its header.
 
-import { AbstractClass, CDTimerClass, FootClass, HouseClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { AbstractClass, CDTimerClass, FootClass, HouseClass, TechnoClass, Untranslated, TeamTypeClass, Teams, type CCPtr, type Ref } from './all.ts'
 
 export class TeamClass extends AbstractClass {
   Class: CCPtr = -1
@@ -187,5 +187,29 @@ export class TeamClass extends AbstractClass {
 
   Fetch_A_Leader(): FootClass | null {
     throw new Untranslated('TeamClass::Fetch_A_Leader')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Teams.Avail() first. */
+  static New(team?: TeamTypeClass | null, owner?: HouseClass | null): TeamClass | null {
+    const object = Teams.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Team(team, owner)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Team()
+    this.IsActive = false
+    Teams.Free(this)
+  }
+
+  Construct_Team(_team?: TeamTypeClass | null, _owner?: HouseClass | null): void {
+    throw new Untranslated('TeamClass::TeamClass')
+  }
+
+  Destruct_Team(): void {
+    throw new Untranslated('TeamClass::~TeamClass')
   }
 }

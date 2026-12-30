@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: FACTORY.CPP and its header.
 
-import { HouseClass, StageClass, TechnoClass, TechnoTypeClass, Untranslated } from './all.ts'
+import { HouseClass, StageClass, TechnoClass, TechnoTypeClass, Untranslated, Factories } from './all.ts'
 
 export class FactoryClass {
   Stage = new StageClass()
@@ -103,5 +103,29 @@ export class FactoryClass {
 
   Cost_Per_Tick(): number {
     throw new Untranslated('FactoryClass::Cost_Per_Tick')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Factories.Avail() first. */
+  static New(): FactoryClass | null {
+    const object = Factories.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Factory()
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_Factory()
+    this.IsActive = false
+    Factories.Free(this)
+  }
+
+  Construct_Factory(): void {
+    throw new Untranslated('FactoryClass::FactoryClass')
+  }
+
+  Destruct_Factory(): void {
+    throw new Untranslated('FactoryClass::~FactoryClass')
   }
 }

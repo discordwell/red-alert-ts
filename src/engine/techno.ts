@@ -423,4 +423,12 @@ export class TechnoClass extends RadioClass {
   override Detach_Target_Bool(_target: number, _all: boolean): void {
     throw new Untranslated('TechnoClass::Detach')
   }
+
+  Construct_Techno(_rtti: number, _id: number, _house?: number): void {
+    throw new Untranslated('TechnoClass::TechnoClass')
+  }
+
+  Destruct_Techno(): void {
+    throw new Untranslated('TechnoClass::~TechnoClass')
+  }
 }

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: WEAPON.CPP and its header.
 
-import { BulletTypeClass, CCINIClass, Untranslated, WarheadTypeClass } from './all.ts'
+import { BulletTypeClass, CCINIClass, Untranslated, WarheadTypeClass, Weapons } from './all.ts'
 
 export class WeaponTypeClass {
   ID: number = 0
@@ -56,4 +56,34 @@ export class WeaponTypeClass {
   Is_Wall_Destroyer(): boolean {
     throw new Untranslated('WeaponTypeClass::Is_Wall_Destroyer')
   }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Weapons.Avail() first. */
+  static New(name: string): WeaponTypeClass | null {
+    const object = Weapons.Allocate()
+    if (object === null) return null
+    object.Construct_WeaponType(name)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_WeaponType()
+    Weapons.Free(this)
+  }
+
+  Construct_WeaponType(_name: string): void {
+    throw new Untranslated('WeaponTypeClass::WeaponTypeClass')
+  }
+
+  Destruct_WeaponType(): void {
+    throw new Untranslated('WeaponTypeClass::~WeaponTypeClass')
+  }
+}
+
+export function Weapon_From_Name(_name: string): number {
+  throw new Untranslated('Weapon_From_Name')
+}
+
+export function Armor_From_Name(_name: string): number {
+  throw new Untranslated('Armor_From_Name')
 }

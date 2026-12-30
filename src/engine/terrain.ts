@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TERRAIN.CPP and its header.
 
-import { CCINIClass, ObjectClass, ObjectTypeClass, StageClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { CCINIClass, ObjectClass, ObjectTypeClass, StageClass, TechnoClass, Untranslated, Terrains, type CCPtr, type Ref } from './all.ts'
 
 export class TerrainClass extends ObjectClass {
   Stage = new StageClass()
@@ -104,5 +104,29 @@ export class TerrainClass extends ObjectClass {
 
   static INI_Name(): string {
     throw new Untranslated('TerrainClass::INI_Name')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Terrains.Avail() first. */
+  static New(id: number, cell: number): TerrainClass | null {
+    const object = Terrains.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Terrain(id, cell)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Terrain()
+    this.IsActive = false
+    Terrains.Free(this)
+  }
+
+  Construct_Terrain(_id: number, _cell: number): void {
+    throw new Untranslated('TerrainClass::TerrainClass')
+  }
+
+  Destruct_Terrain(): void {
+    throw new Untranslated('TerrainClass::~TerrainClass')
   }
 }

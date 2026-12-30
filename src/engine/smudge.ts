@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: SMUDGE.CPP and its header.
 
-import { CCINIClass, ObjectClass, ObjectTypeClass, Untranslated, type CCPtr } from './all.ts'
+import { CCINIClass, ObjectClass, ObjectTypeClass, Untranslated, Smudges, type CCPtr } from './all.ts'
 
 export class SmudgeClass extends ObjectClass {
   Class: CCPtr = -1
@@ -49,5 +49,29 @@ export class SmudgeClass extends ObjectClass {
 
   Disown(_cell: number): void {
     throw new Untranslated('SmudgeClass::Disown')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Smudges.Avail() first. */
+  static New(type: number, pos?: number, house?: number): SmudgeClass | null {
+    const object = Smudges.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Smudge(type, pos, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Smudge()
+    this.IsActive = false
+    Smudges.Free(this)
+  }
+
+  Construct_Smudge(_type: number, _pos?: number, _house?: number): void {
+    throw new Untranslated('SmudgeClass::SmudgeClass')
+  }
+
+  Destruct_Smudge(): void {
+    throw new Untranslated('SmudgeClass::~SmudgeClass')
   }
 }
