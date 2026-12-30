@@ -182,7 +182,9 @@ export function Register_Cell(foot: FootClass, path: PathType, cell: CELL, dir: 
     ** Note: That we do not check for a zero length cell because we
     ** could not have a duplicate unless there are cells in the list.
     */
-    if (Command[path.Length - 1] === Opposite(dir)) {
+    // After an unravelled loop the list can be empty here, and then the C++ reads the byte in front of it. That is 0 for the left path, as in
+    // `Unravel_Loop`. So a step south counts as backtracking and Length becomes -1.
+    if ((Command[path.Length - 1] ?? 0) === Opposite(dir)) {
       // The original leaves the cost of the cell in the path's.
       const pos = Adjacent_Cell(cell, Opposite(dir))
       Overlap[pos >> 5]! &= ~(1 << (pos & 31))
