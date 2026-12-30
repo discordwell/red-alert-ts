@@ -15,7 +15,7 @@ const work = mkdtempSync(join(tmpdir(), 'enums-'))
 const gpp = (args: string[]) => execFileSync('g++', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
 
 // Everything the preprocessor leaves of these headers themselves. An enum inside a class gets the name of the class in front: EventClass_EMPTY.
-const HEADERS = /\/(RA\/(defines|tevent|taction|teamtype|trigtype|fly|event|vortex|door)|TD\/defines)\.h$/i
+const HEADERS = /\/(RA\/(defines|tevent|taction|teamtype|trigtype|fly|event|vortex|door)|RA\/face)\.h$/i
 const main = join(work, 'main.cpp')
 writeFileSync(main, '#include "function.h"\n')
 let inside = false
