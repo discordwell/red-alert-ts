@@ -23,14 +23,15 @@
 import { INIClass } from '../formats/ini.ts'
 import { MixFileClass } from '../formats/mixfile.ts'
 import {
-  AIRCRAFT_COUNT, ANIM_COUNT, AftermathINI, Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, AnimTypes, Anims, BULLET_COUNT, BuildingTypeClass,
-  BuildingTypes, Buildings, BulletTypeClass, BulletTypes, Bullets, DIFF_EASY, DIFF_HARD, DIFF_NORMAL, DoList, Factories, Find_Files, G, GAME_NORMAL,
-  GAME_SKIRMISH, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MAX, HOUSE_NONE, HouseClass, HouseTypeClass, HouseTypes, Houses, INFANTRY_COUNT, Infantry,
-  InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Language_Name, Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT,
-  ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes, Overlays, RandomNumber, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session,
-  Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes, Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, TeamTypes, Teams,
-  TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass, TerrainTypes, Terrains, Theme, ThemeClass, TriggerTypes, Triggers, UNIT_COUNT,
-  UnitTypeClass, UnitTypes, Units, VESSEL_COUNT, VesselTypeClass, VesselTypes, Vessels, type FolderType,
+  AIRCRAFT_COUNT, ANIM_COUNT, AftermathINI, Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, AnimTypes, Anims, BULLET_COUNT,
+  BuildingTypeClass, BuildingTypes, Buildings, BulletTypeClass, BulletTypes, Bullets, CCINIClass, DIFF_EASY, DIFF_HARD, DIFF_NORMAL, DoList,
+  Factories, Find_Files, G, GAME_NORMAL, GAME_SKIRMISH, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MAX, HOUSE_NONE, HouseClass, HouseTypeClass, HouseTypes,
+  Houses, INFANTRY_COUNT, Infantry, InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Is_Mission_Counterstrike, Language_Name,
+  Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT, ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes,
+  Overlays, RandomNumber, Render, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session, Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes,
+  Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, TeamTypes, Teams, TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass,
+  TerrainTypes, Terrains, Theme, ThemeClass, TriggerTypes, Triggers, UNIT_COUNT, UnitTypeClass, UnitTypes, Units, VESSEL_COUNT, VesselTypeClass,
+  VesselTypes, Vessels, type FolderType,
 } from './all.ts'
 
 /** The texts of the game, from CONQUER.ENG. Text_String reads them. */
@@ -135,7 +136,10 @@ export function Init_Game(folder: FolderType): boolean {
   **	Read game options, so the GameSpeed is initialized when multiplayer
   ** dialogs are invoked.  (GameSpeed must be synchronized between systems.)
   */
-  Options.Load_Settings()
+  const settings = new CCINIClass()
+  const file = Load_Alloc_Data('REDALERT.INI')
+  if (file !== null) settings.Load(file)
+  Options.Load_Settings(settings)
 
   return true
 }
@@ -233,8 +237,9 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
     Scen.ScenarioName = scenario.Filename
     Special.IsTGrowth = Rule.IsTGrowth = Special.IsTSpread = Rule.IsTSpread = Session.Options.Tiberium !== 0
     Session.Players = [{ Name: Session.Handle, Player: { House: Session.House, Color: Session.ColorIdx, ID: 0, ProcessTime: -1 } }]
+    // A second skirmish right after the first takes another way through the menus, and only that one looks at the map.
+    G.bAftermathMultiplayer = Is_Aftermath_Installed() && !(Session.Type === GAME_SKIRMISH && Is_Mission_Counterstrike(Scen.ScenarioName))
     Session.Type = GAME_SKIRMISH
-    G.bAftermathMultiplayer = Is_Aftermath_Installed()
     Session.ScenarioIsOfficial = scenario.IsOfficial
     Theme.Fade_Out()
     Options.ScoreVolume = Options.MultiScoreVolume
@@ -270,6 +275,7 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
   Map.Activate(1)
 
   Map.Flag_To_Redraw()
+  Render()
   return true
 }
 
