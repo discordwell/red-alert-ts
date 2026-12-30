@@ -63,6 +63,7 @@ export interface Run {
  * One order of the player: the values of an EventClass, given to OutList at the start of the tick. SELECT, UNSELECT, TEAM and FORMATION take effect at once.
  * NEXT stands in the tick that wins the mission: the player goes on to the next one, whose first tick has the same number again. Behind the last mission of a
  * campaign it leads to the end of the game, and of the run. WIN is no order of a player. It wins the mission at once, for a look at the next one.
+ * AGAIN begins the mission anew: the first choice of the menu, or the answer when the mission is lost in this tick. Its first tick has the same number again, too.
  */
 export interface Order {
   tick: number
@@ -95,6 +96,7 @@ const ORDER_VALUES: Record<string, string> = {
   FORMATION: '',
   NEXT: 'spot', // on the map, from 0. Where there is no map it is 0
   WIN: '',
+  AGAIN: '',
 }
 
 /**

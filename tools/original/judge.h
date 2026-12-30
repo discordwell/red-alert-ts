@@ -15,7 +15,7 @@ void Judge_Wait(void);								// Sync_Delay(): the game waits, and goes on readi
 void Judge_Tick(void);								// Main_Loop(): after Queue_AI()
 bool Judge_Between(void);							// whether a screen between two missions is shown
 char const *Judge_Fame(void);						// ScoreClass::Presentation(): the file with the best scores
-void Judge_Message(char const *text);				// WWMessageBox::Process(): nobody can answer, so the run fails
+bool Judge_Message(char const *text);				// WWMessageBox::Process(): whether the first button is the answer. Where nobody answers the run fails
 void Judge_Draw(RandomClass const *generator);		// RandomClass::operator(): each step of a generator
 void Judge_Pick(RandomClass const *generator, int minval, int maxval, int result);
 void Judge_Spring(TriggerClass const *trigger);		// TriggerClass::Spring(): before its actions

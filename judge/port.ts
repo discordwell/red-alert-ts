@@ -137,6 +137,7 @@ if (saves.size > 0 && ![...saves].some((tick) => tick >= 0 && tick < run.ticks))
 const never: string[] = []
 let next = 0
 let spot = -1
+let again = false
 /** Gives an order, and with -impossible looks first whether a person could. */
 function order({ tick, type, values }: Order, others: readonly number[]): void {
   const why = report === undefined ? null : impossible(type, values, others)
@@ -156,8 +157,9 @@ for (let tick = 0; tick < run.ticks; tick++) {
       player?.read()
       shown?.begin()
       const others = report === undefined ? [] : sentTo(run.orders.slice(next, next + ra.OutList.Size), tick)
-      for (; spot < 0 && run.orders[next]?.tick === tick; next++) {
+      for (; spot < 0 && !again && run.orders[next]?.tick === tick; next++) {
         const { type, values } = run.orders[next]!
+        again = type === 'AGAIN'
         if (type === 'NEXT') spot = values[0]!
         else order(run.orders[next]!, others)
       }
@@ -170,7 +172,7 @@ for (let tick = 0; tick < run.ticks; tick++) {
       if (G.PlayerLoses) events.push('lost')
       if (G.PlayerRestarts) events.push('restarted')
       write(tick, events)
-      if (spot >= 0) return
+      if (spot >= 0 || again) return
       // The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick, as in the original.
       G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
     },
@@ -183,6 +185,12 @@ for (let tick = 0; tick < run.ticks; tick++) {
     spot = -1
     if (G.GameActive) tick--
     else if (tick + 1 < run.ticks) throw new Error('no mission follows, but the run is longer')
+    continue
+  }
+  if (again) {
+    if (Scen.Waits === 'lost') ra.Play_Again(true)
+    again = false
+    tick--
     continue
   }
   if (tick + 1 < run.ticks) player?.wait()

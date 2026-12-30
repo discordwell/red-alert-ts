@@ -85,6 +85,7 @@ const AT_ONCE: Record<string, (values: readonly number[]) => void> = {
   TEAM: ([team, action]) => Handle_Team(team!, action!),
   FORMATION: () => Toggle_Formation(),
   WIN: () => void (G.PlayerWins = true), // Not the player: the judge wants to see the next mission.
+  AGAIN: () => void (G.PlayerRestarts = true),
 }
 
 /** An order of the player, as the game would queue it after a click. */

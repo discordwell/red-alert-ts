@@ -514,7 +514,7 @@ index 07d4b94..205b183 100644
   {{185,123},{ -1, -1},{ -1, -1}},
   {{173,112},{ -1, -1},{ -1, -1}},
 diff --git a/RA/msgbox.cpp b/RA/msgbox.cpp
-index 729e0c6..c1407ff 100644
+index 729e0c6..7df45b6 100644
 --- a/RA/msgbox.cpp
 +++ b/RA/msgbox.cpp
 @@ -37,6 +37,7 @@
@@ -529,7 +529,7 @@ index 729e0c6..c1407ff 100644
  	bool display = true;									// display level
  	int  realval[5];
  
-+	Judge_Message(msg);
++	if (Judge_Message(msg)) return(0);
 +
  #ifndef WIN32
  	int	preservex,preservey,preservew,preserveh;

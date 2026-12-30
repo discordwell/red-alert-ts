@@ -50,6 +50,7 @@ struct OrderType {
 };
 static std::vector<OrderType> Orders;
 static int Next = -1;						// the order NEXT was given in this tick: the spot on the map, from 0
+static bool Again;							// the order AGAIN was given in the last tick, until the mission has begun anew
 
 static void Finish(int code)
 {
@@ -501,9 +502,10 @@ void Judge_Spring(TriggerClass const *trigger)
 	if (Watching) Write_Event("spring %d", trigger->ID);
 }
 
-void Judge_Message(char const *text)
+bool Judge_Message(char const *text)
 {
-	Fail("a message box asks", text);
+	if (!Again) Fail("a message box asks", text);
+	return(true);
 }
 
 
@@ -817,6 +819,7 @@ void Judge_Wait(void)
 void Judge_Orders(void)
 {
 	if (!Hand.empty()) Stop_Hand();
+	Again = false;
 	if (!Clicks.empty()) {
 		StepsLeft = FrameTimer;
 		Next_Step();
@@ -828,10 +831,14 @@ void Judge_Orders(void)
 		Get_Ready();
 		Write_Start();
 	}
-	for (; Next < 0 && _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
+	for (; Next < 0 && !Again && _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
 		if (Orders[_next].Tick != Frame || Select(Orders[_next].Word)) continue;
 		if (Orders[_next].Word[0] == "WIN") {
 			PlayerWins = true;
+			continue;
+		}
+		if (Orders[_next].Word[0] == "AGAIN") {
+			PlayerRestarts = Again = true;
 			continue;
 		}
 		if (Orders[_next].Word[0] == "NEXT") {
@@ -866,6 +873,9 @@ void Judge_Tick(void)
 		Next = -1;
 		return;
 	}
+
+	// The mission begins anew, by Do_Lose() if it is lost in this tick, or else by Do_Restart(). Its first tick has the number of this one again.
+	if (Again) return;
 
 	// The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick.
 	PlayerWins = PlayerLoses = PlayerRestarts = false;
