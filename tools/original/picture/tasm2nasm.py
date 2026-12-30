@@ -11,7 +11,7 @@ REG = {**{r: 4 for r in 'eax ebx ecx edx esi edi ebp esp'.split()}, **{r: 2 for 
 
 class Conv:
     def __init__(s, incdirs):
-        s.inc = incdirs; s.out = []; s.types = {}; s.fields = {}; s.structs = {}; s.eq = {}; s.glob = set(); s.defd = set()
+        s.inc = incdirs; s.out = []; s.types = {}; s.fields = {}; s.structs = {}; s.eq = {'pharlap_tnt': '0'}; s.glob = set(); s.defd = set()
         s.macros = {}; s.proc = None; s.uniq = 0; s.struc = None; s.skip = []; s.prefix = ''
         s.args = {}; s.locals = {}; s.uses = []; s.pending = False; s.spelling = {}
 
@@ -210,7 +210,7 @@ class Conv:
             m = re.match(r'(arg|local)\s+(\w+)\s*:\s*(\w+)', l)
             if m:
                 k, n, t = m.groups()
-                if k == 'arg': s.args[n] = (8 + 4 * s.argn, SIZES[t]); s.argn += 1
+                if k == 'arg': s.args[n] = (8 + 4 * s.argn, SIZES.get(t, 4)); s.argn += 1  # near ptr is an address
                 else: s.lsize += 4; s.locals[n] = (-s.lsize, SIZES[t])
                 return
             s.flush()

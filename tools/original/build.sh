@@ -11,6 +11,7 @@
 #   gcc       32 bits, gcc, to compare: it evaluates arguments from right to left
 #   wasm      Emscripten, to run in Node (needs emcmake on the PATH)
 #   picture   native, and it draws with the original's own assembly and writes what it shows, for judge/picture.ts (needs python3 and nasm)
+#   film      only the player of films, with the original's own assembly, for tools/films.ts (needs python3 and nasm). The program is OUT/film/film
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source=$(cd "$1" && pwd)
@@ -50,6 +51,20 @@ fi
 # Variables that the original forgot to set are 0, so that every build reads the same.
 flags="-O2 -g1 -w -fwrapv -fno-strict-aliasing -fno-delete-null-pointer-checks -ftrivial-auto-var-init=zero"
 native="$flags -no-pie -fno-pie -msse2 -mfpmath=sse"
+if [ "$variant" = film ]; then
+	vq=$tree/WINVQ
+	mkdir -p "$out/film"
+	for file in "$vq"/VQM32/{SOSCODEC,AUDUNZAP,LCWUNCMP}.ASM "$vq"/VQA32/unvqbuff.asm; do
+		name=$(basename "${file%.*}")
+		python3 "$here/picture/tasm2nasm.py" "$file" "$out/film/$name.asm" "$vq/INCLUDE/vqm32" "$vq/VQA32"
+		nasm -f elf32 "$out/film/$name.asm"
+	done
+	clang++ $native -m32 -std=c++11 -DPORTABLE=1 -DWIN32 -D__cdecl= -Dcdecl= -I"$vq/VQA32" -I"$vq/INCLUDE" -I"$tree/port" -isystem "$here/sdl" "$here/film/film.cpp" \
+		"$vq"/VQA32/{loader,drawer,task,config,dstream,audio,caption}.cpp "$out"/film/*.o -o "$out/film/film"
+	echo "$out/film/film built"
+	exit
+fi
+
 cmake=cmake
 case $variant in
 	native|picture) compiler=clang; flags="$native -m32" ;;
