@@ -14,6 +14,7 @@ node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose
 ```
 
 The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
+It runs in Chrome, Firefox and Safari from 2023 or later. Safari deletes what a page has kept, files and games, after seven days of use without a visit to it; a game that is saved to a file stays.
 There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
 Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees a pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes on a computer that needs less than a twentieth of a second for it.

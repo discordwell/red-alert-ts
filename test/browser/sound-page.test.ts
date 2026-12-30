@@ -122,6 +122,12 @@ Test('keys and clicks arrive with the codes of the original', false, async (brow
   await page.mouse.click(110, 60, { button: 'right' })
   assert.deepEqual(await Read(), [[0x2e0, '\0'], [1, 320, 200], [0x801, 639, 399], [0x8e0, '\0'], [2, 8, 8], [0x802, 8, 8]])
 
+  // Ctrl and click in Firefox on a Mac.
+  await page.evaluate(`for (const [type, buttons] of [['mousedown', 1], ['mouseup', 0]]) dispatchEvent(new MouseEvent(type, { button: 2, buttons, ctrlKey: true, clientX: 500, clientY: 300, cancelable: true }))`)
+  assert.deepEqual(await page.evaluate('[...keyboard.Held]'), [224])
+  assert.deepEqual(await Read(), [[1, 320, 200], [0x801, 320, 200]])
+  await page.mouse.move(500, 300)
+
   await page.keyboard.down('KeyA')
   await page.evaluate(`dispatchEvent(new Event('blur'))`)
   assert.deepEqual(await Read(), [[4, 'a'], [0x804, '\0']])

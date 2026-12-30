@@ -4,7 +4,7 @@
 import { Is_Available, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import { Calculate_CRC } from '../../formats/crc.ts'
 import { FastKey, MixFileClass } from '../../formats/mixfile.ts'
-import { Finished, Store } from './storage.ts'
+import { Finished, Store, Written } from './storage.ts'
 
 /** What the engine looks for beside the files of the game itself: maps, their lists, texts and settings. */
 const Wanted = /\.(MIX|INI|ENG|PKT|MPR|AUD)$/
@@ -36,8 +36,9 @@ export class PlayerFolder implements FolderType {
   async Load(): Promise<void> {
     const store = await Store('files', 'readonly')
     const [names, files] = await Promise.all([Finished(store.getAllKeys()), Finished<(Uint8Array<ArrayBuffer> | Blob)[]>(store.getAll())])
-    const data = await Promise.all(files.map((file) => new Blob([file]).arrayBuffer())) // They were Blobs once, but Safari keeps none in a private window.
-    names.forEach((name, index) => this.Files.set(String(name), new Uint8Array(data[index]!)))
+    // They were Blobs once, but Safari keeps none in a private window.
+    const data = await Promise.all(files.map(async (file) => (file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file)))
+    names.forEach((name, index) => this.Files.set(String(name), data[index]!))
   }
 
   /** Takes in the files that the player has chosen, of which many may have nothing to do with the game, and keeps them. */
@@ -96,7 +97,8 @@ export class PlayerFolder implements FolderType {
   private async Keep(names: string[]): Promise<void> {
     try {
       const store = await Store('files', 'readwrite')
-      await Promise.all(names.map((name) => Finished(store.put(this.Files.get(name)!, name))))
+      for (const name of names) store.put(this.Files.get(name)!, name)
+      await Written(store) // Whoever closed the page before that lost them all.
     } catch (error) {
       console.warn('The files are not kept:', error)
     }

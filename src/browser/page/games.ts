@@ -163,12 +163,18 @@ async function Write_File(game: SavedGame): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
+/** Safari's rule against pages that follow people: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/ */
+async function Kept_For_A_Week(): Promise<Node | string> {
+  if (navigator.vendor !== 'Apple Computer, Inc.' || (await navigator.storage?.persisted?.().catch(() => false))) return ''
+  return Make('p', {}, 'Safari deletes your saved games, and the game’s files with them, after seven days on which you use Safari but not this page. A game that you save to a file stays.')
+}
+
 export async function Save_Dialog(): Promise<void> {
   const games = (await Games().catch((): GameList => [])).filter(([, game]) => !game.IsAutomatic)
   const place = Choice([['', 'A new game'], ...Named(games)])
   const name = Make('input', { value: Default_Name(), maxLength: 40 }) // Or the list has no room for the mission and the time.
   place.addEventListener('change', () => void (name.value = games.find(([time]) => String(time) === place.value)?.[1].Name ?? Default_Name()))
-  const answer = await Ask('Save the game', [Labelled('Save as', place), Labelled('Name', name)], [
+  const answer = await Ask('Save the game', [Labelled('Save as', place), Labelled('Name', name), await Kept_For_A_Week()], [
     { Value: 'save', Label: 'Save' }, { Value: 'file', Label: 'Save to a file' }, { Value: 'back', Label: 'Cancel', IsEscape: true },
   ])
   if (answer === 'back') return

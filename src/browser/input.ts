@@ -137,8 +137,10 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   }
 
   const Button = (event: MouseEvent): void => {
-    const key = Buttons[event.button]
     const down = event.type === 'mousedown'
+    // Firefox on a Mac calls ctrl and click a right click. That the left button is down it says all the same.
+    const is_left = event.button === 2 && (down ? event.buttons === 1 : !Held.has(KN.KN_RMOUSE))
+    const key = is_left ? KN.KN_LMOUSE : Buttons[event.button]
     if (key === undefined || (!down && !Held.has(key))) return
     event.preventDefault()
     if (down) Hold_Mouse()

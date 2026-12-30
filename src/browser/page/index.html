@@ -29,6 +29,13 @@
   button { padding: .3rem 1rem }
   td, th { padding: .1rem 1.5rem .1rem 0; text-align: left }
 </style>
+<script>
+  // The program did not come, or the browser is too old to read it.
+  addEventListener('error', () => {
+    const loading = document.querySelector('#loading')
+    if (loading) loading.textContent = 'This page does not start. It needs a web server, and Chrome, Firefox or Safari from 2023 or later.'
+  }, true)
+</script>
 <main><canvas></canvas><p id="loading">Loading …</p></main>
 <footer>The engine of a game of 1996, translated from the source that Electronic Arts published, and changed. This page is not made or supported by Electronic Arts.
 It is free software under the <a href="LICENSE.md">GPL v3 with additional terms</a> and comes without warranty.</footer>
