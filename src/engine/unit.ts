@@ -2789,7 +2789,7 @@ export class UnitClass extends DriveClass {
     return true
   }
 
-  override Can_Fire(target: number, which: number): number {
+  override Can_Fire(target: number, which = 0): number {
     const Class = this.Class_Of()
     const fire = super.Can_Fire(target, which)
 
