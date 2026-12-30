@@ -4,6 +4,10 @@
 //   node judge/run.ts SCG01EA SCU03EA          these
 //     --ticks 5000 --seed 1 --difficulty 1     0 easy, 1 normal, 2 hard
 //     --orders file                            the orders of the player, for one mission (see parseOrders in format.ts)
+//     --player 7                               orders by chance: a player with this seed plays each mission in the port (judge/plays/random.ts)
+//     --keep folder                            where the orders of --player stay
+//     --skirmish "2 0 10000 1 5 3 1 1 10 0"    skirmishes: the missions are maps, SCM01EA and so on, all if none is named (settings: see Run in
+//                                              format.ts). With "random", each map gets its own, by the seed
 //     --port port                              what is judged: port, wasm, native, native64, gcc, or a command line that takes the options of
 //                                              judge.cpp and writes a record
 //     --fault "77 draw"                        a fault to plant in what is judged (the original takes it)
@@ -17,6 +21,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compare, report, writtenBy, type Difference } from './compare.ts'
+import { Dice } from './plays/dice.ts'
 import { log, missions, program, run, type Entry } from './original.ts'
 
 const { values, positionals } = parseArgs({
@@ -26,6 +31,9 @@ const { values, positionals } = parseArgs({
     seed: { type: 'string', default: '1' },
     difficulty: { type: 'string', default: '1' },
     orders: { type: 'string' },
+    skirmish: { type: 'string' },
+    player: { type: 'string' },
+    keep: { type: 'string' },
     port: { type: 'string', default: 'port' },
     fault: { type: 'string' },
     out: { type: 'string' },
@@ -55,10 +63,17 @@ export interface Results {
   missions: Record<string, MissionResult>
 }
 
-const options = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
-if (values.orders) options.push('-orders', resolve(values.orders))
+/** Settings of a skirmish for this map: every house, colour, number of computers and so on comes up in some seed. */
+function settings(map: string): string {
+  const dice = new Dice(Number(values.seed) * 1000 + Number(map.slice(3, 5)))
+  const credits = dice.pick([2500, 5000, 10000, 20000])
+  // house colour credits bases units computers crates ore level shroud
+  return [2 + dice.below(5), dice.below(8), credits, Number(dice.chance(80)), dice.below(11), 1 + dice.below(7), dice.below(2), Number(dice.chance(80)), dice.pick([10, 10, 5, 3]), dice.below(2)].join(' ')
+}
+
+const always = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
 const [original, port] = [program('native'), program(values.port)]
-const names = positionals.length > 0 ? [...new Set(positionals)] : missions()
+const names = positionals.length > 0 ? [...new Set(positionals)] : missions(values.skirmish ? 'map' : 'mission')
 const jobs = Number(values.jobs)
 if (!(jobs >= 1)) throw new Error(`--jobs ${values.jobs} is no number of jobs`)
 const folder = mkdtempSync(join(tmpdir(), 'judge-'))
@@ -66,6 +81,18 @@ const results: Record<string, MissionResult> = {}
 const started = performance.now()
 
 async function judge(mission: string): Promise<void> {
+  const options = [...always]
+  const skirmish = values.skirmish === 'random' ? settings(mission) : values.skirmish
+  if (skirmish) options.push('-skirmish', skirmish)
+  let trouble = ''
+  if (values.player) {
+    const orders = resolve(values.keep ?? folder, `${mission}-${values.seed}-${values.player}.txt`)
+    mkdirSync(dirname(orders), { recursive: true })
+    const { error } = await run(program('player'), [mission, ...options, '-player', values.player, '-out', orders])
+    if (error) trouble = `the port under a player: ${error}`
+    options.push('-orders', orders)
+  } else if (values.orders) options.push('-orders', resolve(values.orders))
+
   const [ours, theirs] = [join(folder, `${mission}.original`), join(folder, `${mission}.port`)]
   const fault = values.fault ? ['-fault', ...values.fault.split(' ')] : []
   const [outcome, outcomeToo] = await Promise.all([
@@ -74,7 +101,7 @@ async function judge(mission: string): Promise<void> {
   ])
   const result = compare(text(ours), text(theirs))
   // A run that crashed is no agreement, whatever it wrote before
-  const error = outcome.error ? `the original: ${outcome.error}` : outcomeToo.error ? `the port: ${outcomeToo.error}` : null
+  const error = trouble ? trouble : outcome.error ? `the original: ${outcome.error}` : outcomeToo.error ? `the port: ${outcomeToo.error}` : null
   if (error && result.tick === null) result.failure = [error, result.failure].filter(Boolean).join('; ')
   rmSync(ours, { force: true })
   rmSync(theirs, { force: true })

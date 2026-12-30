@@ -30,6 +30,7 @@
 static char const *Mission = "SCG01EA";
 static int Level = 1;						// 0 easy, 1 normal, 2 hard
 static int Ticks = 5000;
+static char const *Skirmish;				// house, colour, credits, bases, units, computers, crates, ore, level, shroud, as the menu of a skirmish leaves them
 static int DetailTick = -2, DetailLast = -2;
 static int DetailCell = -1;				// the one cell that is watched: all 16384 at each call would take minutes
 static int FaultTick = -2;
@@ -382,6 +383,7 @@ static void Write_Tick(int tick)
 static void Write_Start(void)
 {
 	fprintf(Record, "record 1\nmission %s\nseed %d\ndifficulty %d\nticks %d\norders %d\n", Mission, CustomSeed, Level, Ticks, (int)Orders.size());
+	if (Skirmish) fprintf(Record, "skirmish %s\n", Skirmish);
 	for (KindType &kind : Kinds) fprintf(Record, "fields %s %s\n", kind.Name, kind.Fields);
 	Write_Tick(-1);
 }
@@ -568,6 +570,24 @@ static EventClass Event(std::vector<std::string> const &w)
 	return(EventClass());
 }
 
+// What the player does without an order: selecting, making a group (0 to 9) with key 2 of Handle_Team(), a formation. True when it was one of these.
+extern void Handle_Team(int team, int action);
+extern void Toggle_Formation(void);
+static bool Select(std::vector<std::string> const &w)
+{
+	if (w[0] == "SELECT" && w.size() == 2) {
+		ObjectClass *object = As_Object(Target(w[1]).As_TARGET());
+		if (object) object->Select();
+	} else if (w[0] == "UNSELECT" && w.size() == 1) {
+		Unselect_All();
+	} else if (w[0] == "TEAM" && w.size() == 3) {
+		Handle_Team(Number(w[1]), Number(w[2]));
+	} else if (w[0] == "FORMATION" && w.size() == 1) {
+		Toggle_Formation();
+	} else return(false);
+	return(true);
+}
+
 static std::vector<std::string> Words(char *line)
 {
 	std::vector<std::string> words;
@@ -622,7 +642,8 @@ void Judge_Orders(void)
 		Write_Start();
 	}
 	for (; _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
-		if (Orders[_next].Tick == Frame && !OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
+		if (Orders[_next].Tick != Frame || Select(Orders[_next].Word)) continue;
+		if (!OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
 	}
 	if (Frame == FaultTick) Make_Fault();
 	if (Frame >= DetailTick && Frame <= DetailLast) {
@@ -664,7 +685,45 @@ static void List_Missions(void)
 			}
 		}
 	}
+	for (int i = 0; i < Session.Scenarios.Count(); i++) {
+		if (CCFileClass(Session.Scenarios[i]->Get_Filename()).Is_Available()) printf("map %.7s\n", Session.Scenarios[i]->Get_Filename());
+	}
 	Finish(0);
+}
+
+// What Com_Scenario_Dialog() leaves behind when the player starts a skirmish
+static void Set_Skirmish(char const *file)
+{
+	int v[10];
+	if (sscanf(Skirmish, "%d %d %d %d %d %d %d %d %d %d", v, v+1, v+2, v+3, v+4, v+5, v+6, v+7, v+8, v+9) != 10) Fail("a skirmish takes ten numbers", Skirmish);
+	int map = 0;
+	while (map < Session.Scenarios.Count() && stricmp(Session.Scenarios[map]->Get_Filename(), file) != 0) map++;
+	if (map == Session.Scenarios.Count()) Fail("no such map", Mission);
+	Session.Options.ScenarioIndex = map;
+	Session.House = (HousesType)v[0];
+	Session.ColorIdx = (PlayerColorType)v[1];
+	Session.Options.Credits = v[2];
+	Session.Options.Bases = v[3];
+	Session.Options.UnitCount = v[4];
+	Session.Options.AIPlayers = v[5];
+	Session.Options.Goodies = v[6];
+	Session.Options.Tiberium = v[7];
+	BuildLevel = v[8];
+	Special.IsShadowGrow = v[9];
+	Special.IsTGrowth = Rule.IsTGrowth = Special.IsTSpread = Rule.IsTSpread = Session.Options.Tiberium;
+	Session.Type = GAME_SKIRMISH;
+	Session.NumPlayers = 1;
+	Scen.Scenario = map;
+	strcpy(Scen.ScenarioName, Session.Scenarios[map]->Get_Filename());
+	NodeNameType *who = new NodeNameType;
+	memset((void *)who, 0, sizeof(*who));
+	strcpy(who->Name, "Judge");
+	who->Player.House = Session.House;
+	who->Player.Color = Session.ColorIdx;
+	who->Player.ProcessTime = -1;
+	Session.Players.Add(who);
+	bAftermathMultiplayer = Is_Aftermath_Installed();
+	Session.ScenarioIsOfficial = Session.Scenarios[map]->Get_Official();
 }
 
 void Judge_Select_Game(void)
@@ -683,12 +742,17 @@ void Judge_Select_Game(void)
 	Session.Type = GAME_NORMAL;
 
 	std::string file = std::string(Mission) + ".INI";
+	if (Skirmish) {
+		Set_Skirmish(file.c_str());
+		return;
+	}
 	if (!CCFileClass(file.c_str()).Is_Available()) Fail("no such mission", Mission);
 	Scen.Set_Scenario_Name(file.c_str());
 }
 
 // ra list
 // ra <mission> [-seed n] [-difficulty 0..2] [-ticks n] [-orders file] [-data folder] -record file
+//    [-skirmish "house colour credits bases units computers crates ore level shroud"]    with a map in place of the mission
 //    [-detail tick file | -detail first-last file] [-cell id]    the log of these ticks, and the cell to watch in it
 //    [-fault tick draw | -fault tick UNIT id]                     one draw too many, or one point of health lost
 void Judge_Command_Line(int argc, char *argv[])
@@ -705,6 +769,7 @@ void Judge_Command_Line(int argc, char *argv[])
 		else if (option == "-difficulty") Level = atoi(value);
 		else if (option == "-ticks") Ticks = atoi(value);
 		else if (option == "-orders") Read_Orders(value);
+		else if (option == "-skirmish") Skirmish = value;
 		else if (option == "-data") data = value;
 		else if (option == "-record") record = value;
 		else if (option == "-detail" && i + 1 < argc) {

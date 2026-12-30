@@ -6,6 +6,7 @@
 //   difficulty 1              0 easy, 1 normal, 2 hard
 //   ticks 5000
 //   orders 0                  how many orders the run was given
+//   skirmish 2 0 10000 ...    only in a skirmish: its settings
 //   fields UNIT type coord    for each kind, the fields that the writer knows. Only fields that both know are compared
 //   tick -1 1234 95           the state after loading: tick, state of Scen.RandomNumber, how many steps it made since the last tick
 //   tick 0 5678 2             the state in Main_Loop after Queue_AI(), before Frame goes on
@@ -54,9 +55,11 @@ export interface Run {
   difficulty: number
   ticks: number
   orders: Order[]
+  /** The mission is a map for a skirmish, and these are its settings: house colour credits bases units computers crates ore level shroud. */
+  skirmish?: string
 }
 
-/** One order of the player: the values of an EventClass, given to OutList at the start of the tick. */
+/** One order of the player: the values of an EventClass, given to OutList at the start of the tick. The last four kinds take effect at once. */
 export interface Order {
   tick: number
   type: string
@@ -82,6 +85,10 @@ const ORDER_VALUES: Record<string, string> = {
   SPECIAL_PLACE: 'weapon cell x y', // and the pixel of the map's view that was clicked: two weapons look for their target there
   ANIMATION: 'anim house coord',
   DESTRUCT: '',
+  SELECT: 'whom',
+  UNSELECT: '',
+  TEAM: 'number action', // the keys 1 to 0, as numbers 0 to 9, for Handle_Team(): 2 makes a group of what is selected, 0 selects it
+  FORMATION: '',
 }
 
 /**
@@ -131,6 +138,7 @@ export class RecordWriter {
     this.out = out
     this.fields = fields
     out(`record 1\nmission ${run.mission}\nseed ${run.seed}\ndifficulty ${run.difficulty}\nticks ${run.ticks}\norders ${run.orders.length}\n`)
+    if (run.skirmish !== undefined) out(`skirmish ${run.skirmish}\n`)
     for (const kind of KINDS) if (fields[kind]) out(`fields ${kind} ${fields[kind].join(' ')}\n`)
   }
 

@@ -11,6 +11,7 @@ export const DATA = resolve(process.env.RA_DATA ?? 'data')
 
 /** What to run for a name: a variant of the original, the port, or any other command line. */
 export function program(name: string): string[] {
+  if (name === 'player') return [process.execPath, resolve(import.meta.dirname, 'plays', 'generate.ts')]
   if (name === 'port') return [process.execPath, resolve(import.meta.dirname, 'port.ts')]
   if (name === 'wasm') return [process.execPath, join(BUILD, 'wasm', 'ra.js')]
   if (name.includes(' ') || name.includes('/')) return name.split(' ')
@@ -37,10 +38,10 @@ export function run(command: string[], args: string[], seconds = 600): Promise<O
   })
 }
 
-/** The missions in the data. */
-export function missions(): string[] {
+/** The missions in the data, or the maps for a skirmish. */
+export function missions(kind: 'mission' | 'map' = 'mission'): string[] {
   const text = execFileSync(program('native')[0]!, ['list', '-data', DATA], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-  return [...text.matchAll(/^mission (\w+)$/gm)].map((match) => match[1]!)
+  return [...text.matchAll(new RegExp(`^${kind} (\\w+)$`, 'gm'))].map((match) => match[1]!)
 }
 
 /** One line of the log of a tick: a draw, a new value of a field, an object that came or went, a trigger that sprang. */

@@ -1,15 +1,18 @@
 // Plays a mission in the port and writes its record. It is the other side of tools/original/judge.cpp and takes the same options:
 //
-//   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] -data folder -record file
+//   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
 
-import { closeSync, openSync, readFileSync, writeSync } from 'node:fs'
+import { closeSync, openSync, writeSync } from 'node:fs'
 import * as ra from '../src/engine/all.ts'
-import { FIELDS, KINDS, parseOrders, RecordWriter, type Kind, type Run } from './format.ts'
+import { FIELDS, KINDS, RecordWriter, type Kind } from './format.ts'
+import { parseRun } from './options.ts'
 
 /** What `src/engine/index.ts` has to export so that a mission can be played and judged. */
 export interface Engine {
   /** Select_Game() without its menu: the mission is loaded and stands before its first Main_Loop(). `data` is the folder with the MIX files. */
   Start_Mission(name: string, seed: number, difficulty: number, data: string): void
+  /** The same for a skirmish on a map, with the settings that Run in format.ts lists. */
+  Start_Skirmish(map: string, settings: readonly number[], seed: number, difficulty: number, data: string): void
   /** Main_Loop(). It calls `input` where the original reads its input, and `judge` after Queue_AI(). */
   Main_Loop(input: () => void, judge: () => void): void
   /** OutList.Add(EventClass(...)), with the values in the order that parseOrders() lists. */
@@ -18,28 +21,11 @@ export interface Engine {
   Sprung: string[]
 }
 
-const run: Run = { mission: 'SCG01EA', seed: 1, difficulty: 1, ticks: 5000, orders: [] }
-let [data, record] = [process.env.RA_DATA ?? 'data', '/dev/null']
-const args = process.argv.slice(2)
-for (let i = 0; i < args.length; i++) {
-  const option = args[i]!
-  if (!option.startsWith('-')) run.mission = option
-  else {
-    const value = args[++i]
-    if (value === undefined) throw new Error(`${option} has no value`)
-    if (option === '-seed') run.seed = Number(value)
-    else if (option === '-difficulty') run.difficulty = Number(value)
-    else if (option === '-ticks') run.ticks = Number(value)
-    else if (option === '-orders') run.orders = parseOrders(readFileSync(value, 'utf8'))
-    else if (option === '-data') data = value
-    else if (option === '-record') record = value
-    else throw new Error(`unknown option ${option}`)
-  }
-}
+const { run, data, rest: { record = '/dev/null' } } = parseRun(process.argv.slice(2), 'record')
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
-const { Start_Mission, Main_Loop, Give_Order, Sprung } = engine
-if (!Start_Mission || !Main_Loop || !Give_Order || !Sprung) {
+const { Start_Mission, Start_Skirmish, Main_Loop, Give_Order, Sprung } = engine
+if (!Start_Mission || !Start_Skirmish || !Main_Loop || !Give_Order || !Sprung) {
   console.error('the engine cannot play a mission yet: src/engine/index.ts does not export what judge/port.ts lists in Engine')
   process.exit(2)
 }
@@ -132,7 +118,8 @@ function write(tick: number, events: string[]): void {
   text = ''
 }
 
-Start_Mission(run.mission, run.seed, run.difficulty, data)
+if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
+else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
 const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
 let next = 0

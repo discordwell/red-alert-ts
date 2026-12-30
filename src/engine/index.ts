@@ -3,8 +3,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  EventClass_Anim, EventClass_Cell, EventClass_Int, EventClass_Int_Cell, EventClass_Mission, EventClass_Mission_Speed, EventClass_Rtti_Cell, EventClass_Rtti_Int,
-  EventClass_Target, EventClass_Target_Target, EventClass_Type, G, Init_Game, Keyboard, Main_Game, Map, OutList, Tick, type EventClass, type FolderType,
+  As_Object, EventClass_Anim, EventClass_Cell, EventClass_Int, EventClass_Int_Cell, EventClass_Mission, EventClass_Mission_Speed, EventClass_Rtti_Cell, EventClass_Rtti_Int,
+  EventClass_Target, EventClass_Target_Target, EventClass_Type, G, Init_Game, Keyboard, Main_Game, Map, OutList, Tick, Session, Special, Toggle_Formation, Unselect_All,
+  Handle_Team, type EventClass, type FolderType,
 } from './all.ts'
 import * as defines from './defines.ts'
 
@@ -29,6 +30,20 @@ export function Start_Mission(name: string, seed: number, difficulty: number, da
   if (!Init_Game(Open_Folder(data))) throw new Error(`a MIX file is missing in ${data}`)
   G.CustomSeed = seed
   if (!Main_Game(`${name}.INI`, difficulty * 2)) throw new Error(`the mission ${name} does not load`)
+}
+
+/** The same for a skirmish. The settings are: house, colour, credits, bases, units, computers, crates, ore, level, shroud. */
+export function Start_Skirmish(map: string, settings: readonly number[], seed: number, difficulty: number, data: string): void {
+  if (!Init_Game(Open_Folder(data))) throw new Error(`a MIX file is missing in ${data}`)
+  const [House, ColorIdx, Credits, Bases, UnitCount, AIPlayers, Goodies, Tiberium, level, shroud] = settings as number[] & { length: 10 }
+  const ScenarioIndex = Session.Scenarios.findIndex(({ Filename }) => Filename.toUpperCase() === `${map}.INI`)
+  if (ScenarioIndex < 0) throw new Error(`no map ${map}`)
+  Object.assign(Session.Options, { ScenarioIndex, Credits, Bases, UnitCount, AIPlayers, Goodies, Tiberium })
+  Object.assign(Session, { House, ColorIdx })
+  G.BuildLevel = level
+  Special.IsShadowGrow = shroud !== 0
+  G.CustomSeed = seed
+  if (!Main_Game(null, difficulty * 2)) throw new Error(`the map ${map} does not load`)
 }
 
 type Make = (type: number, values: readonly number[]) => EventClass
@@ -62,8 +77,18 @@ const EVENTS: Record<string, Make> = {
   DESTRUCT: (type) => EventClass_Type(type),
 }
 
+/** What the player does without an event: it takes effect at once. */
+const AT_ONCE: Record<string, (values: readonly number[]) => void> = {
+  SELECT: ([whom]) => void As_Object(whom!)?.Select(),
+  UNSELECT: () => Unselect_All(),
+  TEAM: ([team, action]) => Handle_Team(team!, action!),
+  FORMATION: () => Toggle_Formation(),
+}
+
 /** An order of the player, as the game would queue it after a click. */
 export function Give_Order(type: string, values: readonly number[]): void {
+  const at_once = AT_ONCE[type]
+  if (at_once !== undefined) return at_once(values)
   const make = EVENTS[type]
   const number = (defines as unknown as Record<string, number>)[`EventClass_${type}`]
   if (make === undefined || number === undefined) throw new Error(`an order of an unknown type: ${type}`)
