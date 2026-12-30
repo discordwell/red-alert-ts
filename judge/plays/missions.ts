@@ -412,9 +412,28 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   SCG05EA: (g) => prison(g),
   SCG05EB: (g) => prison(g, [at(24, 87), at(25, 91)]),
   SCG05EC: (g) => prison(g),
-  // The mission ends with the command post, whatever else stands
+  // The command post has to be taken: whoever destroys it has lost. The army clears the yard around it, one tank shoots it to a quarter, an engineer walks in
   *SCG10EA(g) {
-    g.plan.goal = (foe) => nameOf(foe) === 'FCOM'
+    const post = g.foes.find((foe) => nameOf(foe) === 'FCOM')!
+    const middle = cellOf(post)
+    const around = (foe: Mine, far: number) => foe !== post && !HARMLESS.test(nameOf(foe)) && apart(cellOf(foe), middle) < far
+    const weak = () => post.Strength * 4 <= post.Class_Of().MaxStrength
+    g.plan.attack = false
+    g.plan.goal = (foe) => around(foe, 14)
+    const start = g.dice.pick([9000, 12000, 16000])
+    while (ra.Frame < start) yield
+    Object.assign(g.plan, { attack: true, wave: 1 })
+    while (ra.Frame % 15 !== 0 || g.foes.some((foe) => around(foe, 9) && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_AIRCRAFT)) yield
+    while (!weak()) {
+      const [tank] = (g.men as Foot[]).filter((o) => nameOf(o) === '2TNK').sort((a, b) => a.Distance_Abstract(post) - b.Distance_Abstract(post))
+      if (tank !== undefined) {
+        g.led.add(tank)
+        yield* g.press([tank], post, weak)
+        if (alive(tank)) g.hands.click([tank], cellOf(tank) + 256)
+      }
+      yield
+    }
+    yield* capture(g, /^FCOM$/)
   },
   // Both laboratories and the iron curtain, no more
   *SCG12EA(g) {
