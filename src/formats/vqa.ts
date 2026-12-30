@@ -163,6 +163,7 @@ export class VQAClass {
   private Loading: Promise<boolean> = Promise.resolve(true)
   /** One for each channel. */
   private readonly ADPCM_Info: _SOS_COMPRESS_INFO[]
+  private HalfSample: number[] = []
 
   private constructor(header: VQAHeader, groupsize: number, cbentries: number, bits: number, stream: FilmStream) {
     this.Header = header
@@ -230,7 +231,7 @@ export class VQAClass {
     const groupsize = view.getUint8(13)
     // The original draws into a picture of 320 by 200, and of 640 by 400 for the title. It draws no other blocks than these.
     if (view.getUint8(10) !== 4 || view.getUint8(11) !== 2 || header.ImageWidth > 640 || header.ImageHeight > 400) return null
-    if (header.FPS === 0 || groupsize === 0) return null
+    if (header.ImageWidth < 4 || header.ImageHeight < 2 || header.FPS === 0 || groupsize === 0) return null
     if (audio && (header.SampleRate === 0 || header.Channels < 1 || header.Channels > 2 || (bits !== 8 && bits !== 16))) return null
     return new VQAClass(header, groupsize, view.getUint16(16, true), bits, stream)
   }
@@ -389,7 +390,7 @@ export class VQAClass {
       return true
     }
 
-    let bytes = data.slice(0, chunk.Size)
+    let bytes = data.subarray(0, chunk.Size)
     if (chunk.Id === 'SND1') {
       if (data.length < 4) return false
       const UnCompSize = data[0]! | (data[1]! << 8)
@@ -398,11 +399,14 @@ export class VQAClass {
       if (UnCompSize === CompSize) bytes.set(data.subarray(4, 4 + UnCompSize))
       else Decompress_Frame(data.subarray(4), bytes, UnCompSize)
     }
-    curframe.Sound.push(
-      this.BitsPerSample === 8
-        ? Int16Array.from(bytes, (sample) => (sample - 128) << 8)
-        : Int16Array.from({ length: bytes.length >> 1 }, (_, i) => bytes[i * 2]! | (bytes[i * 2 + 1]! << 8)),
-    )
+    if (this.BitsPerSample === 8) {
+      curframe.Sound.push(Int16Array.from(bytes, (sample) => (sample - 128) << 8))
+      return true
+    }
+    // A chunk may end in the middle of a sample.
+    const all = [...this.HalfSample, ...bytes]
+    this.HalfSample = all.length & 1 ? [all.pop()!] : []
+    curframe.Sound.push(Int16Array.from({ length: all.length / 2 }, (_, i) => all[i * 2]! | (all[i * 2 + 1]! << 8)))
     return true
   }
 
