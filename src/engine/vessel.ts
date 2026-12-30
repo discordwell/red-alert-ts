@@ -881,6 +881,8 @@ export class VesselClass extends DriveClass {
     */
     res = super.Take_Damage_Int_Int_Warheadtype_Techno_Bool(damage, distance, warhead, source, forced)
 
+    if (!this.IsActive) return RESULT_DESTROYED // As a vehicle: it scattered onto a crate.
+
     if (res === RESULT_DESTROYED) {
       this.Death_Announcement(source)
       if (this.Type_Class().Explosion !== ANIM_NONE) {

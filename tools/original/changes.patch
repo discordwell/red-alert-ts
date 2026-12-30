@@ -188,6 +188,25 @@ index 77fdcda..6c786e4 100644
  		}
  
  		/*
+diff --git a/RA/cell.cpp b/RA/cell.cpp
+index 7a6087f..c4b53de 100644
+--- a/RA/cell.cpp
++++ b/RA/cell.cpp
+@@ -2161,6 +2161,14 @@ bool CellClass::Goodie_Check(FootClass * object)
+ 			switch (powerup) {
+ 				case CRATE_UNIT:
+ 					if (object->House->CurUnits > 50) powerup = CRATE_MONEY;
++					{	// civilians may own no vehicle, and the search below would never end
++						bool any = false;
++						for (int index = 0; index < UnitTypes.Count(); index++) {
++							UnitTypeClass const * type = UnitTypes.Ptr(index);
++							if (type->IsCrateGoodie && (type->Ownable & (1 << object->House->ActLike))) any = true;
++						}
++						if (!any) powerup = CRATE_MONEY;
++					}
+ 					break;
+ 
+ 				case CRATE_SQUAD:
 diff --git a/RA/combat.cpp b/RA/combat.cpp
 index 1e25864..477673b 100644
 --- a/RA/combat.cpp
@@ -745,8 +764,21 @@ index 3affd8f..18e8911 100644
  		/*
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
+diff --git a/RA/unit.cpp b/RA/unit.cpp
+index f2f608a..069e18b 100644
+--- a/RA/unit.cpp
++++ b/RA/unit.cpp
+@@ -1004,6 +1004,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
+ 	*/
+ 	res = DriveClass::Take_Damage(damage, distance, warhead, source, forced);
+ 
++	if (!IsActive) return(RESULT_DESTROYED);	// it scattered onto a crate, and that blew it up
++
+ 	if (res == RESULT_DESTROYED) {
+ 		Death_Announcement(source);
+ 		Shroud_Regen();	// remove the shroud if it's a gap generator
 diff --git a/RA/vessel.cpp b/RA/vessel.cpp
-index fd22930..bfe5fc9 100644
+index fd22930..4442d3b 100644
 --- a/RA/vessel.cpp
 +++ b/RA/vessel.cpp
 @@ -916,7 +916,7 @@ void VesselClass::Active_Click_With(ActionType action, CELL cell)
@@ -758,6 +790,15 @@ index fd22930..bfe5fc9 100644
  {
  	assert(Vessels.ID(this) == ID);
  	assert(IsActive);
+@@ -929,6 +929,8 @@ ResultType VesselClass::Take_Damage(int & damage, int distance, WarheadType warh
+ 	*/
+ 	res = FootClass::Take_Damage(damage, distance, warhead, source, forced);
+ 
++	if (!IsActive) return(RESULT_DESTROYED);	// it scattered onto a crate, and that blew it up
++
+ 	if (res == RESULT_DESTROYED) {
+ 		Death_Announcement(source);
+ 		if (Class->Explosion != ANIM_NONE) {
 diff --git a/RA/vessel.h b/RA/vessel.h
 index 9ae0f67..9910245 100644
 --- a/RA/vessel.h

@@ -832,6 +832,8 @@ export class CellClass {
         switch (powerup) {
           case CRATE_UNIT:
             if (house.CurUnits >>> 0 > 50) powerup = CRATE_MONEY
+            // Civilians may own no vehicle. For them the original searches below for one that they may, and never ends.
+            if (!UnitTypes.ActivePointers.some((type) => type.IsCrateGoodie && type.Ownable & (1 << house.ActLike))) powerup = CRATE_MONEY
             break
 
           case CRATE_SQUAD:

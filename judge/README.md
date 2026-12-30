@@ -106,6 +106,9 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   gone, and the original crashed. The patch forgets it at once. So does the port.
 - A vehicle can leave its factory before the door is open. If an engineer then came to capture the factory, it took him for its vehicle and drove him out on a track that he does not
   have. The patch lets it close the door. So does the port.
+- A civilian who walks over a crate with a vehicle in it, on a map with a village, may own no vehicle. The original searched for one that he may, and never came back. The patch gives
+  money instead, as the original does when the house has vehicles enough. So does the port.
+- A vehicle or a ship that is shot at can drive away onto a crate that blows it up. The original then looked at the damage of what was gone, and crashed. The patch leaves that out. So does the port.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.

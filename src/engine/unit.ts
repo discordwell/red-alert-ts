@@ -707,6 +707,9 @@ export class UnitClass extends DriveClass {
     */
     res = super.Take_Damage_Int_Int_Warheadtype_Techno_Bool(damage, distance, warhead, source, forced)
 
+    // It scattered onto a crate, and that blew it up. The original goes on with what is left of it, and crashes.
+    if (!this.IsActive) return RESULT_DESTROYED
+
     if (res === RESULT_DESTROYED) {
       this.Death_Announcement(source)
       this.Shroud_Regen() // remove the shroud if it's a gap generator
