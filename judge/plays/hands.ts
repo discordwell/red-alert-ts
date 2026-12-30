@@ -30,6 +30,9 @@ function lineOf({ Type, Data: d }: ra.EventClass): string {
   }
 }
 
+/** Whether the mouse finds it. MapClass::Close_Object looks for what stands in a cell, so nobody can click on a plane in the air or on a man who hangs on his parachute. */
+export const inReach = (o: ra.ObjectClass): boolean => !o.Is_Foot() || map.Close_Object(o.Center_Coord()) === o
+
 export interface Keys {
   ctrl?: boolean
   alt?: boolean
@@ -57,8 +60,9 @@ export class Hands {
     this.lines.push(`${ra.Frame} ${line}`)
   }
 
-  /** Selects these and nothing else, and clicks on an object, or on a cell when `on` is a number. */
+  /** Selects these and nothing else, and clicks on an object that the mouse finds, or on a cell when `on` is a number. */
   click(whom: readonly Mine[], on: ra.ObjectClass | number, keys: Keys = {}): void {
+    if (typeof on !== 'number' && !inReach(on)) return
     ra.Unselect_All()
     for (const object of whom) object.Select()
     if (ra.CurrentObject.length === 0) return

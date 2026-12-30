@@ -3,7 +3,7 @@
 // as somebody who plays the mission for the tenth time, but he only clicks on what the game lets a player click on.
 
 import * as ra from '../../src/engine/all.ts'
-import type { Hands, Mine } from './hands.ts'
+import { inReach, type Hands, type Mine } from './hands.ts'
 import { Landing, zoneAt } from './landing.ts'
 import { SCRIPTS, type Script } from './missions.ts'
 import { beside, danger, steps, ways, type Ways } from './paths.ts'
@@ -525,7 +525,7 @@ export class General extends Player {
   /** Gives each one an enemy to shoot at, the nearest armed one first. Says who has none. */
   private fight(group: readonly Foot[], foes: readonly Mine[], far: number): Foot[] {
     const idle: Foot[] = []
-    const seen = foes.filter((foe) => map.Array[cellOf(foe)]!.IsMapped && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
+    const seen = foes.filter((foe) => inReach(foe) && map.Array[cellOf(foe)]!.IsMapped && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
     for (const man of group) {
       if (this.hands.room < 10) break
       const at = cellOf(man)
