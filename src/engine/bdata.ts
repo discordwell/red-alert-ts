@@ -680,7 +680,7 @@ export class BuildingTypeClass extends TechnoTypeClass {
       this.IsBibbed = ini.Get_Bool(this.Name(), 'Bib', this.IsBibbed)
       this.IsUnsellable = ini.Get_Bool(this.Name(), 'Unsellable', this.IsUnsellable)
       this.IsBase = ini.Get_Bool(this.Name(), 'BaseNormal', this.IsBase)
-      this.Power = ini.Get_Int(this.Name(), 'Power', this.Power > 0 ? this.Power : -this.Drain)
+      this.Power = ini.Get_Int(this.Name(), 'Power', this.Power > 0 ? this.Power : -this.Drain | 0)
       if (this.Power < 0) {
         this.Drain = -this.Power
         this.Power = 0
