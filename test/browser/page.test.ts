@@ -117,6 +117,33 @@ Test('behind the last mission come the names of the makers, until the Escape key
   await page.close()
 })
 
+Test('after an error in the game it goes on from where it was saved, or back to the menu', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
+  // Until the next tick, in which the engine throws. The time goes by as when somebody plays.
+  const Break = async (): Promise<void> => {
+    await page.evaluate(`Engine.Logic.AI = () => { delete Engine.Logic.AI; throw new Error('made up') }; loop.Advance = () => { loop.Step(); return true }`)
+    await page.waitForSelector('dialog:has-text("The game stopped")')
+  }
+  await page.evaluate('for (let i = 0; i < 300; i++) loop.Step()')
+  const tick = (await page.evaluate('Engine.Frame')) as number
+  assert.ok(tick > 50)
+  await Break()
+  assert.match((await page.locator('dialog').textContent())!, /SCG01EA.INI, seed 1, tick \d+\s+Error: made up/)
+  await page.click('dialog >> text=/Go on from .* ago/')
+  await page.waitForSelector('.playing')
+  await page.waitForFunction('Engine.Frame > 20')
+  assert.ok(((await page.evaluate('Engine.Frame')) as number) < tick) // It began again where it was saved: at the start of the mission.
+
+  await Break()
+  await page.click('dialog >> text=Leave the game')
+  await page.waitForSelector('dialog:has-text("Choose a mission")')
+  assert.equal(await page.evaluate('Engine.G.GameActive'), false)
+  await page.selectOption('#mission', 'SCU01EA.INI')
+  await page.click('text=Play')
+  await page.waitForSelector('dialog:has-text("Briefing")')
+  await page.close()
+})
+
 Test('the first mission is lost with the mouse, and starts again', skip, async (browser) => {
   const page = await Start(browser, 'SCG01EA')
   assert.equal((await Play(page, 'SCG01EA-lost')).end, 'lost 747')

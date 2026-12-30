@@ -22,6 +22,7 @@ export class LoopClass {
 
   private readonly After: () => void
   private Stopped: ((why: StopType) => void) | null = null
+  private Failed: ((error: unknown) => void) | null = null
   private Screen: (() => void) | null = null
   private IsScreenPointing = false
   /** How many sixtieths the tick is still to be shown. */
@@ -45,12 +46,16 @@ export class LoopClass {
   /** Lets the game go on, until it has to wait for the player. */
   Run(): Promise<StopType> {
     this.Left = 0
-    return new Promise((resolve) => (this.Stopped = resolve))
+    return new Promise((resolve, reject) => {
+      this.Stopped = resolve
+      this.Failed = reject
+    })
   }
 
   /** Shows a screen that goes on by a step in each sixtieth of a second, until it is over. A step yields true while the player has the pointer. */
   Show<T>(screen: Generator<boolean | void, T>): Promise<T> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      this.Failed = reject
       this.Screen = () => {
         const step = screen.next()
         this.IsScreenPointing = step.value === true
@@ -59,6 +64,14 @@ export class LoopClass {
         resolve(step.value)
       }
     })
+  }
+
+  /** An error ends the game or the screen. Returns whether anybody waited for that, and heard of it. */
+  Fail(error: unknown): boolean {
+    const is_heard = this.Stopped !== null || this.Screen !== null
+    this.Stopped = this.Screen = null
+    if (is_heard) this.Failed?.(error)
+    return is_heard
   }
 
   /**

@@ -36,6 +36,18 @@ async function Unpack(game: PackedGame): Promise<string> {
 let unplayed = ''
 export const Remember_Unplayed = (): void => void (unplayed = Save_Game())
 
+/** The states of the running game that it can go back to after an error, the newest first. They need no room in the browser. */
+let kept: readonly { readonly Time: number; readonly Text: string }[] = []
+/** The second one is at least a minute older, for an error that comes again at once. */
+function Remember(Text: string): void {
+  const [newest, older] = kept
+  const before = newest !== undefined && older !== undefined && newest.Time - older.Time < 60_000 ? older : newest
+  kept = [{ Time: Date.now(), Text }, ...(before === undefined ? [] : [before])]
+}
+export const Kept_Times = (): readonly number[] => kept.map(({ Time }) => Time)
+/** After an error nothing of the game is as it should be. This puts a state that was kept in its place, or the one before the first game. */
+export const Go_Back = (time: number | null): void => void Load_Game(kept.find(({ Time }) => Time === time)?.Text ?? unplayed)
+
 const Sides: Readonly<Record<string, string>> = { G: 'Allied', U: 'Soviet', A: 'Ants' }
 function Mission_Name(): string {
   if (Session.Type !== GAME_NORMAL) return 'Skirmish'
@@ -121,17 +133,24 @@ const UNSEEN = 50
 /** While somebody plays. On a slow computer nothing is saved then. */
 export const Keep_In_Play = (): void => void (cost < UNSEEN && Keep_By_Itself())
 
+/** Another mission begins, and an error does not lead back into the last one. */
+export function Keep_From_Now_On(): void {
+  kept = []
+  void Keep_By_Itself()
+}
+
 /**
  * Saves the game without being asked, in place of what this tab saved so before. When the page `is_leaving` it may be gone at once after this, and the game is
  * there all the same.
  */
 export async function Keep_By_Itself(is_leaving = false): Promise<void> {
   // A tab that closes tells it twice.
-  if (!G.GameActive || (automatic !== null && Date.now() - automatic < 1000)) return
+  if (!G.GameActive || (kept.length > 0 && automatic !== null && Date.now() - automatic < 1000)) return
   try {
     const start = performance.now()
     const text = Save_Game()
     cost = performance.now() - start
+    Remember(text)
     const name: GameName = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true }
     const time = Now()
     const replaced = automatic
@@ -227,7 +246,10 @@ export async function Load_Dialog(): Promise<boolean> {
 async function Go_On_With(game: PackedGame): Promise<boolean> {
   const before = Save_Game()
   try {
-    const strange = Load_Game(await Unpack(game), unplayed)
+    const text = await Unpack(game)
+    const strange = Load_Game(text, unplayed)
+    kept = [] // They are of another game.
+    Remember(Save_Game())
     Speak(VOX_LOAD1)
     if (strange.length > 0) {
       console.warn('The saved game differs in', strange)

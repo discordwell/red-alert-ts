@@ -12,7 +12,7 @@ import { GamePalette } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
-import { Keep_By_Itself, Keep_In_Play, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
+import { Go_Back, Keep_By_Itself, Keep_From_Now_On, Keep_In_Play, Kept_Times, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
@@ -61,8 +61,12 @@ async function Main(): Promise<void> {
       sound.Hold(loop.IsPaused)
     }
     // Many screens show more than 60 pictures a second, and the pointer follows the hand in each.
-    if (loop.Advance(now) || (loop.IsPointing && view.Pointer.HasMoved)) view.Show(loop.TickCount, loop.IsPointing)
-    requestAnimationFrame(Picture) // Last, so that an error ends it.
+    try {
+      if (loop.Advance(now) || (loop.IsPointing && view.Pointer.HasMoved)) view.Show(loop.TickCount, loop.IsPointing)
+    } catch (error) {
+      if (!loop.Fail(error)) throw error
+    }
+    requestAnimationFrame(Picture) // Last, so that an error of which nobody hears ends it.
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => {
@@ -134,33 +138,58 @@ async function Start(choice: GameChoice): Promise<boolean> {
 async function Play(): Promise<void> {
   while (G.GameActive) {
     GamePalette.Set() // A game that was loaded may have others.
-    // A game may have been saved by itself behind its end.
-    switch (Scen.Waits || (await With_Input(() => loop.Run()))) {
-      case 'dialog':
-        setTimeout(() => void Keep_By_Itself(), 50) // The dialog is there by then, and the game stands still.
-        await Special_Dialog(folder)
-        break
-      case 'restarted':
-        await Begin()
-        break
-      case 'won':
-        await Won()
-        break
-      case 'lost':
-        await Lost()
-        break
-      case 'over':
-        if (Session.Type !== GAME_NORMAL) await Skirmish_Over()
-        break
-    }
+    await Play_On().catch(Stopped_By)
   }
   Theme.Queue_Song(THEME_NONE)
+}
+
+/** To the next dialog. */
+async function Play_On(): Promise<void> {
+  // A game may have been saved by itself behind its end.
+  switch (Scen.Waits || (await With_Input(() => loop.Run()))) {
+    case 'dialog':
+      setTimeout(() => void Keep_By_Itself(), 50) // The dialog is there by then, and the game stands still.
+      return Special_Dialog(folder)
+    case 'restarted':
+      return Begin()
+    case 'won':
+      return Won()
+    case 'lost':
+      return Lost()
+    case 'over':
+      if (Session.Type !== GAME_NORMAL) await Skirmish_Over()
+  }
+}
+
+/** An error in the game. It goes on from where it was saved, or ends. */
+async function Stopped_By(error: unknown): Promise<void> {
+  failed = true // What is left of the game is not saved over the last good state.
+  console.error(error)
+  const Ago = (time: number): string => {
+    const seconds = Math.max(1, Math.round((Date.now() - time) / 1000))
+    const [count, unit] = seconds < 100 ? [seconds, 'second'] : [Math.round(seconds / 60), 'minute']
+    return `${count} ${unit}${count === 1 ? '' : 's'}`
+  }
+  const times = Kept_Times()
+  const answer = await Ask('The game stopped', [
+    'There is a fault in this page, and the game cannot go on from here.', ...(times.length > 0 ? [' It was saved by itself, and can go on from there.'] : []), Report(error),
+  ], [...times.map((time) => ({ Value: String(time), Label: `Go on from ${Ago(time)} ago` })), { Value: 'leave', Label: 'Leave the game' }])
+  Go_Back(answer === 'leave' ? null : Number(answer))
+  failed = false
+}
+
+/** With these numbers and the player's clicks the error comes again. */
+function Report(error: unknown): HTMLElement {
+  const where = G.CustomSeed === 0 ? '' : `${Scen.ScenarioName}, seed ${G.CustomSeed}, tick ${Frame}\n\n`
+  // Chromium has the message in the stack too, the others do not.
+  const lines = error instanceof Error ? (error.stack ?? '').replace(String(error), '').trim().split('\n').slice(0, 20) : []
+  return Make('details', {}, Make('summary', {}, 'For whoever mends it'), [`${where}${error}`, ...lines].join('\n'))
 }
 
 /** A mission is loaded: its map appears, and the briefing on top of it. The maps of skirmishes hold briefings of other missions, which nobody is to see. */
 async function Begin(time = FADE_PALETTE_MEDIUM): Promise<void> {
   await loop.Show(Fade_To(GamePalette, time))
-  void Keep_By_Itself()
+  Keep_From_Now_On()
   if (Session.Type === GAME_NORMAL) await Restate_Mission()
 }
 
@@ -169,12 +198,14 @@ async function With_Input<T>(what: () => Promise<T>): Promise<T> {
   Keyboard.Clear()
   const Detach = Attach_Input(canvas, Keyboard)
   document.body.classList.add('playing')
-  const result = await what()
-  document.body.classList.remove('playing')
-  Detach()
-  Keyboard.Held.clear()
-  Keyboard.Clear()
-  return result
+  try {
+    return await what()
+  } finally {
+    document.body.classList.remove('playing')
+    Detach()
+    Keyboard.Held.clear()
+    Keyboard.Clear()
+  }
 }
 
 const Say_The_End = (text: number): Promise<void> => loop.Show(Announce(text, () => sound.Is_Speaking()))
@@ -216,15 +247,14 @@ async function Skirmish_Over(): Promise<void> {
   await With_Input(() => loop.Show(Multi_Score_Screen(Play_Sample)))
 }
 
-/** An error leaves the game in a state that nobody knows. With these numbers and the player's clicks it comes again. */
+/** An error outside of a game. */
 async function Failed(error: unknown): Promise<void> {
   console.error(error)
   failed = true
-  const where = G.CustomSeed === 0 ? '' : `${Scen.ScenarioName}, seed ${G.CustomSeed}, tick ${Frame}\n\n`
-  await Tell('Something went wrong', [where, error instanceof Error ? error.stack! : String(error)], 'Start again')
+  await Tell('Something went wrong', ['There is a fault in this page.', Report(error)], 'Start again')
   location.reload()
 }
 
 let failed = false
-addEventListener('error', (event) => void Failed(event.error))
+addEventListener('error', ({ error }) => void (loop.Fail(error) || Failed(error)))
 Main().catch(Failed)
