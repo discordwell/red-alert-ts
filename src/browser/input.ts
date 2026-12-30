@@ -21,9 +21,8 @@
 import * as KN from '../engine/keyboard.ts'
 import type { WWKeyboardClass } from '../engine/keyboard.ts'
 
-/** KeyboardEvent.code to the code of the game. Both name the place on the board. Left and right shift, control and alt are one key each. */
+/** KeyboardEvent.code to the code of the game, for all keys but the letters. Left and right shift, control and alt are one key each. */
 const Codes: Readonly<Record<string, number>> = {
-  ...Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((letter, index) => [`Key${letter}`, KN.KN_A + index])),
   ...Object.fromEntries([...'1234567890'].flatMap((digit, index) => [[`Digit${digit}`, KN.KN_1 + index], [`Numpad${digit}`, KN.KN_E_END + index]])),
   ...Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`F${index + 1}`, KN.KN_F1 + index])),
   Enter: KN.KN_RETURN, Escape: KN.KN_ESC, Backspace: KN.KN_BACKSPACE, Tab: KN.KN_TAB, Space: KN.KN_SPACE, Minus: KN.KN_MINUS, Equal: KN.KN_EQUAL,
@@ -35,6 +34,10 @@ const Codes: Readonly<Record<string, number>> = {
   NumpadEnter: KN.KN_KEYPAD_RETURN, NumpadDecimal: KN.VK_DECIMAL, ControlLeft: KN.KN_LCTRL, ControlRight: KN.KN_RCTRL, ShiftLeft: KN.KN_LSHIFT,
   ShiftRight: KN.KN_RSHIFT, AltLeft: KN.KN_LALT, AltRight: KN.KN_RALT,
 }
+
+const VK_A = 65, VK_Z = 90
+/** A letter goes by what the player's layout writes there, as in the Windows version: `keyCode` is the number that WM_KEYDOWN brings. All else goes by its place. */
+const Key_Code = ({ code, keyCode }: KeyboardEvent): number | undefined => (keyCode >= VK_A && keyCode <= VK_Z ? KN.KN_A + keyCode - VK_A : Codes[code])
 
 /** MouseEvent.button to the code of the game. */
 const Buttons = [KN.KN_LMOUSE, KN.VK_MBUTTON, KN.KN_RMOUSE]
@@ -60,8 +63,10 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   }
 
   const Key = (event: KeyboardEvent): void => {
-    const key = Codes[event.code]
-    if (key === undefined || (event.target instanceof Element && event.target.matches('input, textarea, select, [contenteditable]'))) return
+    // What is pressed with cmd belongs to the Mac, which never says that such a key was let go.
+    if (event.key === 'Meta') Let_Go()
+    const key = Key_Code(event)
+    if (key === undefined || event.metaKey || (event.target instanceof Element && event.target.matches('input, textarea, select, [contenteditable]'))) return
     event.preventDefault()
     const down = event.type === 'keydown'
     Hold(key, down)
@@ -70,12 +75,19 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     keyboard.Put_Key_Message(key, !down)
   }
 
-  /** Beside the canvas the mouse stays at its edge, as the original holds it in the window. */
+  /**
+   * Beside the canvas the mouse stays at its edge, as the original holds it in the window. There the view scrolls. But it does not in a window that has lost
+   * the keys: the mouse is on its way to another one.
+   */
+  const Hold_Inside = (x: number, y: number): void => {
+    const rim = document.hasFocus() ? 0 : 1
+    keyboard.MouseX = Math.max(rim, Math.min(canvas.width - 1 - rim, Math.floor(x)))
+    keyboard.MouseY = Math.max(rim, Math.min(canvas.height - 1 - rim, Math.floor(y)))
+  }
+
   const Point = (x: number, y: number): void => {
     const box = canvas.getBoundingClientRect()
-    const Place = (at: number, size: number, pixels: number): number => Math.max(0, Math.min(pixels - 1, Math.floor((at * pixels) / size)))
-    keyboard.MouseX = Place(x - box.left, box.width, canvas.width)
-    keyboard.MouseY = Place(y - box.top, box.height, canvas.height)
+    Hold_Inside(((x - box.left) * canvas.width) / box.width, ((y - box.top) * canvas.height) / box.height)
   }
 
   const Move = (event: MouseEvent): void => {
@@ -94,13 +106,20 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   }
 
   /** Who leaves the page lets go of everything, or a key would stay down for good. */
-  const Blur = (): void => {
+  const Let_Go = (): void => {
     for (const key of [...Held]) {
       Held.delete(key)
       if (keyboard.Is_Mouse_Key(key)) keyboard.Put_Mouse_Message(key, keyboard.MouseX, keyboard.MouseY, true)
       else keyboard.Put_Key_Message(key, true)
     }
   }
+
+  const Blur = (): void => {
+    Let_Go()
+    Hold_Inside(keyboard.MouseX, keyboard.MouseY)
+  }
+
+  const Prevent = (event: Event): void => event.preventDefault()
 
   // A mission begins with the mouse at rest. Taken to be at 0, 0, it would scroll the view into the corner of the map until it moves.
   if (Seen) {
@@ -115,9 +134,13 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   addEventListener('keydown', Key, { signal })
   addEventListener('keyup', Key, { signal })
   addEventListener('mousemove', Move, { signal })
+  addEventListener('mousedown', Button, { signal })
   addEventListener('mouseup', Button, { signal })
+  // It tells where the mouse went, and the last mousemove may have been well inside.
+  document.documentElement.addEventListener('mouseleave', Move, { signal })
   addEventListener('blur', Blur, { signal })
-  canvas.addEventListener('mousedown', Button, { signal })
-  canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
+  addEventListener('contextmenu', Prevent, { signal })
+  // Two fingers on a trackpad would go back to the page before, or zoom this one.
+  addEventListener('wheel', Prevent, { signal, passive: false })
   return () => ended.abort()
 }

@@ -128,7 +128,30 @@ test('keys and clicks arrive with the codes of the original', options, async () 
   await page.evaluate(`dispatchEvent(new Event('blur'))`)
   assert.deepEqual(await Read(), [[4, 'a'], [0x804, '\0']])
 
-  await page.mouse.click(20, 660) // Into the text field.
+  await page.focus('input')
   await page.keyboard.type('text')
   assert.deepEqual(await Read(), [])
+  await page.evaluate('document.activeElement.blur()')
+
+  // Beside the picture a click is one at its edge.
+  await page.mouse.click(50, 300)
+  assert.deepEqual(await Read(), [[1, 0, 200], [0x801, 0, 200]])
+  // The mouse leaves the window, and was last seen inside the picture. The view has to scroll. In a window that lost the keys it must not.
+  const Where = (): Promise<unknown> => page.evaluate('[keyboard.MouseX, keyboard.MouseY]')
+  await page.mouse.move(500, 60)
+  await page.mouse.move(500, -20)
+  assert.deepEqual(await Where(), [320, 0])
+  await page.evaluate(`document.hasFocus = () => false; dispatchEvent(new Event('blur'))`)
+  assert.deepEqual(await Where(), [320, 1])
+
+  // On a Mac cmd+S is no S, and nobody says when it was let go. On a French keyboard the A lies where others have the Q.
+  const session = await page.context().newCDPSession(page)
+  const Key = (type: string, key: string, code: string, windowsVirtualKeyCode: number, modifiers = 0): Promise<void> =>
+    session.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode, modifiers })
+  await Key('rawKeyDown', 'Meta', 'MetaLeft', 91, 4)
+  await Key('rawKeyDown', 's', 'KeyS', 83, 4)
+  await Key('keyUp', 'Meta', 'MetaLeft', 91)
+  await Key('rawKeyDown', 'a', 'KeyQ', 65)
+  assert.deepEqual(await Read(), [[4, 'a']])
+  assert.deepEqual(await page.evaluate('[...keyboard.Held]'), [4])
 })
