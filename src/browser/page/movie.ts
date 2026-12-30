@@ -89,7 +89,6 @@ class MovieClass {
   private Position = 0
   /** When it began, by the clock of the sound card. */
   private Begin = 0
-  /** So many seconds later than the sound card's clock the player hears a sound. Safari does not tell. */
   private Latency = 0
   /** It has not begun, or stands still until more of it is there. */
   private IsWaiting = true
@@ -204,7 +203,7 @@ class MovieClass {
       if (this.Still > 0 && !is_deaf) return
       this.IsWaiting = false
       this.Begin = this.On_Sample(now + DELAY - this.Position)
-      this.Latency = this.Context.outputLatency || 0
+      this.Latency = this.Get_Latency()
     }
 
     if (is_deaf) {
@@ -218,13 +217,21 @@ class MovieClass {
       this.Begin = this.On_Sample(now - this.Position)
     } else {
       for (const { Time, Samples } of this.Sounds.splice(0)) this.Sound(now, Time, Samples)
-      this.Latency += ((this.Context.outputLatency || 0) - this.Latency) / TIMER_SECOND // Browsers guess it anew all the time.
+      this.Latency += (this.Get_Latency() - this.Latency) / TIMER_SECOND // Browsers guess it anew all the time.
       this.Position = Math.max(this.Position, now - this.Begin - this.Latency)
     }
 
     if (this.IsLoaded || this.Position < this.Loaded()) return
     this.Position = this.Loaded()
     this.IsWaiting = true
+  }
+
+  /**
+   * So many seconds later than the sound card's clock the player hears a sound. Safari does not tell. Firefox (162, on Linux) must not be asked: now and then,
+   * while it opens the sound card, it never answers, and the page stands still for good.
+   */
+  private Get_Latency(): number {
+    return navigator.userAgent.includes('Firefox') ? 0 : this.Context.outputLatency || 0
   }
 
   /** Between two samples the browser would make up new ones. */

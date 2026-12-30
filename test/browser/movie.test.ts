@@ -35,6 +35,8 @@ async function Open(browser: Browser, films: Record<string, Uint8Array>, run: (p
     await page.addInitScript(() => {
       const seen: number[] = []
       Object.assign(window, { seen, film: 0 })
+      // It hangs now and then when it is asked for this.
+      if (navigator.userAgent.includes('Firefox')) Object.defineProperty(AudioContext.prototype, 'outputLatency', { get: () => { throw new Error('Nobody may ask') } })
       const put = CanvasRenderingContext2D.prototype.putImageData
       CanvasRenderingContext2D.prototype.putImageData = function (image: ImageData, x: number, y: number) {
         const [red, green, blue] = image.data.subarray((200 * 640 + 320) * 4)
