@@ -48,7 +48,7 @@ Whole missions: 0 in the older port, 46 of 46 in this one (2026-12-30).
 
 With orders: 46 of 46 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
 
-Whole plays: 46 missions are won and 46 lost by orders kept in `judge/orders`. With the plays by mouse in `judge/clicks`, 97 of 97 agree with the original from the first tick to the last. The table says how many ticks each has.
+Whole plays: 46 missions are won and 46 lost by orders kept in `judge/orders`. With the plays by mouse in `judge/clicks`, 106 of 106 agree with the original from the first tick to the last. The table says how many ticks each has.
 
 Not compared in the older port, because its record does not hold it: AIRCRAFT.head, AIRCRAFT.path, AIRCRAFT.speed, AIRCRAFT.status, ANIM, BUILDING.cargo, BUILDING.cloak, BUILDING.limbo, BUILDING.stage, BUILDING.state, BUILDING.status, BULLET.limbo, BULLET.type, FACTORY.special, GAME.speed, HOUSE.aircraft, HOUSE.buildings, HOUSE.center, HOUSE.infantry, HOUSE.timer, HOUSE.units, HOUSE.vessels, INFANTRY.speed, INFANTRY.status, INFANTRY.turn, TERRAIN.limbo, TERRAIN.stage, UNIT.status, VESSEL.status.
 
@@ -56,49 +56,49 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 |---|---|---|---|---|---|---|
 | SCA01EA | - | - | **all 5000** | **all 12000** | **all 27742** | **all 7894** |
 | SCA02EA | - | - | **all 5000** | **all 12000** | **all 49243** | **all 34349** |
-| SCA03EA | - | - | **all 5000** | **all 12000** | **all 25585** | **all 2544** |
-| SCA04EA | - | - | **all 5000** | **all 12000** | **all 11608** | **all 1003** |
-| SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** | **all 12000** | **all 1743** | **all 203** |
-| SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** | **all 12000** | **all 10406** | **all 4035** |
+| SCA03EA | - | - | **all 5000** | **all 12000** | **all 25585** | **all 5590** |
+| SCA04EA | - | - | **all 5000** | **all 12000** | **all 11608** | **all 9723** |
+| SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** | **all 12000** | **all 1814** | **all 1317** |
+| SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** | **all 12000** | **all 7408** | **all 5209** |
 | SCG03EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 5054** | **all 1266** |
-| SCG03EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 3578** | **all 1163** |
-| SCG04EA | differs at loading: TERRAIN.strength | 352 | **all 5000** | **all 12000** | **all 28826** | **all 2269** |
-| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 43331** | **all 1980** |
-| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** | **all 12000** | **all 38490** | **all 765** |
-| SCG05EC | does not run | - | **all 5000** | **all 12000** | **all 37302** | **all 646** |
-| SCG06EA | differs at loading: TERRAIN.strength | 3333 | **all 5000** | **all 12000** | **all 31713** | **all 1413** |
+| SCG03EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 3578** | **all 1892** |
+| SCG04EA | differs at loading: TERRAIN.strength | 352 | **all 5000** | **all 12000** | **all 37489** | **all 16008** |
+| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 43331** | **all 2078** |
+| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** | **all 12000** | **all 40328** | **all 3180** |
+| SCG05EC | does not run | - | **all 5000** | **all 12000** | **all 37302** | **all 2893** |
+| SCG06EA | differs at loading: TERRAIN.strength | 3333 | **all 5000** | **all 12000** | **all 31713** | **all 4125** |
 | SCG06EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 69801** | **all 10782** |
-| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** | **all 12000** | **all 47114** | **all 3084** |
-| SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** | **all 12000** | **all 40526** | **all 72** |
-| SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** | **all 12000** | **all 40616** | **all 72** |
-| SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** | **all 12000** | **all 10649** | **all 1335** |
-| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** | **all 12000** | **all 12977** | **all 1455** |
-| SCG10EA | differs at loading: TERRAIN.strength | 4395 | **all 5000** | **all 12000** | **all 26878** | **all 1523** |
-| SCG10EB | 33: INFANTRY.timer, `MissionClass::Commence` | 2754 | **all 5000** | **all 12000** | **all 33935** | **all 199** |
-| SCG11EA | differs at loading: TERRAIN.order | 4128 | **all 5000** | **all 12000** | **all 114416** | **all 2245** |
-| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | **all 116023** | **all 2170** |
-| SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** | **all 12000** | **all 27321** | **all 3067** |
-| SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** | **all 12000** | **all 24513** | **all 887** |
-| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | **all 43740** | **all 154** |
+| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** | **all 12000** | **all 47114** | **all 18123** |
+| SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** | **all 12000** | **all 40526** | **all 10186** |
+| SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** | **all 12000** | **all 40616** | **all 6340** |
+| SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** | **all 12000** | **all 10649** | **all 15173** |
+| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** | **all 12000** | **all 12977** | **all 17136** |
+| SCG10EA | differs at loading: TERRAIN.strength | 4395 | **all 5000** | **all 12000** | **all 26878** | **all 20497** |
+| SCG10EB | 33: INFANTRY.timer, `MissionClass::Commence` | 2754 | **all 5000** | **all 12000** | **all 33935** | **all 8742** |
+| SCG11EA | differs at loading: TERRAIN.order | 4128 | **all 5000** | **all 12000** | **all 114251** | **all 25328** |
+| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | **all 78921** | **all 18765** |
+| SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** | **all 12000** | **all 27321** | **all 10045** |
+| SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** | **all 12000** | **all 24513** | **all 10927** |
+| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | **all 43740** | **all 13746** |
 | SCU01EA | differs at loading: HOUSE.blockage | 103 | **all 5000** | **all 12000** | **all 1795** | **all 3393** |
-| SCU02EA | differs at loading: TERRAIN.strength | 208 | **all 5000** | **all 12000** | **all 10082** | **all 754** |
-| SCU02EB | differs at loading: TERRAIN.strength | 587 | **all 5000** | **all 12000** | **all 8157** | **all 1947** |
+| SCU02EA | differs at loading: TERRAIN.strength | 208 | **all 5000** | **all 12000** | **all 10082** | **all 13568** |
+| SCU02EB | differs at loading: TERRAIN.strength | 587 | **all 5000** | **all 12000** | **all 8157** | **all 7404** |
 | SCU03EA | differs at loading: TERRAIN.strength | 180 | **all 5000** | **all 12000** | **all 627** | **all 974** |
-| SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 29435** | **all 2588** |
-| SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** | **all 12000** | **all 28703** | **all 2461** |
-| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | **all 36799** | **all 1861** |
-| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 30731** | **all 735** |
-| SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** | **all 12000** | **all 43112** | **all 498** |
-| SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** | **all 12000** | **all 8593** | **all 179** |
-| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** | **all 12000** | **all 49718** | **all 18233** |
-| SCU08EB | differs at loading: TERRAIN.strength | 1310 | **all 5000** | **all 12000** | **all 25482** | **all 9925** |
+| SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 28642** | **all 5274** |
+| SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** | **all 12000** | **all 28703** | **all 20651** |
+| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | **all 32866** | **all 33062** |
+| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 26759** | **all 13026** |
+| SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** | **all 12000** | **all 43112** | **all 16492** |
+| SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** | **all 12000** | **all 8593** | **all 4296** |
+| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** | **all 12000** | **all 43748** | **all 18233** |
+| SCU08EB | differs at loading: TERRAIN.strength | 1310 | **all 5000** | **all 12000** | **all 18881** | **all 9925** |
 | SCU09EA | differs at loading: TERRAIN.strength | 521 | **all 5000** | **all 12000** | **all 670** | **all 7482** |
-| SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** | **all 12000** | **all 26641** | **all 1673** |
+| SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** | **all 12000** | **all 26641** | **all 4504** |
 | SCU11EA | differs at loading: TERRAIN.order | 2590 | **all 5000** | **all 12000** | **all 38500** | **all 6709** |
-| SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** | **all 12000** | **all 40101** | **all 2744** |
-| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** | **all 12000** | **all 63793** | **all 1799** |
-| SCU13EA | differs at loading: TERRAIN.strength | 3026 | **all 5000** | **all 12000** | **all 60835** | **all 2934** |
-| SCU13EB | differs at loading: TERRAIN.strength | 1650 | **all 5000** | **all 12000** | **all 17467** | **all 3161** |
-| SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** | **all 12000** | **all 38625** | **all 3552** |
+| SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** | **all 12000** | **all 40101** | **all 18303** |
+| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** | **all 12000** | **all 63793** | **all 25882** |
+| SCU13EA | differs at loading: TERRAIN.strength | 3026 | **all 5000** | **all 12000** | **all 60835** | **all 8371** |
+| SCU13EB | differs at loading: TERRAIN.strength | 1650 | **all 5000** | **all 12000** | **all 17467** | **all 22484** |
+| SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** | **all 12000** | **all 38625** | **all 24565** |
 
 <!-- to here -->
