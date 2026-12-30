@@ -97,7 +97,7 @@ test('the first mission is won with the mouse, and the second one follows', opti
   await Pass(page, 'localStorage["red-alert-ts fame"]')
   assert.equal(await page.evaluate('JSON.parse(localStorage["red-alert-ts fame"])[0].name'), 'ME')
   await Pass(page, 'loop.TickCount > since + 2500') // The map draws itself.
-  await page.mouse.click(10 + 178 * 4, 10 + 116 * 4)
+  await page.locator('canvas').click({ position: { x: 178 * 4, y: 116 * 4 } })
   await Pass(page, Dialog('Briefing'))
   assert.equal(await page.evaluate('Engine.Scen.ScenarioName'), 'SCG02EA.INI')
   await page.close()
