@@ -120,7 +120,11 @@ function check(type: string, values: readonly number[], others: readonly number[
     case 'MEGAMISSION': return megamission(values, others)
     // Where each man of a formation goes is not looked at
     case 'MEGAMISSION_F': return object !== null && selectable(object) && ((object as ra.FootClass).XFormOffset | 0) !== (0x80000000 | 0) ? null : 'he is in no formation'
-    case 'SELECT': case 'IDLE': case 'SCATTER': return object !== null && selectable(object) ? null : 'nobody can select it'
+    case 'SELECT': return object !== null && selectable(object) ? null : 'nobody can select it'
+    // The keys S and X
+    case 'IDLE': case 'SCATTER':
+      if (object === null || !selectable(object)) return 'nobody can select it'
+      return object.Can_Player_Move() || (type === 'IDLE' && object.Can_Player_Fire() && object.What_Am_I() !== ra.RTTI_BUILDING) ? null : `the key does nothing for ${nameOf(object)}`
     case 'PRIMARY': return object !== null && selectable(object) && clicked(object, () => clicksOn(object), ({ Type }) => Type === ra.EventClass_PRIMARY) ? null : 'no click makes it the first'
     // The keys T and Y do what the buttons do, and need only a building
     case 'SELL': case 'REPAIR':
@@ -137,8 +141,9 @@ function check(type: string, values: readonly number[], others: readonly number[
     case 'SPECIAL_PLACE': return special(values)
     // The mark on the ground where somebody was sent. It comes with the order
     case 'ANIMATION': return values[0] === ra.ANIM_MOVE_FLASH && values[1] === G.PlayerPtr!.Class && others.length > 0 ? null : 'no click makes this mark'
-    case 'UNSELECT': case 'TEAM': case 'FORMATION': case 'GAMESPEED': case 'ALLY': case 'DESTRUCT': return null // keys and menus
-    case 'WIN': return null // it stands only in campaign-ways-*, which are no plays
+    case 'UNSELECT': case 'TEAM': case 'FORMATION': case 'GAMESPEED': return null // keys and menus
+    case 'ALLY': case 'DESTRUCT': return ra.Session.Type !== ra.GAME_NORMAL ? null : 'a mission has no key and no menu for it'
+    case 'WIN': return 'no player can order to win'
     default: return `${type} is not looked at`
   }
 }

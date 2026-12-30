@@ -160,8 +160,8 @@ async function judgeRun(name: string, mission: string, options: string[], ends?:
   const [ours, theirs] = [join(folder, `${name}.original`), join(folder, `${name}.port`)]
   const fault = values.fault ? ['-fault', ...values.fault.split(' ')] : []
   const saved = values.saved ? ['-saved', values.saved] : []
-  // Whether a person could have given the orders of a whole play. Those of a player who does things by chance need not be
-  const looked = ends && !given && values.port === 'port' ? join(folder, `${name}.impossible`) : null
+  // Whether a person could have given the orders of a whole play. Those of a player who does things by chance need not be, and campaign-ways-* win with WIN
+  const looked = ends && !name.startsWith('campaign-ways-') && !given && values.port === 'port' ? join(folder, `${name}.impossible`) : null
   const longest = Math.max(600, Number(options[options.indexOf('-ticks') + 1]) / 100)
   const [outcome, outcomeToo] = await Promise.all([
     run(original, [mission, ...options, ...(given ? ['-given', given[0]] : []), '-record', ours], longest),
