@@ -1079,7 +1079,10 @@ export class TeamClass extends AbstractClass {
       for (let unit_index = 0; unit_index < Units.Count(); unit_index++) {
         const trial_unit = Units.Ptr(unit_index)
 
-        if (_Is_It_Breathing(trial_unit) && Houses.Raw_Ptr(trial_unit.House).Is_Ally_House(house) && Teams.Deref(trial_unit.Team) !== this) {
+        if (
+          _Is_It_Breathing(trial_unit) && Houses.Raw_Ptr(trial_unit.House).Is_Ally_House(house) &&
+          Teams.Deref(trial_unit.Team) !== this
+        ) {
           const trial_distance = team_member.Distance_Abstract(trial_unit)
 
           if (distance === -1 || trial_distance < distance) {
@@ -1095,7 +1098,10 @@ export class TeamClass extends AbstractClass {
       for (let infantry_index = 0; infantry_index < Infantry.Count(); infantry_index++) {
         const trial_infantry = Infantry.Ptr(infantry_index)
 
-        if (_Is_It_Breathing(trial_infantry) && Houses.Raw_Ptr(trial_infantry.House).Is_Ally_House(house) && Teams.Deref(trial_infantry.Team) !== this) {
+        if (
+          _Is_It_Breathing(trial_infantry) && Houses.Raw_Ptr(trial_infantry.House).Is_Ally_House(house) &&
+          Teams.Deref(trial_infantry.Team) !== this
+        ) {
           const trial_distance = team_member.Distance_Abstract(trial_infantry)
 
           if (distance === -1 || trial_distance < distance) {
@@ -1111,7 +1117,10 @@ export class TeamClass extends AbstractClass {
       for (let vessel_index = 0; vessel_index < Vessels.Count(); vessel_index++) {
         const trial_vessel = Vessels.Ptr(vessel_index)
 
-        if (_Is_It_Breathing(trial_vessel) && Houses.Raw_Ptr(trial_vessel.House).Is_Ally_House(house) && Teams.Deref(trial_vessel.Team) !== this) {
+        if (
+          _Is_It_Breathing(trial_vessel) && Houses.Raw_Ptr(trial_vessel.House).Is_Ally_House(house) &&
+          Teams.Deref(trial_vessel.Team) !== this
+        ) {
           const trial_distance = team_member.Distance_Abstract(trial_vessel)
 
           if (distance === -1 || trial_distance < distance) {
@@ -1779,7 +1788,7 @@ export class TeamClass extends AbstractClass {
     return false
   }
 
-  /** Whether all members are on the map. The C++ goes from the first member along Next, which links the passengers of a transport, not along Member. */
+  /** Whether all members are on the map. The C++ follows Next here, which links the passengers of a transport, and not Member. */
   Has_Entered_Map(): boolean {
     let ok = true
     let foot = this.Member
