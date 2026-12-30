@@ -35,8 +35,8 @@ export class PlayerFolder implements FolderType {
   /** Takes in what the browser has kept. */
   async Load(): Promise<void> {
     const store = await Store('files', 'readonly')
-    const [names, files] = await Promise.all([Finished(store.getAllKeys()), Finished<Blob[]>(store.getAll())])
-    const data = await Promise.all(files.map((file) => file.arrayBuffer()))
+    const [names, files] = await Promise.all([Finished(store.getAllKeys()), Finished<(Uint8Array<ArrayBuffer> | Blob)[]>(store.getAll())])
+    const data = await Promise.all(files.map((file) => new Blob([file]).arrayBuffer())) // They were Blobs once, but Safari keeps none in a private window.
     names.forEach((name, index) => this.Files.set(String(name), new Uint8Array(data[index]!)))
   }
 
@@ -96,7 +96,7 @@ export class PlayerFolder implements FolderType {
   private async Keep(names: string[]): Promise<void> {
     try {
       const store = await Store('files', 'readwrite')
-      await Promise.all(names.map((name) => Finished(store.put(new Blob([this.Files.get(name)! as Uint8Array<ArrayBuffer>]), name))))
+      await Promise.all(names.map((name) => Finished(store.put(this.Files.get(name)!, name))))
     } catch (error) {
       console.warn('The files are not kept:', error)
     }

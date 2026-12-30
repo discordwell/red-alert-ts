@@ -91,17 +91,28 @@ export function Save_Settings(folder: PlayerFolder): Promise<void> {
   return folder.Write('REDALERT.INI', pipe.Result())
 }
 
-/** The Escape key would leave the full screen, but the game needs it for its options. Browsers that lend it to the page let go when it is held down. */
+/**
+ * The Escape key would leave the full screen, but the game needs it for its options. Browsers that lend it to the page let go when it is held down. Firefox and
+ * Safari do not lend it.
+ */
+const { keyboard } = navigator as { keyboard?: { lock(keys: string[]): Promise<void> } }
 async function Set_Full_Screen(on: boolean): Promise<void> {
   if (!on) return document.exitFullscreen()
   await document.documentElement.requestFullscreen()
-  const { keyboard } = navigator as { keyboard?: { lock(keys: string[]): Promise<void> } }
   await keyboard?.lock(['Escape'])
 }
 
-export function Full_Screen_Control(): HTMLElement {
-  const screen = Make('input', { type: 'checkbox', checked: document.fullscreenElement !== null, onchange: () => void Set_Full_Screen(screen.checked) })
-  return Labelled('Full screen', screen)
+const Is_Full_Screen = (): boolean => document.fullscreenElement !== null
+let full_screen: HTMLInputElement | null = null
+document.addEventListener('fullscreenchange', () => {
+  if (full_screen !== null) full_screen.checked = Is_Full_Screen()
+})
+
+/** Nothing where there is no full screen, as on an iPhone. */
+export function Full_Screen_Control(): HTMLElement | '' {
+  if (!document.fullscreenEnabled) return ''
+  const control = (full_screen = Make('input', { type: 'checkbox', checked: Is_Full_Screen(), onchange: () => void Set_Full_Screen(control.checked) }))
+  return Labelled('Full screen', control, keyboard === undefined ? 'Escape ends it, so use space for the options' : '')
 }
 
 function Comfort_Controls(): HTMLElement {

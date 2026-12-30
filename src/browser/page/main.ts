@@ -1,7 +1,7 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  Frame, G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen,
+  Frame, G, GAME_NORMAL, Init_Game, KN_ESC, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen,
   Session, TBLACK, THEME_NONE, TIMER_MINUTE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme,
   type Fame,
 } from '../../engine/all.ts'
@@ -12,13 +12,14 @@ import { Is_Paused } from '../comfort.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
-import { Keep_By_Itself, Keep_In_Play, Load_Dialog, Remember_Unplayed } from './games.ts'
+import { Keep_By_Itself, Keep_In_Play, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Fade_To, Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
 import { PageSound } from './sound.ts'
+import { Keep_For_Good } from './storage.ts'
 import { ViewClass } from './view.ts'
 
 /** Set by tools/page.ts --files: an address with the game's files, or nothing. */
@@ -48,6 +49,8 @@ async function Main(): Promise<void> {
   for (let missing = folder.Missing(); missing.length > 0; missing = folder.Missing()) await Choose_Files(missing)
   if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
   Remember_Unplayed()
+  void Take_In_Left()
+  void Keep_For_Good()
   sound.Start_Music()
   document.querySelector('#loading')!.remove()
 
@@ -74,6 +77,8 @@ async function Main(): Promise<void> {
     event.preventDefault()
     event.stopImmediatePropagation()
   }, { capture: true })
+  // Where the browser does not lend it to the page, the Escape key ends the full screen and does nothing else. The player asked for the options with it.
+  document.addEventListener('fullscreenchange', () => void (document.fullscreenElement === null && loop.IsRunning && Keyboard.Put_Key_Message(KN_ESC)))
   addEventListener('beforeunload', (event) => void (G.GameActive && !failed && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })

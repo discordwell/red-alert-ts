@@ -1,4 +1,4 @@
-// The page in a real browser, with the game's files out of the folder RA_DATA. Needs Playwright and its Chromium too; without them the tests are skipped.
+// The page in real browsers, with the game's files out of the folder RA_DATA. Needs Playwright's browsers too; without them the tests are skipped.
 //
 // The clicks are those of whole plays, by the sixtieth of a second. judge/run.ts --clicks holds the same files against the original:
 //   node judge/run.ts judge/clicks/*.txt
@@ -8,30 +8,26 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { after, before, test } from 'node:test'
-import { chromium, type Browser, type Page } from 'playwright'
+import { after, before } from 'node:test'
+import type { Browser, Page } from 'playwright'
 import { Calculate_CRC } from '../../src/formats/crc.ts'
 import { Serve } from '../../tools/page.ts'
+import { Start_Browsers, Test } from './browsers.ts'
 
 const data = process.env.RA_DATA
-const options = { skip: data === undefined && 'RA_DATA names no folder with the game’s files' }
+const skip = data === undefined && 'RA_DATA names no folder with the game’s files'
 
-let browser: Browser
+if (data !== undefined) Start_Browsers()
 let server: Awaited<ReturnType<typeof Serve>>
 before(async () => {
-  if (data === undefined) return
-  browser = await chromium.launch()
-  server = await Serve(0, data)
+  if (data !== undefined) server = await Serve(0, data)
 })
-after(async () => {
-  await browser?.close()
-  server?.close()
-})
+after(() => void server?.close())
 
 const Address = (): string => `http://localhost:${(server.address() as AddressInfo).port}/`
 
 /** Starts a mission on easy with seed 1. From then on the time of the game goes by only in Play. */
-async function Start(mission: string, page?: Page): Promise<Page> {
+async function Start(browser: Browser, mission: string, page?: Page): Promise<Page> {
   page ??= await browser.newPage({ viewport: { width: 1300, height: 860 } })
   page.on('pageerror', (error) => assert.fail(error))
   await page.goto(Address())
@@ -81,8 +77,8 @@ const Pass = async (page: Page, done: string): Promise<void> => {
 }
 const Dialog = (text: string): string => `document.querySelector('dialog')?.textContent.includes('${text}')`
 
-test('the first mission is won with the mouse, and the second one follows', options, async () => {
-  const page = await Start('SCG01EA')
+Test('the first mission is won with the mouse, and the second one follows', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
   const { end, times } = await Play(page, 'SCG01EA-won')
   assert.equal(end, 'won 2472')
   // A sixtieth of a second has room for a step, with the drawing in it.
@@ -105,8 +101,8 @@ test('the first mission is won with the mouse, and the second one follows', opti
   await page.close()
 })
 
-test('the first mission is lost with the mouse, and starts again', options, async () => {
-  const page = await Start('SCG01EA')
+Test('the first mission is lost with the mouse, and starts again', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
   assert.equal((await Play(page, 'SCG01EA-lost')).end, 'lost 747')
   await Pass(page, Dialog('again'))
   await page.click('dialog >> text=Yes')
@@ -115,7 +111,7 @@ test('the first mission is lost with the mouse, and starts again', options, asyn
   await page.close()
 })
 
-test('a skirmish is won with the mouse, counts in the score, and another one follows', options, async () => {
+Test('a skirmish is won with the mouse, counts in the score, and another one follows', skip, async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 860 } })
   page.on('pageerror', (error) => assert.fail(error))
   await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
@@ -154,8 +150,8 @@ test('a skirmish is won with the mouse, counts in the score, and another one fol
   await page.close()
 })
 
-test('sound and colours are at the next start as the player left them', options, async () => {
-  const page = await Start('SCG01EA')
+Test('sound and colours are at the next start as the player left them', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
   await page.keyboard.press('Escape')
   await Pass(page, Dialog('Options'))
   for (const name of ['Sound', 'Brightness', 'Colour', 'Contrast', 'Tint']) await page.locator(`dialog label:has-text("${name}") input`).fill('10')
@@ -169,9 +165,9 @@ test('sound and colours are at the next start as the player left them', options,
   await page.close()
 })
 
-test('a closed tab has saved its game by itself', options, async () => {
+Test('a closed tab has saved its game by itself', skip, async (browser) => {
   const context = await browser.newContext({ viewport: { width: 1300, height: 860 } })
-  const page = await Start('SCG01EA', await context.newPage())
+  const page = await Start(browser, 'SCG01EA', await context.newPage())
   await page.waitForTimeout(1000) // It saves once a second at most.
   await page.evaluate('while (Engine.Frame < 200) loop.Step()')
   page.on('dialog', (dialog) => dialog.accept())
@@ -183,6 +179,7 @@ test('a closed tab has saved its game by itself', options, async () => {
   await other.goto(Address())
   await other.click('button:text-is("Load")')
   assert.match((await other.textContent('dialog:has-text("Load a game") option'))!, /Allied 1.*saved by itself/)
+  assert.equal(await other.locator('dialog:has-text("Load a game") option').count(), 1)
   await other.evaluate('loop.Advance = () => true')
   await other.click('dialog:has-text("Load a game") >> button:text-is("Load")')
   await other.waitForSelector('.playing')
@@ -190,15 +187,33 @@ test('a closed tab has saved its game by itself', options, async () => {
   await context.close()
 })
 
-test('a browser without room says that the game is not saved', options, async () => {
+Test('a browser without room says that the game is not saved', skip, async (browser, name, context) => {
+  if (name !== 'chromium') return context.skip('Only Chromium can be told how much room there is')
   const page = await browser.newPage()
   await (await page.context().newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: Address(), quotaSize: 1000 })
-  await Start('SCG01EA', page)
+  await Start(browser, 'SCG01EA', page)
   await page.keyboard.press('Escape')
   await Pass(page, Dialog('Options'))
   await page.click('button:text-is("Save")')
   await page.click('dialog:has-text("Save the game") >> button:text-is("Save")')
   await page.waitForSelector('dialog:has-text("The game is not saved")')
+  await page.close()
+})
+
+Test('the full screen shows the options, and whoever leaves it with the Escape key gets them', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
+  const Box = () => page.locator('dialog label:has-text("Full screen") input')
+  await page.keyboard.press('Space')
+  await Pass(page, Dialog('Options'))
+  await Box().click()
+  await page.waitForFunction('document.fullscreenElement')
+  await page.waitForTimeout(300)
+  await page.mouse.click(...(await page.locator('button:text-is("Resume")').boundingBox().then((box) => [box!.x + 5, box!.y + 5] as const)))
+  await page.waitForSelector('.playing', { timeout: 5000 })
+  await page.evaluate('document.exitFullscreen()') // As the browser does with the key. The page does not hear of it otherwise.
+  await page.waitForFunction('!document.fullscreenElement')
+  await Pass(page, Dialog('Options'))
+  assert.equal(await Box().isChecked(), false)
   await page.close()
 })
 
@@ -213,13 +228,41 @@ function Write_Mix(file: string, parts: [name: string, data: Uint8Array][]): voi
   writeFileSync(file, Buffer.concat([header, ...parts.map(([, data]) => data)]))
 }
 
-test('the folder may be the disc, whose films stay where they are', options, async () => {
+/** A folder like the disc of the game, with 50 MB of films in its MAIN.MIX. */
+function Make_Disc(): string {
   const disc = mkdtempSync(join(tmpdir(), 'disc-'))
   const Files = (names: string[]) => names.map((name): [string, Uint8Array] => [`${name}.MIX`, readFileSync(join(data!, `${name}.MIX`))])
   const films: [string, Uint8Array] = ['MOVIES1.MIX', new Uint8Array(50e6)]
   mkdirSync(join(disc, 'install'))
   Write_Mix(join(disc, 'install', 'redalert.mix'), Files(['LOCAL', 'HIRES', 'SPEECH']))
   Write_Mix(join(disc, 'main.mix'), [films, ...Files(['CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'TEMPERAT', 'SNOW', 'INTERIOR'])])
+  return disc
+}
+
+Test('the player chooses the disc or files of a folder, and they are there the next time', skip, async (browser) => {
+  const disc = Make_Disc()
+  const own = await Serve(0, null)
+  try {
+    for (const chosen of [disc, readdirSync(data!).filter((name) => name.endsWith('.MIX')).map((name) => join(data!, name))]) {
+      const page = await browser.newPage()
+      await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
+      await page.locator(`dialog label:has-text("${chosen === disc ? 'A folder' : 'Files'}") input`).setInputFiles(chosen)
+      await page.click('text=Use these')
+      await page.waitForSelector('#mission')
+      await page.reload()
+      await page.waitForSelector('dialog')
+      assert.match((await page.textContent('dialog'))!, /Choose a mission/)
+      assert.equal(await page.evaluate('Engine.Load_Alloc_Data("MOVIES1.MIX")'), null)
+      await page.close()
+    }
+  } finally {
+    own.close()
+    rmSync(disc, { recursive: true })
+  }
+})
+
+Test('the folder of a server may be the disc, whose films stay where they are', skip, async (browser) => {
+  const disc = Make_Disc()
   const own = await Serve(0, disc)
   const page = await browser.newPage()
   try {
@@ -235,7 +278,7 @@ test('the folder may be the disc, whose films stay where they are', options, asy
   }
 })
 
-test('music that is turned up in a skirmish plays, with the song that was chosen', options, async () => {
+Test('music that is turned up in a skirmish plays, with the song that was chosen', skip, async (browser) => {
   const folder = mkdtempSync(join(tmpdir(), 'songs-'))
   for (const name of readdirSync(data!)) if (name !== 'SCORES.MIX') symlinkSync(resolve(data!, name), join(folder, name))
   // A minute of silence: the header, and blocks that are not compressed.

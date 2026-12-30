@@ -33,12 +33,11 @@ async function Open(): Promise<IDBDatabase> {
   return (database = opened)
 }
 
-export async function Store(name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> {
-  const opened = await Open()
-  // Without this the browser may throw everything away when the disk fills up.
-  if (mode === 'readwrite') void navigator.storage?.persist?.()
-  return opened.transaction(name, mode).objectStore(name)
+/** Without this the browser may throw everything away when the disk fills up. Firefox asks the player, with a box that would lie on top of a running game. */
+export async function Keep_For_Good(): Promise<void> {
+  if (!(await navigator.storage?.persisted?.())) await navigator.storage?.persist?.()
 }
 
-/** The same without waiting, for a page that is about to go away. */
-export const Store_Now = (name: StoreName): IDBObjectStore | undefined => database?.transaction(name, 'readwrite').objectStore(name)
+export async function Store(name: StoreName, mode: IDBTransactionMode): Promise<IDBObjectStore> {
+  return (await Open()).transaction(name, mode).objectStore(name)
+}

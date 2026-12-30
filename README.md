@@ -22,7 +22,7 @@ The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an instal
 
 | Key | What it does |
 |---|---|
-| Escape, space | Options. The game stands still |
+| Escape, space | Options. The game stands still. In Firefox and Safari Escape also ends the full screen |
 | Ctrl and 1 to 0; the number; with shift; with alt | Makes a group; selects it; adds it to the selection; selects and shows it |
 | Ctrl and click; alt and click | Fires at anything; moves there, also onto something |
 | S, G, X, F | Stop, guard the area, scatter, keep formation |

@@ -1,17 +1,21 @@
 // Saved games: LOADDLG.CPP. The engine makes a text of the game, and the browser keeps it.
 
 import { G, GAME_NORMAL, Load_Game, Save_Game, Scen, Session, Speak, THEME_NONE, Theme, VOX_LOAD1, VOX_SAVE1 } from '../../engine/all.ts'
+import { lzo1x_1_compress, lzo1x_decompress } from '../../formats/lzo.ts'
 import { Ask, Choice, Labelled, Make, Tell } from './panel.ts'
-import { Finished, Store, Store_Now, Written } from './storage.ts'
+import { Finished, Store, Written } from './storage.ts'
 
-interface SavedGame {
+interface GameName {
   readonly Name: string
   /** As the menu names it. The first saved games have none. */
   readonly Mission?: string
   /** Whether the page saved it by itself. */
   readonly IsAutomatic?: boolean
-  /** The text of Save_Game, some 4 MB, packed with gzip. A page that went away had no time to pack it, and then the type is PLAIN. */
-  readonly Game: Blob
+}
+/** The text of Save_Game, some 4 MB, packed with gzip. The first ones are Blobs, of which Safari keeps none in a private window, and some have the type PLAIN. */
+type PackedGame = Uint8Array<ArrayBuffer> | Blob
+interface SavedGame extends GameName {
+  readonly Game: PackedGame
 }
 type GameList = [time: number, game: SavedGame][]
 
@@ -19,13 +23,14 @@ type GameList = [time: number, game: SavedGame][]
 const MOST_AUTOMATIC = 10
 const PLAIN = 'text/plain'
 
-const Through = (blob: Blob, transform: GenericTransformStream): Response => new Response(blob.stream().pipeThrough(transform))
-const Pack = (game: Blob): Promise<Blob> => (game.type === PLAIN ? Through(game, new CompressionStream('gzip')).blob() : Promise.resolve(game))
-const Unpack = (game: Blob): Promise<string> =>
-  game.type === PLAIN ? game.text() : Through(game, new DecompressionStream('gzip')).text().catch(() => {
+const Through = (data: BlobPart, transform: GenericTransformStream): Response => new Response(new Blob([data]).stream().pipeThrough(transform))
+const Pack = async (game: string): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await Through(game, new CompressionStream('gzip')).arrayBuffer())
+async function Unpack(game: PackedGame): Promise<string> {
+  if (game instanceof Blob && game.type === PLAIN) return game.text()
+  return Through(game, new DecompressionStream('gzip')).text().catch(() => {
     throw new Error('This is no saved game, or a part of it is missing')
   })
-const Current_Game = (): Blob => new Blob([Save_Game()], { type: PLAIN })
+}
 
 /** What Save_Game writes before the first game. A game of another version of this page takes from it what it lacks. */
 let unplayed = ''
@@ -39,10 +44,11 @@ function Mission_Name(): string {
 }
 
 const Default_Name = (): string => (Scen.Description === '' || Scen.Description === '<none>' ? Mission_Name() : Scen.Description)
-const Full_Name = ({ Name, Mission = Name }: SavedGame): string => (Mission === Name ? Name : `${Name} (${Mission})`)
+const Full_Name = ({ Name, Mission = Name }: GameName): string => (Mission === Name ? Name : `${Name} (${Mission})`)
 
 /** The saved games, the newest first. Each is known by the time at which it was saved. */
 async function Games(): Promise<GameList> {
+  await Take_In_Left()
   const store = await Store('games', 'readonly')
   const [times, games] = await Promise.all([Finished(store.getAllKeys()), Finished<SavedGame[]>(store.getAll())])
   return times.map((time, index): GameList[number] => [Number(time), games[index]!]).reverse()
@@ -59,8 +65,51 @@ const Now = (): number => Date.now() + Math.random()
  * nothing.
  */
 function Put(store: IDBObjectStore, game: SavedGame, time: number, replaced: number | null): void {
-  store.add(game, time)
+  store.put(game, time)
   if (replaced !== null) store.delete(replaced)
+}
+
+/**
+ * Where a page that goes away leaves its game, and each tab has a place of its own. Safari keeps nothing else that a page writes at its very end. The text is
+ * packed with LZO, which does not wait as gzip does, and there is room for ten or so.
+ */
+const LEFT = 'red-alert-ts game '
+const place = `${LEFT}${Math.random()}`
+interface LeftGame extends GameName {
+  readonly Time: number
+  readonly Replaced: number | null
+  readonly Size: number
+}
+
+function Leave(text: string, name: GameName, Time: number, Replaced: number | null): void {
+  const data = new TextEncoder().encode(text)
+  const packed = new Uint8Array(data.length + (data.length >> 4) + 67)
+  const size = lzo1x_1_compress(data, packed)
+  let bytes = ''
+  for (let at = 0; at < size; at += 1 << 13) bytes += String.fromCharCode(...packed.subarray(at, Math.min(size, at + (1 << 13))))
+  const left: LeftGame = { ...name, Time, Replaced, Size: data.length }
+  localStorage.setItem(place, `${JSON.stringify(left)}\n${bytes}`)
+}
+
+/** Puts what other pages have left with the saved games. */
+export async function Take_In_Left(): Promise<void> {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const text = key.startsWith(LEFT) && key !== place ? localStorage.getItem(key) : null
+      if (text === null) continue
+      const end = text.indexOf('\n')
+      const { Time, Replaced, Size, ...name } = JSON.parse(text.slice(0, end)) as LeftGame
+      const data = new Uint8Array(Size)
+      lzo1x_decompress(Uint8Array.from(text.slice(end + 1), (byte) => byte.charCodeAt(0)), data)
+      const game: SavedGame = { ...name, Game: await Pack(new TextDecoder().decode(data)) }
+      const store = await Store('games', 'readwrite')
+      Put(store, game, Time, Replaced)
+      await Written(store)
+      localStorage.removeItem(key)
+    }
+  } catch (error) {
+    console.warn('A game that was left is not taken in:', error)
+  }
 }
 
 /** The game that this tab has saved without being asked. */
@@ -81,26 +130,27 @@ export async function Keep_By_Itself(is_leaving = false): Promise<void> {
   if (!G.GameActive || (automatic !== null && Date.now() - automatic < 1000)) return
   try {
     const start = performance.now()
-    const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Current_Game() }
+    const text = Save_Game()
     cost = performance.now() - start
+    const name: GameName = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true }
     const time = Now()
     const replaced = automatic
-    const now = is_leaving ? Store_Now('games') : undefined
-    if (now !== undefined) {
-      Put(now, game, time, replaced)
-      now.transaction.commit()
+    if (is_leaving) {
+      Leave(text, name, time, replaced)
       automatic = time
     }
 
-    const packed = { ...game, Game: await Pack(game.Game) }
+    const game: SavedGame = { ...name, Game: await Pack(text) }
     const store = await Store('games', 'readwrite')
-    if (automatic !== time && automatic !== replaced) return // Meanwhile a later one has come.
-    store.put(packed, time)
-    if (replaced !== null) store.delete(replaced) // Before, there may have been no room.
+    const Is_Newest = (): boolean => automatic === time || automatic === replaced // Meanwhile a later one may have come.
+    if (!Is_Newest()) return
+    Put(store, game, time, replaced)
     const [times, games] = await Promise.all([Finished(store.getAllKeys()), Finished<SavedGame[]>(store.getAll())])
     for (const old of times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC)) store.delete(old)
     await Written(store)
+    if (!Is_Newest()) return
     automatic = time
+    localStorage.removeItem(place)
   } catch (error) {
     console.warn('The game is not kept:', error)
   }
@@ -108,7 +158,7 @@ export async function Keep_By_Itself(is_leaving = false): Promise<void> {
 
 /** Hands a game to the player as a file. */
 async function Write_File(game: SavedGame): Promise<void> {
-  const link = Make('a', { href: URL.createObjectURL(await Pack(game.Game)), download: `${Full_Name(game)}.rasave` })
+  const link = Make('a', { href: URL.createObjectURL(new Blob([await Pack(await Unpack(game.Game))])), download: `${Full_Name(game)}.rasave` })
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
@@ -123,7 +173,7 @@ export async function Save_Dialog(): Promise<void> {
   ])
   if (answer === 'back') return
   try {
-    const game: SavedGame = { Name: name.value || Default_Name(), Mission: Mission_Name(), Game: await Pack(Current_Game()) }
+    const game: SavedGame = { Name: name.value || Default_Name(), Mission: Mission_Name(), Game: await Pack(Save_Game()) }
     if (answer === 'file') await Write_File(game)
     else {
       const store = await Store('games', 'readwrite')
@@ -168,7 +218,7 @@ export async function Load_Dialog(): Promise<boolean> {
 }
 
 /** Returns whether the game runs now. If it does not fit, the one that was running goes on. */
-async function Go_On_With(game: Blob): Promise<boolean> {
+async function Go_On_With(game: PackedGame): Promise<boolean> {
   const before = Save_Game()
   try {
     const strange = Load_Game(await Unpack(game), unplayed)

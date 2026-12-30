@@ -88,8 +88,8 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     if (key === undefined || event.metaKey || (event.target instanceof Element && event.target.matches('input, textarea, select, [contenteditable]'))) return
     event.preventDefault()
     const down = event.type === 'keydown'
-    Hold(key, down)
     Modifiers(event)
+    Hold(key, down) // On Linux shift, control and alt say of themselves that they are still held when they are let go.
     if (Is_Arrow(key)) return Hold_Inside(X, Y) // Scroll_By_Arrows looks at what is held.
     if (event.key.length === 1 && event.key <= '\xff') Written.set(key | (event.shiftKey ? KN.KN_SHIFT_BIT : 0), event.key)
     keyboard.Put_Key_Message(key, !down)
@@ -191,6 +191,7 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   addEventListener('blur', Blur, { signal })
   addEventListener('contextmenu', Prevent, { signal })
   addEventListener('wheel', Wheel, { signal, passive: false })
+  addEventListener('gesturestart', Prevent, { signal, passive: false }) // In Safari two fingers zoom with this.
   document.addEventListener('pointerlockchange', Mouse_Held, { signal })
   return () => {
     ended.abort()

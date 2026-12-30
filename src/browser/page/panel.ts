@@ -26,6 +26,7 @@ export function Ask<T extends string>(title: string, content: Content[], answers
     const form = Make('form', { method: 'dialog' }, Make('h2', {}, title), ...content, Make('div', { className: 'buttons' }, ...buttons))
     const dialog = Make('dialog', {}, form)
     dialog.addEventListener('close', () => {
+      if (dialog.open) return // It was shown again.
       const value = dialog.returnValue || answers.find((answer) => answer.IsEscape)?.Value
       if (value === undefined) return dialog.showModal()
       dialog.remove()
@@ -37,6 +38,16 @@ export function Ask<T extends string>(title: string, content: Content[], answers
     buttons[0]!.focus()
   })
 }
+
+/** In Safari a page that goes to the full screen covers the dialog that is open. */
+document.addEventListener('fullscreenchange', () => {
+  const dialog = document.querySelector('dialog')
+  const focused = document.activeElement
+  if (!dialog?.open) return
+  dialog.close()
+  dialog.showModal()
+  if (focused instanceof HTMLElement) focused.focus()
+})
 
 export const Tell = (title: string, content: Content[], label = 'OK'): Promise<string> => Ask(title, content, [{ Value: 'ok', Label: label, IsEscape: true }])
 

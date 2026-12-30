@@ -1,22 +1,19 @@
-// The output and the input in a real browser. Needs Playwright and its Chromium; without them the tests are skipped.
+// The output and the input in real browsers. Needs Playwright and its browsers; without them the tests are skipped.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
-import { after, before, test } from 'node:test'
+import type { Browser, Page, Route } from 'playwright'
+import { Start_Browsers, Test } from './browsers.ts'
 
-const playwright = await import('playwright' as string).catch(() => null)
-const options = { skip: playwright === null && 'Playwright is not installed' }
 const Root = new URL('../../', import.meta.url)
 
-let browser: any
-before(async () => void (browser = await playwright?.chromium.launch({ args: ['--autoplay-policy=document-user-activation-required'] })))
-after(() => browser?.close())
+Start_Browsers({ chromium: { args: ['--autoplay-policy=document-user-activation-required'] }, firefox: { firefoxUserPrefs: { 'media.autoplay.default': 1 } } })
 
 /** A page with a screen of 640 by 400 pixels, shown larger. It gets the sources as they are, without their types. */
-async function Open(script = ''): Promise<any> {
+async function Open(browser: Browser, script = ''): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
-  await page.route('http://game.test/**', (route: any) => {
+  await page.route('http://game.test/**', (route: Route) => {
     const path = new URL(route.request().url()).pathname.slice(1)
     if (path !== '') return route.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(readFileSync(new URL(path, Root), 'utf8')) })
     const canvas = '<canvas width="640" height="400" style="position:absolute;left:100px;top:50px;width:800px;height:500px"></canvas>'
@@ -26,8 +23,9 @@ async function Open(script = ''): Promise<any> {
   return page
 }
 
-test('a sample comes out whole, at its volume and from its side', options, async () => {
-  const page = await Open()
+Test('a sample comes out whole, at its volume and from its side', false, async (browser, name, context) => {
+  if (name === 'firefox') return context.skip('Firefox cannot stop an OfflineAudioContext on its way')
+  const page = await Open(browser)
   const errors: number[] = await page.evaluate(async () => {
     const { WebAudioOutput, SAMPLE_RATE } = await import('/src/browser/sound-output.ts' as string)
     const samples = new Int16Array(SAMPLE_RATE * 3).map(() => Math.random() * 65536 - 32768)
@@ -62,9 +60,9 @@ test('a sample comes out whole, at its volume and from its side', options, async
   for (const error of errors) assert.ok(error < 1e-4, `off by ${error}`)
 })
 
-test('the sound waits for the first click, and a song then stands where it would be', options, async () => {
+Test('the sound waits for the first click, and a song then stands where it would be', false, async (browser) => {
   // In a script of the page, since what Playwright evaluates counts as a click.
-  const page = await Open(`
+  const page = await Open(browser, `
     import { Audio_Init, SAMPLE_RATE } from '/src/browser/sound-output.ts'
     const { Context, Output } = Audio_Init()
     const starts = []
@@ -76,18 +74,18 @@ test('the sound waits for the first click, and a song then stands where it would
     // Each hundredth of a second of this song has its own level.
     const song = Int16Array.from({ length: SAMPLE_RATE * 60 }, (_, at) => Math.floor((at / SAMPLE_RATE) * 100))
     Output.Play(0, { Rate: SAMPLE_RATE, Length: song.length, Blocks: () => [song] }, 1, 0)
-    Object.assign(window, { Context, Output, starts, asked: performance.now(), before: [Context.state, starts.length] })`)
-  assert.deepEqual(await page.evaluate('before'), ['suspended', 0])
+    Object.assign(window, { Context, Output, starts, asked: performance.now(), before: [Context.state === 'running', starts.length] })`)
+  assert.deepEqual(await page.evaluate('before'), [false, 0])
 
   await page.waitForTimeout(1000)
   await page.mouse.click(5, 5)
   await page.waitForFunction('Context.currentTime > 0')
-  const [level, late] = await page.evaluate('Output.Callback(), [starts[0] * 32768, (performance.now() - asked) / 10]')
+  const [level, late] = await page.evaluate<[number, number]>('Output.Callback(), [starts[0] * 32768, (performance.now() - asked) / 10]')
   assert.ok(late > 100 && Math.abs(level - late) < 5, `the song began at ${level} hundredths of a second, asked for ${late} ago`)
 })
 
-test('keys and clicks arrive with the codes of the original', options, async () => {
-  const page = await Open()
+Test('keys and clicks arrive with the codes of the original', false, async (browser, name) => {
+  const page = await Open(browser)
   await page.evaluate(async () => {
     const { WWKeyboardClass } = await import('/src/engine/keyboard.ts' as string)
     const { Attach_Input } = await import('/src/browser/input.ts' as string)
@@ -139,19 +137,25 @@ test('keys and clicks arrive with the codes of the original', options, async () 
   // The mouse leaves the window, and was last seen inside the picture. The view has to scroll. In a window that lost the keys it must not.
   const Where = (): Promise<unknown> => page.evaluate('[keyboard.MouseX, keyboard.MouseY]')
   await page.mouse.move(500, 60)
-  await page.mouse.move(500, -20)
+  // Firefox tells the place too, but not when Playwright moves the mouse.
+  if (name === 'firefox') await page.evaluate(`document.documentElement.dispatchEvent(new MouseEvent('mouseleave', { clientX: 500, clientY: -20 }))`)
+  else await page.mouse.move(500, -20)
   assert.deepEqual(await Where(), [320, 0])
   await page.evaluate(`document.hasFocus = () => false; dispatchEvent(new Event('blur'))`)
   assert.deepEqual(await Where(), [320, 1])
 
   // On a Mac cmd+S is no S, and nobody says when it was let go. On a French keyboard the A lies where others have the Q.
-  const session = await page.context().newCDPSession(page)
-  const Key = (type: string, key: string, code: string, windowsVirtualKeyCode: number, modifiers = 0): Promise<void> =>
-    session.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode, modifiers })
-  await Key('rawKeyDown', 'Meta', 'MetaLeft', 91, 4)
-  await Key('rawKeyDown', 's', 'KeyS', 83, 4)
-  await Key('keyUp', 'Meta', 'MetaLeft', 91)
-  await Key('rawKeyDown', 'a', 'KeyQ', 65)
+  const Key = (type: string, key: string, code: string, keyCode: number, modifiers = {}): Promise<void> =>
+    page.evaluate(([type, init]) => void dispatchEvent(new KeyboardEvent(type, init)), [type, { key, code, keyCode, ...modifiers }] as const)
+  await Key('keydown', 'Meta', 'MetaLeft', 91, { metaKey: true })
+  await Key('keydown', 's', 'KeyS', 83, { metaKey: true })
+  await Key('keyup', 'Meta', 'MetaLeft', 91)
+  await Key('keydown', 'a', 'KeyQ', 65)
   assert.deepEqual(await Read(), [[4, 'a']])
   assert.deepEqual(await page.evaluate('[...keyboard.Held]'), [4])
+  // On Linux a key says of itself that it is held when it is let go.
+  await Key('keyup', 'a', 'KeyQ', 65)
+  await Key('keydown', 'Control', 'ControlLeft', 17, { ctrlKey: true })
+  await Key('keyup', 'Control', 'ControlLeft', 17, { ctrlKey: true })
+  assert.deepEqual(await page.evaluate('[...keyboard.Held]'), [])
 })
