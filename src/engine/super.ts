@@ -18,70 +18,164 @@
 
 // Translated to TypeScript and changed: SUPER.CPP and its header.
 
-import { CDTimerClass, Untranslated } from './all.ts'
+import { CDTimerClass, fixed, Int_Times_Fixed, Speak, VOX_NONE } from './all.ts'
 
+const ANIMATION_STAGES = 54
+
+/** A special weapon of a house: the nuclear bomb, the chronosphere and their like. */
 export class SuperClass {
-  IsPowered: boolean = false
-  IsPresent: boolean = false
-  IsOneTime: boolean = false
-  IsReady: boolean = false
-  Control: CDTimerClass = new CDTimerClass()
-  OldStage: number = 0
-  VoxRecharge: number = 0
-  VoxCharging: number = 0
-  VoxImpatient: number = 0
-  VoxSuspend: number = 0
-  RechargeTime: number = 0
+  IsPowered: boolean
+  IsPresent = false
+  IsOneTime = false
+  IsReady = false
+  Control = new CDTimerClass()
+  OldStage = -1
+  VoxRecharge: number
+  VoxCharging: number
+  VoxImpatient: number
+  VoxSuspend: number
+  RechargeTime: number
 
-  Suspend(_on: boolean): boolean {
-    throw new Untranslated('SuperClass::Suspend')
+  constructor(recharge = 0, powered = false, charging: number = VOX_NONE, ready: number = VOX_NONE, impatient: number = VOX_NONE, suspend: number = VOX_NONE) {
+    this.IsPowered = powered
+    this.VoxRecharge = ready
+    this.VoxCharging = charging
+    this.VoxImpatient = impatient
+    this.VoxSuspend = suspend
+    this.RechargeTime = recharge
   }
 
-  Enable(_onetime?: boolean, _player?: boolean, _quiet?: boolean): boolean {
-    throw new Untranslated('SuperClass::Enable')
+  /** Puts the charging on hold or lets it go on. Returns whether that changed anything. */
+  Suspend(on: boolean): boolean {
+    if (this.IsPresent && !this.IsReady && !this.IsOneTime && on === this.Control.Is_Active()) {
+      if (!on) {
+        this.Control.Start()
+      } else {
+        this.Control.Stop()
+      }
+      return true
+    }
+    return false
   }
 
-  Forced_Charge(_player?: boolean): void {
-    throw new Untranslated('SuperClass::Forced_Charge')
-  }
-
-  AI(_player?: boolean): boolean {
-    throw new Untranslated('SuperClass::AI')
+  Enable(onetime = false, player = false, quiet = false): boolean {
+    if (!this.IsPresent) {
+      this.IsPresent = true
+      this.IsOneTime = onetime
+      const retval = this.Recharge(player && !quiet)
+      if (quiet) this.Suspend(true)
+      return retval
+    }
+    return false
   }
 
   Remove(): boolean {
-    throw new Untranslated('SuperClass::Remove')
+    if (this.IsPresent && !this.IsOneTime) {
+      this.IsReady = false
+      this.IsPresent = false
+      return true
+    }
+    return false
+  }
+
+  Recharge(player = false): boolean {
+    if (this.IsPresent && !this.IsReady) {
+      this.OldStage = -1
+      this.Control.Start()
+      this.Control.Set(this.RechargeTime)
+
+      if (player) {
+        Speak(this.VoxCharging)
+      }
+      return true
+    }
+    return false
+  }
+
+  /** Returns whether the weapon is gone, so that the sidebar has to be built anew. */
+  Discharged(player: boolean): boolean {
+    if (this.Control.Is_Active() && this.IsPresent && this.IsReady) {
+      this.IsReady = false
+      if (this.IsOneTime) {
+        this.IsOneTime = false
+        return this.Remove()
+      } else {
+        this.Recharge(player)
+      }
+    }
+    return false
+  }
+
+  /** Returns whether the picture on the sidebar changes. */
+  AI(player = false): boolean {
+    if (this.IsPresent && !this.IsReady) {
+      if (!this.Control.Is_Active()) {
+        if (this.OldStage !== -1) {
+          this.OldStage = -1
+          return true
+        }
+      } else {
+        if (this.Control.Value() === 0) {
+          this.IsReady = true
+          if (player) {
+            Speak(this.VoxRecharge)
+          }
+          return true
+        } else {
+          if (this.Anim_Stage() !== this.OldStage) {
+            this.OldStage = this.Anim_Stage()
+            return true
+          }
+        }
+      }
+    }
+    return false
+  }
+
+  /** How far the weapon is charged, from 0 to ANIMATION_STAGES. */
+  Anim_Stage(): number {
+    if (this.IsPresent) {
+      if (this.IsReady) {
+        return ANIMATION_STAGES
+      }
+      const stage = Int_Times_Fixed(ANIMATION_STAGES, fixed((this.RechargeTime - this.Control.Value()) | 0, this.RechargeTime))
+      return Math.min(stage, ANIMATION_STAGES - 1)
+    }
+    return 0
   }
 
   Impatient_Click(): void {
-    throw new Untranslated('SuperClass::Impatient_Click')
+    if (!this.Control.Is_Active()) {
+      Speak(this.VoxSuspend)
+    } else {
+      Speak(this.VoxImpatient)
+    }
   }
 
-  Anim_Stage(): number {
-    throw new Untranslated('SuperClass::Anim_Stage')
-  }
-
-  Discharged(_player: boolean): boolean {
-    throw new Untranslated('SuperClass::Discharged')
+  Forced_Charge(player = false): void {
+    if (this.IsPresent) {
+      this.IsReady = true
+      this.Control.Start()
+      this.Control.Set(0)
+      if (player) {
+        Speak(this.VoxRecharge)
+      }
+    }
   }
 
   Is_Ready(): boolean {
-    throw new Untranslated('SuperClass::Is_Ready')
+    return this.IsReady
   }
 
   Is_Present(): boolean {
-    throw new Untranslated('SuperClass::Is_Present')
+    return this.IsPresent
   }
 
   Is_One_Time(): boolean {
-    throw new Untranslated('SuperClass::Is_One_Time')
+    return this.IsOneTime && this.IsPresent
   }
 
   Is_Powered(): boolean {
-    throw new Untranslated('SuperClass::Is_Powered')
-  }
-
-  Recharge(_player?: boolean): boolean {
-    throw new Untranslated('SuperClass::Recharge')
+    return this.IsPowered
   }
 }
