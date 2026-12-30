@@ -21,14 +21,11 @@
 
 import {
   CCINIClass, Fixed_From_ASCII, Fixed_Minus, Fixed_Over, Fixed_Plus, Fixed_Times, GAME_NORMAL, Int_Times_Fixed, Session, Sound_Effect, Sub_Saturate, Theme,
-  Untranslated, VOC_BEEP, _1_2, _1_4, fixed,
+  Untranslated, VOC_BEEP, _1_2, _1_4, fixed, From_Virtual_Key, To_Virtual_Key,
   KN_0, KN_1, KN_2, KN_3, KN_4, KN_5, KN_6, KN_7, KN_8, KN_9, KN_A, KN_B, KN_DOWN, KN_E, KN_ESC, KN_E_HOME, KN_F, KN_F10, KN_F11, KN_F12, KN_F9,
   KN_G, KN_H, KN_HOME, KN_LALT, KN_LCTRL, KN_LSHIFT, KN_N, KN_NONE, KN_Q, KN_R, KN_RALT, KN_RCTRL, KN_RSHIFT, KN_S, KN_SPACE, KN_T, KN_U, KN_UP,
   KN_X, KN_Y,
 } from './all.ts'
-
-/** Marks the code of a virtual key. Keyboard_Process compares keys without it. */
-const WWKEY_VK_BIT = 0x1000
 
 const OPTIONS = 'Options'
 const HotkeyName = 'WinHotkeys'
@@ -225,11 +222,10 @@ export class OptionsClass {
     this.Set_Shuffle(ini.Get_Bool(OPTIONS, 'IsScoreShuffle', this.IsScoreShuffle))
     this.IsPaletteScroll = ini.Get_Bool(OPTIONS, 'PaletteScroll', this.IsPaletteScroll)
 
+    // Until 2026-12-30 this port wrote its own numbers here. They tell themselves by the control key.
+    if (ini.Get_Int(HotkeyName, 'KeyForceAttack1', KN_NONE) === KN_LCTRL) return
     for (const key of Hotkeys) {
-      this[key] = ini.Get_Int(HotkeyName, HotkeyEntry[key] ?? key, this[key])
-    }
-    for (const key of Hotkeys) {
-      this[key] &= ~WWKEY_VK_BIT
+      this[key] = From_Virtual_Key(ini.Get_Int(HotkeyName, HotkeyEntry[key] ?? key, To_Virtual_Key(this[key])))
     }
   }
 
@@ -257,7 +253,7 @@ export class OptionsClass {
     ini.Put_Bool(OPTIONS, 'PaletteScroll', this.IsPaletteScroll)
 
     for (const key of Hotkeys) {
-      ini.Put_Int(HotkeyName, HotkeyEntry[key] ?? key, this[key])
+      ini.Put_Int(HotkeyName, HotkeyEntry[key] ?? key, To_Virtual_Key(this[key]))
     }
   }
 
