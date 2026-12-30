@@ -18,33 +18,84 @@
 
 // Translated to TypeScript and changed: CARGO.CPP and its header.
 
-import { FootClass, Untranslated } from './all.ts'
+import type { FootClass, ObjectClass } from './all.ts'
 
+/**
+ * The passengers of an object. They hang together by their field Next, the last one attached in front.
+ */
 export class CargoClass {
+  /** 8 bits wide, without a sign. */
   Quantity: number = 0
   CargoHold: FootClass | null = null
 
-  AI(): void {
-    throw new Untranslated('CargoClass::AI')
+  CargoClass_Destructor(): void {
+    this.CargoHold = null
   }
 
+  AI(): void {}
+
   How_Many(): number {
-    throw new Untranslated('CargoClass::How_Many')
+    return this.Quantity
   }
 
   Is_Something_Attached(): boolean {
-    throw new Untranslated('CargoClass::Is_Something_Attached')
+    return this.CargoHold !== null
+  }
+
+  /** Takes an object off the map and into the hold, with all that hang on it. */
+  Attach(object: FootClass | null): void {
+    /*
+    **	If there is no object, then no action is necessary.
+    */
+    if (object === null) return
+
+    object.Limbo()
+
+    /*
+    **	Attach any existing cargo hold object to the end of the list as indicated by the
+    **	object pointer passed into this routine. This is necessary because several objects may
+    **	be attached at one time or several objects may be attached as a result of several calls
+    **	to this routine. Either case must be handled properly.
+    */
+    let o: ObjectClass | null = object.Next
+    while (o !== null) {
+      if (o.Next === null) break
+      o = o.Next
+    }
+    if (o !== null) {
+      o.Next = this.CargoHold
+    } else {
+      object.Next = this.CargoHold
+    }
+
+    /*
+    **	Finally, assign the object pointer as the first object attached to this cargo hold.
+    */
+    this.CargoHold = object
+    this.Quantity = 0
+    object = this.CargoHold
+    while (object !== null) {
+      this.Quantity = (this.Quantity + 1) & 0xFF
+      object = object.Next as FootClass | null
+    }
+  }
+
+  /** Takes the object that was attached last out of the hold. */
+  Detach_Object(): FootClass | null {
+    const unit = this.Attached_Object()
+
+    if (unit !== null) {
+      this.CargoHold = unit.Next as FootClass | null
+      unit.Next = null
+      this.Quantity = (this.Quantity - 1) & 0xFF
+    }
+    return unit
   }
 
   Attached_Object(): FootClass | null {
-    throw new Untranslated('CargoClass::Attached_Object')
-  }
-
-  Detach_Object(): FootClass | null {
-    throw new Untranslated('CargoClass::Detach_Object')
-  }
-
-  Attach(_object: FootClass | null): void {
-    throw new Untranslated('CargoClass::Attach')
+    if (this.Is_Something_Attached()) {
+      return this.CargoHold
+    }
+    return null
   }
 }
