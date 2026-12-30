@@ -43,6 +43,8 @@ export class General extends Player {
     attack: true,
     /** Whether he makes ships. He finds out by himself when nothing is left to do on land. */
     ships: false,
+    /** Warships before the first landing craft. */
+    escort: 3,
     /** How many landing craft he makes for an army that is cut off from the enemy, and how many land before they go on. */
     craft: 3,
     landed: 13,
@@ -211,7 +213,10 @@ export class General extends Player {
       for (let cell = 129; cell < 128 * 128; cell++) {
         const cost = found.cost[cell]!
         if (cost >= least || !yard.Legal_Placement(cell - 129)) continue
-        const away = ore.reduce((min, other) => Math.min(min, apart(cell, other)), 40) + water.reduce((min, other) => Math.min(min, 4 * apart(cell, other)), 100)
+        // Room for the rest of the base
+        let room = 0
+        for (let y = -6; y <= 6; y += 2) for (let x = -6; x <= 6; x += 2) if (zoneAt(cell + 128 * y + x) !== 0) room++
+        const away = 49 - room + ore.reduce((min, other) => Math.min(min, apart(cell, other)), 40) + water.reduce((min, other) => Math.min(min, 4 * apart(cell, other)), 100)
         if (cost + away < least) [least, this.home] = [cost + away, cell]
       }
       if (this.home >= 0) this.hands.click([mcv], this.home)
@@ -324,7 +329,7 @@ export class General extends Player {
       // A lane of one cell around each building keeps the base open
       let tight = 0
       for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) if (map.Array[cell + 128 * y + x]?.Cell_Building() != null) tight++
-      const score = shore !== null ? 4 * shore[cell]! + tight : tight * 2 + (ore.length > 0 ? 2 * nearest(cell, ore) : foesAt.length > 0 ? nearest(cell, foesAt) : apart(cell, middle))
+      const score = shore !== null && shore[cell]! < Infinity ? 4 * shore[cell]! + tight : tight * 2 + (ore.length > 0 ? 2 * nearest(cell, ore) : foesAt.length > 0 ? nearest(cell, foesAt) : apart(cell, middle))
       if (score < least) [best, least] = [cell, score]
     }
     return best
@@ -355,7 +360,7 @@ export class General extends Player {
       const offers = this.offers(ra.RTTI_VESSELTYPE)
       const ships = offers.filter((type) => type !== ra.VESSEL_TRANSPORT)
       const [craft, guns] = [men.filter((o) => nameOf(o) === 'LST').length, men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL).length]
-      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (guns - craft >= 3 || ships.length === 0)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
+      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (guns - craft >= this.plan.escort || ships.length === 0)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
       else if (ships.length > 0) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
     }
   }
@@ -417,7 +422,7 @@ export class General extends Player {
       if (abroad && people.length < this.plan.landed && this.men.some((o) => nameOf(o) === 'LST')) {
         this.fight(people, foes, 9)
       } else if (!this.march(people, foes, goals)) {
-        this.plan.ships = true
+        if (people.length >= 6) this.plan.ships = true
         if (people.length > stuck.length) stuck = people
       }
     }

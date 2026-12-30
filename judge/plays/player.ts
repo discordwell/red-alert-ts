@@ -17,7 +17,7 @@ export const apart = (a: number, b: number): number => Math.max(Math.abs(ra.Cell
 export const isBuilding = (o: ra.ObjectClass): boolean => o.What_Am_I() === ra.RTTI_BUILDING
 
 /** The names of what is no enemy worth a shot: barrels, mines, the houses of villagers, fences. */
-export const HARMLESS = /^(BARL|BRL3|MIN[VP]|V\d\d|MISS|SBAG|CYCL|BRIK|BARB|WOOD|FENC)$/
+export const HARMLESS = /^(BARL|BRL3|MIN[VP]|V\d\d|SBAG|CYCL|BRIK|BARB|WOOD|FENC)$/
 
 export class Player {
   readonly hands: Hands

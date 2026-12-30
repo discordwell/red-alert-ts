@@ -20,6 +20,20 @@ export function zoneOf(o: Mine): number {
   return 0
 }
 
+/** A cell of water beside this piece of land, the nearest one by both ways, and not beside another berth. */
+export function shore(sea: Ways, zone: number, price: (land: number) => number, taken: readonly number[]): number {
+  let [best, least] = [-1, Infinity]
+  for (let cell = 129; cell < 127 * 128; cell++) {
+    if (sea.cost[cell]! === Infinity || taken.some((other) => apart(cell, other) < 3)) continue
+    for (const step of NEXT) {
+      if (zoneAt(cell + step) !== zone) continue
+      const cost = sea.cost[cell]! + price(cell + step)
+      if (cost < least) [best, least] = [cell, cost]
+    }
+  }
+  return best
+}
+
 export class Landing {
   private readonly general: General
   /** Where each craft is to go. */
@@ -48,7 +62,7 @@ export class Landing {
       const land = ways(army[0]!)
       const taken: number[] = []
       for (const ship of craft) {
-        const berth = this.berth.get(ship) ?? this.shore(ways(ship), zoneAt(cellOf(army[0]!)), (cell) => 2 * land.cost[cell]!, taken)
+        const berth = this.berth.get(ship) ?? shore(ways(ship), zoneAt(cellOf(army[0]!)), (cell) => 2 * land.cost[cell]!, taken)
         if (berth < 0) continue
         taken.push(berth)
         this.berth.set(ship, berth)
@@ -81,7 +95,7 @@ export class Landing {
     const taken: number[] = []
     for (const ship of loaded) {
       let berth = this.berth.get(ship) ?? -1
-      for (const [zone] of [...zones].sort((a, b) => b[1] - a[1])) if (berth < 0) berth = this.shore(sea, zone, (cell) => 5 * dangers[cell]!, taken)
+      for (const [zone] of [...zones].sort((a, b) => b[1] - a[1])) if (berth < 0) berth = shore(sea, zone, (cell) => 5 * dangers[cell]!, taken)
       if (berth < 0) continue
       taken.push(berth)
       this.berth.set(ship, berth)
@@ -93,19 +107,5 @@ export class Landing {
         if (step !== undefined) hands.click([ship], step)
       }
     }
-  }
-
-  /** A cell of water beside this piece of land, the nearest one by both ways, and not beside another berth. */
-  private shore(sea: Ways, zone: number, price: (land: number) => number, taken: readonly number[]): number {
-    let [best, least] = [-1, Infinity]
-    for (let cell = 129; cell < 127 * 128; cell++) {
-      if (sea.cost[cell]! === Infinity || taken.some((other) => apart(cell, other) < 3)) continue
-      for (const step of NEXT) {
-        if (zoneAt(cell + step) !== zone) continue
-        const cost = sea.cost[cell]! + price(cell + step)
-        if (cost < least) [best, least] = [cell, cost]
-      }
-    }
-    return best
   }
 }

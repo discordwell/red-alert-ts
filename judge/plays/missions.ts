@@ -3,6 +3,8 @@
 import * as ra from '../../src/engine/all.ts'
 import type { Foot, General } from './general.ts'
 import type { Mine } from './hands.ts'
+import { shore, zoneAt, zoneOf } from './landing.ts'
+import { danger, ways } from './paths.ts'
 import { alive, apart, cellOf, HARMLESS, nameOf } from './player.ts'
 
 /** It runs from one `yield` to the next in each tick. */
@@ -42,8 +44,67 @@ function* bridges(g: General): Script {
 
 /** Sends somebody into a building: a spy to look around, an engineer to take it. */
 function* enter(g: General, who: Foot, building: ra.ObjectClass): Script {
-  yield* g.walk([who], cellOf(building), { near: 2, fear: 3, shoot: false })
+  yield* g.walk([who], cellOf(building), { near: 2, fear: g.dice.pick([0.5, 3, 10]), shoot: false })
   yield* g.press([who], building)
+}
+
+/** Takes one man over the water with a landing craft of his own. */
+function* ferry(g: General, who: Foot, to: number): Script {
+  const craft = yield* g.meet(/^LST$/)
+  yield* g.walk([craft], shore(ways(craft), zoneOf(who), (land) => ways(who).cost[land]!, []), { near: 0, shoot: false })
+  yield* g.press([who], craft)
+  const dangers = danger(g.foes, craft)
+  const berth = shore(ways(craft, dangers, 1), zoneAt(to), (land) => 3 * apart(land, to) + 5 * dangers[land]!, [])
+  yield* g.walk([craft], berth, { near: 0, fear: 2, shoot: false })
+  while (alive(craft) && craft.Cargo.How_Many() > 0) {
+    if (ra.Frame % 60 === 0) g.hands.click([craft], craft)
+    yield
+  }
+  g.led.delete(craft)
+}
+
+/** A man of this kind from the barracks. */
+function* train(g: General, type: number, name: RegExp): Generator<void, Foot, void> {
+  for (;;) {
+    const [man] = g.take(name)
+    if (man !== undefined) return man
+    if (g.offers(ra.RTTI_INFANTRYTYPE).includes(type) && g.house.Fetch_Factory(ra.RTTI_INFANTRYTYPE) === null) g.hands.give('PRODUCE', ra.RTTI_INFANTRYTYPE, type)
+    yield
+  }
+}
+
+/** The army lands and clears the ground around the command post, a spy fetches the general out of it, and he is taken over the water to the base. */
+function* defector(g: General): Script {
+  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'FCOM'
+  g.plan.ships = true
+  g.plan.escort = 1
+  const post = g.foes.find((foe) => nameOf(foe) === 'FCOM')!
+  const home = cellOf(yield* g.sight(/^E1$/))
+  const guarded = () => g.foes.some((foe) => foe !== post && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && apart(cellOf(foe), cellOf(post)) < 14)
+  const patient = g.dice.chance(40)
+  while (ra.Frame < 5000 || (patient && guarded())) yield
+  const spy = yield* train(g, ra.INFANTRY_SPY, /^SPY$/)
+  yield* ferry(g, spy, cellOf(post) + 256)
+  yield* enter(g, spy, post)
+  const general = yield* g.meet(/^GNRL$/)
+  yield* ferry(g, general, home)
+}
+
+/** Takes a building with engineers. Each one hurts it, and the one who finds it nearly ruined has it. */
+function* capture(g: General, names: RegExp): Script {
+  for (;;) {
+    const target = g.foes.find((foe) => names.test(nameOf(foe)))
+    if (target === undefined) return
+    const engineers = g.take(/^E6$/)
+    for (const man of engineers) {
+      if (g.closest(man, [cellOf(target)], 3) < 0 && g.foes.some((foe) => foe.Is_Weapon_Equipped() && apart(cellOf(foe), cellOf(target)) < 9)) continue
+      if (!g.mine(target as ra.BuildingClass)) yield* enter(g, man, target)
+    }
+    if (g.offers(ra.RTTI_INFANTRYTYPE).includes(ra.INFANTRY_RENOVATOR) && g.house.Fetch_Factory(ra.RTTI_INFANTRYTYPE) === null && g.house.Available_Money() > 500) {
+      g.hands.give('PRODUCE', ra.RTTI_INFANTRYTYPE, ra.INFANTRY_RENOVATOR)
+    }
+    yield* g.wait(20)
+  }
 }
 
 /** The nearest building of this type that is not his. */
@@ -69,13 +130,20 @@ function* board(g: General, who: Foot, craft: RegExp): Script {
 }
 
 /** The spy opens the way to Tanya's prison, she shoots the way free for the helicopter, and then the army comes and takes the enemy's yard. */
-function* prison(g: General): Script {
+function* prison(g: General, visits: readonly number[] = []): Script {
   g.plan.attack = false
   const spy = yield* g.meet(/^SPY$/)
+  yield* g.wait(g.dice.below(1500)) // the dogs go round
   yield* enter(g, spy, nearest(g, spy, /^WEAP$/)!)
   const tanya = yield* g.meet(/^E7$/)
   yield* demolish(g, tanya, /^SAM$/)
   yield* board(g, tanya, /^TRAN$/)
+  // Where the first men have to show themselves before the others land
+  for (const cell of visits) {
+    const men = g.take(/^E[13]$/)
+    if (men.length === 0) men.push(yield* g.meet(/^E[13]$/))
+    yield* g.walk(men, cell, { until: () => g.men.some((o) => nameOf(o) === '2TNK') })
+  }
   const engineer = yield* g.meet(/^E6$/)
   const engineers = [engineer, ...g.take(/^E6$/)]
   const yard = nearest(g, engineer, /^FACT$/)!
@@ -143,6 +211,35 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   SCU06EB: (g) => lorries(g, 86, 11),
   SCU13EA: spare,
   SCU13EB: spare,
-  SCG05EA: prison,
-  SCG05EC: prison,
+  SCG05EA: (g) => prison(g),
+  SCG05EB: (g) => prison(g, [at(24, 87), at(25, 91)]),
+  SCG05EC: (g) => prison(g),
+  // The mission ends with the command post, whatever else stands
+  *SCG10EA(g) {
+    g.plan.goal = (foe) => nameOf(foe) === 'FCOM'
+  },
+  // Both laboratories and the iron curtain, no more
+  *SCG12EA(g) {
+    g.plan.goal = (foe) => /^(STEK|IRON)$/.test(nameOf(foe))
+  },
+  // The radar and the pens for submarines
+  *SCG07EA(g) {
+    g.plan.goal = (foe) => nameOf(foe) === 'SPEN' || (nameOf(foe) === 'DOME' && ra.Cell_Y(cellOf(foe)) > 70)
+  },
+  // The radar must fall into his hands and not to pieces
+  *SCU05EA(g) {
+    const radar = g.foes.find((foe) => nameOf(foe) === 'DOME')!
+    g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && foe !== radar && ra.Cell_X(cellOf(foe)) < 80
+    const around = () => g.foes.some((foe) => foe !== radar && foe.What_Am_I() !== ra.RTTI_VESSEL && !HARMLESS.test(nameOf(foe)) && apart(cellOf(foe), cellOf(radar)) < 14)
+    while (around() || ra.Frame < 3000) yield
+    yield* capture(g, /^DOME$/)
+    g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe))
+  },
+  // The lorry with the papers must not get away
+  *SCU09EA(g) {
+    g.plan.wave = 1
+    g.plan.goal = (foe) => nameOf(foe) === 'TRUK'
+  },
+  SCG09EA: defector,
+  SCG09EB: defector,
 }
