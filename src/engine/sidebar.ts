@@ -24,7 +24,7 @@ import {
   RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_VESSEL, SIDEBAR_WID, SPC_ANY, SPC_COUNT, SPC_FIRST,
   SPC_NONE, SPC_SONAR_PULSE, TXT_NONE, VOC_SCOLD, VOX_BUILDING, VOX_CANCELED, VOX_CONSTRUCTION, VOX_NEW_CONSTRUCT, VOX_NO_FACTORY, VOX_SELECT_TARGET, VOX_SUSPENDED,
   VOX_TRAINING, VOX_UNIT_READY, BuildType, ControlClass, Coord_Cell, Factories, Fetch_Techno_Type, GadgetClass, HouseTypes, Int_Times_Fixed, Map, OutList, PowerClass,
-  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
+  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
   Unselect_All, Untranslated, type BuildingClass, type ObjectTypeClass, type Ref,
 } from './all.ts'
 
@@ -507,13 +507,13 @@ export class StripClass {
     if (input.Value === (StripClass.UpButton[this.ID]!.ID | KN_BUTTON)) {
       StripClass.UpButton[this.ID]!.IsPressed = false
       if (!this.Scroll(true)) {
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
+        Sound_Effect(VOC_SCOLD)
       }
     }
     if (input.Value === (StripClass.DownButton[this.ID]!.ID | KN_BUTTON)) {
       StripClass.DownButton[this.ID]!.IsPressed = false
       if (!this.Scroll(false)) {
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
+        Sound_Effect(VOC_SCOLD)
       }
     }
 
@@ -981,7 +981,7 @@ export class SidebarClass extends PowerClass {
       scr = this.Column[0]!.Scroll(up) || scr
       scr = this.Column[1]!.Scroll(up) || scr
       if (!scr) {
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
+        Sound_Effect(VOC_SCOLD)
       }
       if (scr) {
         this.IsToRedraw_Sidebar = true
