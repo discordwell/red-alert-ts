@@ -22,6 +22,14 @@ const CountMax = [50, 12]
 const MPLAYER_BUILD_LEVEL_MAX = 10
 const MPLAYER_NAME_MAX = 12
 
+/** The second ant mission gives the player nobody: what is left of the first comes there. Started by itself it is lost at once. */
+function Is_Only_Sequel(ini: CCINIClass): boolean {
+  const player = `${ini.Get_String('Basic', 'Player', '')},`
+  const has = (section: string): boolean =>
+    Array.from({ length: ini.Entry_Count(section) }, (_, index) => ini.Get_String(section, ini.Get_Entry(section, index)!, '')).some((line) => line.startsWith(player))
+  return ini.Get_Bool('Basic', 'ToInherit') && !['UNITS', 'INFANTRY', 'SHIPS'].some(has)
+}
+
 /** The missions in the player's files, by side. */
 function Mission_Choice(): HTMLSelectElement {
   const groups = Sides.map(([letter, side]) => {
@@ -33,6 +41,7 @@ function Mission_Choice(): HTMLSelectElement {
           if (!Is_Available(file)) continue
           const ini = new CCINIClass()
           ini.Load(Load_Alloc_Data(file)!)
+          if (Is_Only_Sequel(ini)) continue
           const name = ini.Get_String('Basic', 'Name', '')
           const known = name !== '' && name !== '<none>' ? `: ${name}` : ''
           group.append(Make('option', { value: file }, `${side} ${number}${variation === 'A' ? '' : variation.toLowerCase()}${known}`))
