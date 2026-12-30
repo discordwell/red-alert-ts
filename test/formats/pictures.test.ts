@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { Decompress_Frame, Uncompress_Sample } from '../../src/formats/aud.ts'
+import { Decompress_Frame, Uncompress_Pieces } from '../../src/formats/aud.ts'
 import { Load_Uncompress, Read_PCX_File } from '../../src/formats/cps.ts'
 import { Get_Char } from '../../src/formats/font.ts'
 import { Get_IconSet_MapHeight, Get_IconSet_MapWidth, Get_Stamp } from '../../src/formats/iconset.ts'
@@ -20,7 +20,9 @@ type Emit = (pixels: Uint8Array | Int16Array | null | undefined) => void
 const kinds: Record<string, [(file: DataView) => boolean, (file: Uint8Array, emit: Emit) => void]> = {
   sound: [
     (file) => file.getUint8(11) === 99 && file.getUint32(2, true) + 12 === file.byteLength,
-    (file, emit) => emit(Uncompress_Sample(file)?.Samples),
+    (file, emit) => {
+      for (const piece of Uncompress_Pieces(file, 1 << 12)) emit(piece)
+    },
   ],
   shape: [
     (file) => {
@@ -78,11 +80,11 @@ const kinds: Record<string, [(file: DataView) => boolean, (file: Uint8Array, emi
 }
 
 /**
- * Files, pictures or sounds in them, and a hash of all, taken when each was equal to what the original's own functions make. Sounds follow
+ * Files, pictures or pieces of sounds in them, and a hash of all, taken when each was equal to what the original's own functions make. Sounds follow
  * EA's assembly, not the SDL port.
  */
 const expected: Record<string, [number, number, string]> = {
-  sound: [307, 307, '487a8a09e247143d'],
+  sound: [307, 3407, '487a8a09e247143d'],
   shape: [503, 12305, 'e4920ebddce7c3ce'],
   animation: [31, 2108, '03b52840670fd79a'],
   icons: [653, 3264, '066abd91e49c6c21'],

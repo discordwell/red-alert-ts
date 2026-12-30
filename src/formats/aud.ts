@@ -32,23 +32,20 @@ const MAGICNUMBER = 0xdeaf
 const SCOMP_WESTWOOD = 1 // Steps of 2 or 4 bits, 8-bit sound.
 const SCOMP_SOS = 99 // ADPCM of 4 bits, 16-bit sound.
 
-export interface AudType {
-  /** Samples a second. */
-  Rate: number
-  /** One channel: signed 16-bit samples, or unsigned 8-bit ones around 128. */
-  Samples: Int16Array | Uint8Array
-}
-
-/** Uncompresses a whole sound. Returns null for the kinds that the game does not play either. */
-export function Uncompress_Sample(sample: Uint8Array): AudType | null {
+/**
+ * Uncompresses a sound as it is asked for, about `size` samples at a time, since a song in one go holds up the game. One channel: signed 16-bit samples, or
+ * unsigned 8-bit ones around 128. Gives nothing for the kinds that the game does not play either.
+ */
+export function* Uncompress_Pieces(sample: Uint8Array, size: number): Generator<Int16Array | Uint8Array, void> {
   const view = new DataView(sample.buffer, sample.byteOffset, sample.byteLength)
-  const uncompsize = view.getInt32(6, true)
   const compression = view.getUint8(11)
   const bits = view.getUint8(10) & AUD_FLAG_16BIT ? 16 : 8
-  if (view.getUint8(10) & AUD_FLAG_STEREO) return null
-  if (!(compression === SCOMP_SOS && bits === 16) && !(compression === SCOMP_WESTWOOD && bits === 8)) return null
+  if (view.getUint8(10) & AUD_FLAG_STEREO) return
+  if (!(compression === SCOMP_SOS && bits === 16) && !(compression === SCOMP_WESTWOOD && bits === 8)) return
 
-  const samples = bits === 16 ? new Int16Array(uncompsize >> 1) : new Uint8Array(uncompsize)
+  const length = Math.min(size + 0xffff, view.getInt32(6, true) >> (bits >> 4))
+  const Room = (): Int16Array | Uint8Array => (bits === 16 ? new Int16Array(length) : new Uint8Array(length))
+  let samples = Room()
   const sosinfo: _SOS_COMPRESS_INFO = { dwSampleIndex: 0, dwPredicted: 0 }
 
   let out = 0
@@ -70,8 +67,12 @@ export function Uncompress_Sample(sample: Uint8Array): AudType | null {
     at += fsize
     // The last ADPCM block can claim one sample more than its data has.
     out += fsize === dsize || bits === 8 ? dsize / (bits / 8) : fsize * 2
+    if (out < size) continue
+    yield samples.subarray(0, out)
+    samples = Room()
+    out = 0
   }
-  return { Rate: view.getUint16(0, true), Samples: samples.subarray(0, out) }
+  yield samples.subarray(0, out)
 }
 
 const _2bitdecode = [-2, -1, 0, 1]

@@ -3,7 +3,7 @@
 import {
   G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, Theme, type ThemePlayer,
 } from '../../engine/all.ts'
-import { Uncompress_Sample } from '../../formats/aud.ts'
+import { Uncompress_Pieces } from '../../formats/aud.ts'
 import { Audio_Init } from '../sound-output.ts'
 import { Sound_Effect, Sound_Effect_Coord, type SoundGame } from '../sound-effect.ts'
 import { SoundClass, type Sample } from '../sound.ts'
@@ -13,17 +13,13 @@ const AUD_FLAG_16BIT = 2
 /** So many samples go to the sound card at a time. Most sounds are shorter, and a song is cut up. */
 const PIECE = 1 << 16
 
-/** The numbers come from the header, and the samples are unpacked when the sound is played for the first time. */
+/** The numbers come from the header, and the samples are unpacked while the sound plays. */
 function Read_Sample(data: Uint8Array): Sample {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  let samples: Int16Array | Uint8Array | undefined
   return {
     Rate: view.getUint16(0, true),
     Length: view.getInt32(6, true) >> (view.getUint8(10) & AUD_FLAG_16BIT ? 1 : 0),
-    *Blocks() {
-      samples ??= Uncompress_Sample(data)?.Samples ?? new Uint8Array(0)
-      for (let at = 0; at < samples.length; at += PIECE) yield samples.subarray(at, at + PIECE)
-    },
+    Blocks: () => Uncompress_Pieces(data, PIECE),
   }
 }
 
@@ -67,7 +63,6 @@ export class PageSound {
   Start_Music(): void {
     const { Sound } = this
     const player: ThemePlayer = {
-      // A song is unpacked anew each time: one takes some 15 MB.
       File_Stream_Sample_Vol: (filename, volume) => {
         const data = Load_Alloc_Data(filename)
         return Sound.File_Stream_Sample_Vol(data === null ? null : Read_Sample(data), volume)
