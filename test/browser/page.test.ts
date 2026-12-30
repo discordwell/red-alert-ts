@@ -52,7 +52,8 @@ const Key = (code: number): string =>
 async function Play(page: Page, clicks: string): Promise<{ end: string; times: number[] }> {
   const box = (await page.locator('canvas').boundingBox())!
   const scale = box.width / 640
-  await page.evaluate(`window.times = []; window.Steps = (until) => {
+  await page.evaluate(`Engine.Interludes.push = () => 0; // As the clicks were written down, the screen did not shake.
+  window.times = []; window.Steps = (until) => {
     for (; times.length < until && loop.IsRunning; ) { const start = performance.now(); loop.Step(); times.push(performance.now() - start) }
   }`)
   for (const line of readFileSync(new URL(`../../judge/clicks/${clicks}.txt`, import.meta.url), 'utf8').trim().split('\n').slice(1)) {
@@ -100,6 +101,23 @@ Test('the first mission is won with the mouse, and the second one follows', skip
   await page.locator('canvas').click({ position: { x: 178 * 4, y: 116 * 4 } })
   await Pass(page, Dialog('Briefing'))
   assert.equal(await page.evaluate('Engine.Scen.ScenarioName'), 'SCG02EA.INI')
+  await page.close()
+})
+
+Test('the game stands still while the screen shakes and while an atom bomb turns it white', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
+  await page.evaluate('for (let i = 0; i < 300; i++) loop.Step()')
+  const Look = () => page.evaluate('({ tick: Engine.Frame, picture: document.querySelector("canvas").toDataURL() })') as Promise<{ tick: number; picture: string }>
+  /** One sixtieth of a second, with its picture. */
+  const Step = () => page.evaluate('new Promise((done) => { loop.Advance = () => { loop.Advance = () => (done(), false); loop.Step(); return true } })')
+  // In the middle of the next tick, whose sixtieths have to run out first.
+  await page.evaluate(`Engine.Logic.AI = () => { delete Engine.Logic.AI; Engine.Logic.AI(); Engine.AnimClass.Do_Atom_Damage(Engine.HOUSE_GREECE, Engine.XY_Cell(100, 100)) }`)
+  while (!(await page.evaluate('loop.IsInterrupted'))) await Step()
+  const seen = [await Look()]
+  while (await page.evaluate('loop.IsInterrupted')) await Step(), seen.push(await Look())
+  assert.equal(seen.length, 30 + 6 + 30 + 1)
+  assert.equal(new Set(seen.map(({ tick }) => tick)).size, 1)
+  for (const part of [seen.slice(0, 30), seen.slice(36)]) assert.equal(new Set(part.map(({ picture }) => picture)).size, part.length) // Whiter and whiter, and back.
   await page.close()
 })
 

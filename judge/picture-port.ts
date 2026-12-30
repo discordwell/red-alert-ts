@@ -14,7 +14,7 @@ import { GamePalette, SeenBuff } from '../src/browser/draw/shared.ts'
 import { Map_Selection, MapCoords } from '../src/browser/page/mapsel.ts'
 import { ColorCycle, CurrentPalette, PaletteClass } from '../src/browser/remap-palette.ts'
 import {
-  FrameTimer, G, GScreenClass, HOUSE_USSR, KN_BACKSPACE, KN_D, KN_E, KN_G, KN_J, KN_LMOUSE, KN_RETURN, KN_U, Keyboard, Map, NUMFAMENAMES, RESFACTOR, Scen, TXT_SCENARIO_WON,
+  FrameTimer, G, GScreenClass, HOUSE_USSR, Interludes, KN_BACKSPACE, KN_D, KN_E, KN_G, KN_J, KN_LMOUSE, KN_RETURN, KN_U, Keyboard, Map, NUMFAMENAMES, RESFACTOR, Scen, TXT_SCENARIO_WON,
   type Fame,
 } from '../src/engine/all.ts'
 
@@ -129,9 +129,10 @@ export class Shown {
     }
   }
 
-  /** The tick is over, and was shown for as long as the player's settings say. */
+  /** The tick is over, and was shown for as long as the player's settings say, or an atom bomb takes to turn the screen white and back. */
   wait(): void {
-    this.clock += Math.max(FrameTimer, 1)
+    const white = Interludes.reduce((sum, { What, Time }) => sum + (What === 'Shake' ? 0 : Time), 0)
+    this.clock += Math.max(FrameTimer, 1, white)
     this.colors.Cycle(GamePalette, this.clock)
   }
 }

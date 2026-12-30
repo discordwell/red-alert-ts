@@ -1,7 +1,8 @@
 // The time of the game. The engine never sees the clock: it is told when a sixtieth of a second has gone by.
 
-import { FrameTimer, G, Process_Input, SDLG_NONE, Scen, SoundQueue, Tick } from '../../engine/all.ts'
+import { FrameTimer, G, Interludes, Process_Input, SDLG_NONE, Scen, SoundQueue, Tick } from '../../engine/all.ts'
 import { Scroll_By_Arrows } from '../comfort.ts'
+import { Show_Interludes } from '../draw/interlude.ts'
 
 /** Why the game stands still: the original waits here for the player, inside Main_Game, Do_Win, Do_Lose and Do_Restart. */
 export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over' | 'film'
@@ -24,7 +25,11 @@ export class LoopClass {
   private Stopped: ((why: StopType) => void) | null = null
   private Failed: ((error: unknown) => void) | null = null
   private Screen: (() => void) | null = null
+  /** The screen shakes, or turns white. Until it is over the game stands still. */
+  private Interlude: Generator<void, void> | null = null
   private IsScreenPointing = false
+  /** Why the game stops when the tick is over. */
+  private Why: StopType | null = null
   /** How many sixtieths the tick is still to be shown. */
   private Left = 0
   private Last: number | null = null
@@ -38,6 +43,10 @@ export class LoopClass {
     return this.Stopped !== null
   }
 
+  get IsInterrupted(): boolean {
+    return this.Interlude !== null
+  }
+
   /** The player has the pointer, in the game or on the map between two missions. */
   get IsPointing(): boolean {
     return this.Stopped !== null || this.IsScreenPointing
@@ -46,6 +55,7 @@ export class LoopClass {
   /** Lets the game go on, until it has to wait for the player. */
   Run(): Promise<StopType> {
     this.Left = 0
+    this.Interlude = null
     return new Promise((resolve, reject) => {
       this.Stopped = resolve
       this.Failed = reject
@@ -97,7 +107,10 @@ export class LoopClass {
    */
   Step(): void {
     this.TickCount++
-    if (this.IsRunning) {
+    if (this.Interlude !== null) {
+      this.Left--
+      if (this.Interlude.next().done) this.End_Tick()
+    } else if (this.IsRunning) {
       Scroll_By_Arrows()
       if (--this.Left > 0) Process_Input()
       else this.Play()
@@ -114,11 +127,23 @@ export class LoopClass {
       restarted = !G.PlayerWins && !G.PlayerLoses && G.PlayerRestarts
     })
     this.Left = FrameTimer
-    if (Scen.Waits !== '') this.Stop(Scen.Waits)
-    else if (over) this.Stop('over')
-    else if (restarted) this.Stop('restarted')
-    else if (G.SpecialDialog !== SDLG_NONE) this.Stop('dialog')
-    else if (SoundQueue.some(({ What }) => What === 'Play_Movie')) this.Stop('film') // It may also have come in a tick that ends with one of the others.
+    if (Scen.Waits !== '') this.Why = Scen.Waits
+    else if (over) this.Why = 'over'
+    else if (restarted) this.Why = 'restarted'
+    else if (G.SpecialDialog !== SDLG_NONE) this.Why = 'dialog'
+    else if (SoundQueue.some(({ What }) => What === 'Play_Movie')) this.Why = 'film' // It may also have come in a tick that ends with one of the others.
+    if (Interludes.length === 0) this.End_Tick()
+    else {
+      this.Interlude = Show_Interludes()
+      this.Interlude.next()
+    }
+  }
+
+  private End_Tick(): void {
+    this.Interlude = null
+    const why = this.Why
+    this.Why = null
+    if (why !== null) this.Stop(why)
   }
 
   private Stop(why: StopType): void {

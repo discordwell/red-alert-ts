@@ -20,9 +20,9 @@
 
 import {
   BLACK, CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Cell_Coord, Cell_X, Cell_Y, ChronalVortex, Coord_Add, Coord_Cell, Coord_Whole,
-  Coord_X, Coord_XLepton, Coord_Y, Coord_YLepton, DisplayClass, G, Int_Times_Fixed, LAYER_COUNT, LAYER_FIRST, Lepton_To_Cell, Lepton_To_Pixel,
-  MAP_CELL_W, Map, MapClass, Options, OptionsClass, PCOLOR_GOLD, REFRESH_EOL, REFRESH_SIDEBAR, Retrieve, Session, Theaters, WHITE, WINDOW_TACTICAL,
-  XY_Cell, XY_Coord, type fixed,
+  Coord_X, Coord_XLepton, Coord_Y, Coord_YLepton, DisplayClass, Fixed_Times, G, GRAYFADETIME, Int_Times_Fixed, LAYER_COUNT, LAYER_FIRST, Lepton_To_Cell, Lepton_To_Pixel,
+  MAP_CELL_W, Map, MapClass, Options, OptionsClass, PCOLOR_GOLD, REFRESH_EOL, REFRESH_SIDEBAR, Retrieve, ScenarioClass, Session, Theaters, WHITE, WINDOW_TACTICAL,
+  XY_Cell, XY_Coord, fixed,
 } from '../../engine/all.ts'
 import {
   CCPalette, CC_Draw_Shape, Clip_Rect, ColorRemaps, GamePalette, HSVClass, HidPage, Init_Theater_Tables, LogicPage, OriginalPalette, PaletteClass,
@@ -119,6 +119,18 @@ for (const name of ['Set_Brightness', 'Set_Saturation', 'Set_Contrast', 'Set_Tin
     this.Adjust_Palette(OriginalPalette, GamePalette, this.Brightness, this.Saturation, this.Tint, this.Contrast)
     GamePalette.Set()
   }
+}
+
+const Do_Fade_AI = ScenarioClass.prototype.Do_Fade_AI
+/** The chronosphere takes the colour out of the screen and brings it back. The original measures the settings of the player in another way here than elsewhere. */
+ScenarioClass.prototype.Do_Fade_AI = function (this: ScenarioClass): void {
+  if (this.IsFadingColor || this.IsFadingBW) {
+    const left = this.FadeTimer.Value()
+    const newsat = Fixed_Times(Options.Get_Saturation(), fixed(this.IsFadingColor ? GRAYFADETIME - left : left, GRAYFADETIME))
+    Options.Adjust_Palette(OriginalPalette, GamePalette, Options.Get_Brightness(), newsat, Options.Get_Tint(), Options.Get_Contrast())
+    GamePalette.Set()
+  }
+  Do_Fade_AI.call(this)
 }
 
 /** Which cells a help text covers, as offsets from the cell at the upper left corner of the field. */

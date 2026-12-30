@@ -21,8 +21,8 @@
 import {
   ANIM_ATOM_BLAST, ANIM_CORPSE1, ANIM_CORPSE3, ANIM_COUNT, ANIM_FIRE_MED, ANIM_FIRE_MED2, ANIM_FIRE_SMALL, ANIM_FIRST, ANIM_LZ_SMOKE, ANIM_MOVE_FLASH, ANIM_NAPALM1, ANIM_NAPALM2, ANIM_NAPALM3,
   ANIM_NONE, AnimTypeClass, AnimTypes, Anims, As_Object, BuildingClass, BuildingTypes, CELL_LEPTON_W, Cell_Coord, Coord_Add, Coord_Cell, Coord_Scatter, Coord_Spillage_List,
-  Coord_Spillage_List_Rect, Coord_Sub, FLIGHT_LEVEL,
-  Fixed_Minus, Fixed_Plus, Fixed_To_Int, G, GAME_NORMAL, HOUSE_NONE, LAYER_AIR, LAYER_GROUND, LAYER_SURFACE, Logic, MAP_CELL_W, MARK_CHANGE, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, Map,
+  Coord_Spillage_List_Rect, Coord_Sub, FADE_PALETTE_SLOW, FLIGHT_LEVEL,
+  Fixed_Minus, Fixed_Plus, Fixed_To_Int, G, GAME_NORMAL, HOUSE_NONE, Interludes, LAYER_AIR, LAYER_GROUND, LAYER_SURFACE, Logic, MAP_CELL_W, MARK_CHANGE, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, Map,
   ObjectClass, ObjectTypeClass, Options, Percent_Chance, REFRESH_EOL, Rect_Is_Valid, RESULT_DESTROYED, RTTI_ANIM, RTTI_BUILDING, Random_Pick, Rule, SMUDGE_CRATER1, SMUDGE_SCORCH1, SMUDGE_SCORCH6, STRUCT_MSLO,
   Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect_Coordinate, StageClass, TARGET_NONE, Target_Legal, TechnoClass, Untranslated, WARHEAD_FIRE, Wide_Area_Damage, XYP_Coord, fixed, type CCPtr,
   type LayerClass, type LogicClass,
@@ -553,14 +553,12 @@ export class AnimClass extends ObjectClass {
       if (building === null) building = backup
     }
 
-    /*
-    **	In a mission the C++ also fades the palette to white and back, which only shows.
-    */
     let radius: number
     let rawdamage: number
     if (Session.Type === GAME_NORMAL) {
       radius = 4
       rawdamage = Rule.AtomDamage
+      Interludes.push({ What: 'White', Time: FADE_PALETTE_SLOW })
     } else {
       radius = 3
       rawdamage = Math.trunc(Rule.AtomDamage / 5)
@@ -568,6 +566,9 @@ export class AnimClass extends ObjectClass {
 
     Wide_Area_Damage(Cell_Coord(cell), radius * CELL_LEPTON_W, rawdamage, building, WARHEAD_FIRE)
     Shake_The_Screen(3)
+    if (Session.Type === GAME_NORMAL) {
+      Interludes.push({ What: 'Back', Time: FADE_PALETTE_SLOW })
+    }
   }
 }
 

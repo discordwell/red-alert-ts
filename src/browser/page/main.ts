@@ -35,7 +35,7 @@ const cycle = new ColorCycle()
 const loop = new LoopClass(() => {
   sound.Call_Back()
   if (loop.IsRunning) Manage_Messages(loop.TickCount)
-  if (loop.IsRunning && Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
+  if (loop.IsRunning && !loop.IsInterrupted && Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
   if (loop.IsRunning && loop.TickCount % (2 * TIMER_MINUTE) === 0) Keep_In_Play()
 })
 const sound = new PageSound(() => loop.TickCount)

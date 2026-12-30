@@ -63,6 +63,7 @@ export function Main_Game(name: string | null, difficulty: number): boolean {
  * OutList.
  */
 export function Tick(input?: () => void, judge?: () => void): boolean {
+  Interludes.length = 0 // Nobody may be there to show them.
   G.TimeQuake = G.PendingTimeQuake
   G.PendingTimeQuake = false
   return Main_Loop(input, judge)
@@ -1076,12 +1077,15 @@ export function Owner_From_Name(text: string): number {
   return ownable
 }
 
-/** How often the screen still has to jump up or down, once in each sixtieth of a second. The original stops the game for that. */
-export const Shaking = { Count: 0 }
+/**
+ * What the original stops the game for in the middle of a tick: the screen jumps up or down in each of so many sixtieths of a second, or its colours turn
+ * white in that time, or come back. The browser shows it when the tick is over, and the next one waits for the end.
+ */
+export const Interludes: { readonly What: 'Shake' | 'White' | 'Back'; readonly Time: number }[] = []
 
 export function Shake_The_Screen(shakes: number): void {
   Map.Take_Back_Page()
-  Shaking.Count += shakes + shakes
+  Interludes.push({ What: 'Shake', Time: shakes + shakes })
 }
 
 /** Copies a list of cells with the mark of its end, but no more than `len` entries. */
