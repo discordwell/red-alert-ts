@@ -50,8 +50,8 @@ import {
   FactoryClass, Find_Or_Make, Fixed_Times, FootClass, Frame, HouseTypeClass, HouseTypes, Houses, InfantryClass, InfantryTypeClass, InfantryTypes,
   Int_Times_Fixed, Inverse, Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayClass, OverlayTypeClass, Percent_Chance, Random_Pick,
   Rule, Saturate, Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect, Sound_Effect_Coordinate, Speak, TargetClass_Cell, Target_Legal,
-  TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes, Vessels, XYP_Coord,
-  XY_Cell, XY_Coord, fixed,
+  TechnoClass, TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes,
+  Vessels, XYP_Coord, XY_Cell, XY_Coord, fixed,
   type AnimControlType, type CCINIClass, type CCPtr, type HouseClass, type ObjectClass, type ObjectTypeClass, type RadioClass, type Ref,
 } from './all.ts'
 
