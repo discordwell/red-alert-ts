@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: THEME.CPP and its header.
 
 import {
-  G, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_NONE, HOUSEF_SOVIET, HOUSEF_SPAIN, Options, Retrieve, Scen, Session, Sim_Random_Pick, TIMER_SECOND, Text_String,
+  G, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_NONE, HOUSEF_SOVIET, HOUSEF_SPAIN, Is_Available, Options, Scen, Session, Sim_Random_Pick, TIMER_SECOND, Text_String,
   THEME_COUNT, THEME_FIRST, THEME_LAST, THEME_NONE, THEME_PICK_ANOTHER, THEME_QUIET,
   TXT_THEME_BIGF, TXT_THEME_CRUS, TXT_THEME_FAC1, TXT_THEME_FAC2, TXT_THEME_HELL, TXT_THEME_RUN1, TXT_THEME_SMSH, TXT_THEME_TREN, TXT_THEME_WORK,
   TXT_THEME_AWAIT, TXT_THEME_DENSE_R, TXT_THEME_FOGGER1A, TXT_THEME_MUD1A, TXT_THEME_RADIO2, TXT_THEME_ROLLOUT, TXT_THEME_SNAKE, TXT_THEME_TERMINAT,
@@ -361,7 +361,7 @@ export class ThemeClass {
   /** Scans all scores for availability. */
   static Scan(): void {
     for (let theme = THEME_FIRST; theme < THEME_COUNT; theme++) {
-      ThemeClass._themes[theme]!.Available = Retrieve(ThemeClass.Theme_File_Name(theme)) !== null
+      ThemeClass._themes[theme]!.Available = Is_Available(ThemeClass.Theme_File_Name(theme))
     }
   }
 
