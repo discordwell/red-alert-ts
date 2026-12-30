@@ -55,7 +55,7 @@ async function Main(): Promise<void> {
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
-  addEventListener('beforeunload', (event) => void (loop.IsRunning && !failed && event.preventDefault())) // Or the game would be lost.
+  addEventListener('beforeunload', (event) => void (G.GameActive && !failed && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
 
