@@ -82,8 +82,8 @@ export class MessageListClass {
   }
 }
 
-const MAX_MULTI_NAMES = 8
-const MAX_MULTI_GAMES = 4
+export const MAX_MULTI_NAMES = 8
+export const MAX_MULTI_GAMES = 4
 const MPLAYER_NAME_MAX = 12
 const DESCRIP_MAX = 44
 

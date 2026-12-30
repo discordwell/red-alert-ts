@@ -26,7 +26,7 @@ import {
   AIRCRAFT_COUNT, ANIM_COUNT, AftermathINI, Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, AnimTypes, Anims, BULLET_COUNT, BuildingTypeClass,
   BuildingTypes, Buildings, BulletTypeClass, BulletTypes, Bullets, DIFF_EASY, DIFF_HARD, DIFF_NORMAL, DoList, Factories, Find_Files, G, GAME_NORMAL,
   GAME_SKIRMISH, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MAX, HOUSE_NONE, HouseClass, HouseTypeClass, HouseTypes, Houses, INFANTRY_COUNT, Infantry,
-  InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Language_Name, Load_Alloc_Data, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT,
+  InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Language_Name, Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT,
   ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes, Overlays, RandomNumber, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session,
   Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes, Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, TeamTypes, Teams,
   TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass, TerrainTypes, Terrains, Theme, ThemeClass, TriggerTypes, Triggers, UNIT_COUNT,
@@ -176,7 +176,7 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
   **
   ** The original counts the games here and not the players, so only four of the eight are reset.
   */
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < MAX_MULTI_GAMES; i++) {
     Session.Score[i]!.Kills[Session.CurGame] = -1
   }
 
