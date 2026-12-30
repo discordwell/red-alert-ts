@@ -66,6 +66,16 @@ export function Save_Settings(folder: PlayerFolder): Promise<void> {
   const file = Load_Alloc_Data('REDALERT.INI')
   if (file !== null) ini.Load(file)
   Options.Save_Settings(ini)
+  // The original writes 0.039 as 0.39, so what was quiet is loud at the next start, and it reads its own Brightness and Contrast as if the player had set them.
+  const Put_Setting = (name: string, value: fixed): void =>
+    void ini.Put_String('Options', name, (Math.ceil((Int_Times_Fixed(256, value) * 1000) / 256) / 1000).toFixed(3))
+  Put_Setting('Volume', Options.Volume)
+  if (Session.Type === GAME_NORMAL) Put_Setting('ScoreVolume', Options.ScoreVolume)
+  Put_Setting('MultiplayerScoreVolume', Options.MultiScoreVolume)
+  Put_Setting('Brightness', Options.Get_Brightness())
+  Put_Setting('Contrast', Options.Get_Contrast())
+  Put_Setting('Color', Options.Get_Saturation())
+  Put_Setting('Tint', Options.Get_Tint())
   // SessionClass::Write_MultiPlayer_Settings
   ini.Put_String('MultiPlayer', 'Handle', Session.Handle)
   ini.Put_Int('MultiPlayer', 'Color', Session.PrefColor)

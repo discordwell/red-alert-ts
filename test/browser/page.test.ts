@@ -37,6 +37,7 @@ async function Start(mission: string): Promise<Page> {
   await page.waitForSelector('dialog:has-text("Briefing")')
   await page.evaluate('loop.Advance = () => true')
   await page.click('dialog >> text=OK')
+  await page.waitForSelector('.playing')
   return page
 }
 
@@ -106,5 +107,20 @@ test('the first mission is lost with the mouse, and starts again', options, asyn
   await page.click('dialog >> text=Yes')
   await Pass(page, Dialog('Briefing'))
   assert.equal(await page.evaluate('Engine.Scen.ScenarioName'), 'SCG01EA.INI')
+  await page.close()
+})
+
+test('sound and colours are at the next start as the player left them', options, async () => {
+  const page = await Start('SCG01EA')
+  await page.keyboard.press('Escape')
+  await Pass(page, Dialog('Options'))
+  for (const name of ['Sound', 'Brightness', 'Colour', 'Contrast', 'Tint']) await page.locator(`dialog label:has-text("${name}") input`).fill('10')
+  await page.click('dialog >> text=Leave')
+  await page.click('dialog:has-text("Leave the game?") >> button:text-is("Leave")')
+  await Pass(page, Dialog('Choose a mission'))
+  await page.reload()
+  await page.waitForSelector('dialog')
+  const values = ['Volume', 'Get_Brightness()', 'Get_Saturation()', 'Get_Contrast()', 'Get_Tint()'].map((name) => `Engine.Options.${name}`)
+  assert.deepEqual(await page.evaluate(`[${values}].map((value) => Engine.Int_Times_Fixed(256, value))`), [10, 10, 10, 10, 10])
   await page.close()
 })
