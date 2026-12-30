@@ -27,7 +27,7 @@
 
 import { MixFileClass } from '../formats/mixfile.ts'
 import * as Engine from './all.ts'
-import { Frame, G, Map as TheMap, Scen, Set_Frame, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
+import { Frame, G, Map as TheMap, Options, Scen, Set_Frame, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
 
 /** What does not belong to a game, by its place. Loading leaves it as it is. */
 const LEFT_OUT: Readonly<Record<string, string>> = {
@@ -60,6 +60,8 @@ type Named = { [key: string]: Stored }
 
 interface SavedGame {
   Frame: number
+  /** The only setting of the player that is a rule of the game. The original does not save it, and then goes on at the speed that is set now. */
+  GameSpeed: number
   Theater: number
   /** The MIX files that hold pictures to which the game refers, and their size. */
   Files: Record<string, number>
@@ -229,7 +231,7 @@ export function Save_Game(): string {
   const Text_Of = (object: object) => JSON.stringify(new Writer(in_heap, in_file).Place(object, '', 0))
 
   const writer = new Writer(in_heap, in_file)
-  const game: SavedGame = { Frame, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [] }
+  const game: SavedGame = { Frame, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [] }
   for (const [path, start] of Start) {
     const content = writer.Fixed(At.get(path)!, path)
     if (JSON.stringify(content) !== start) game.Fixed.push([path, content])
@@ -372,6 +374,7 @@ export function Load_Game(text: string): void {
     for (const id of active) heap['FreeFlag'][id] = 1
   }
   Set_Frame(game.Frame)
+  Options.GameSpeed = game.GameSpeed
 
   SoundQueue.length = 0
   TheMap.Flag_To_Redraw(true)
