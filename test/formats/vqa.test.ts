@@ -32,6 +32,18 @@ test('a film comes back as it was made: pictures, palettes and sound', async () 
   assert.equal(samples, 11024 + 21 * 1470)
 })
 
+test('a film of 640 by 400 with blocks of 4 by 4 comes back as it was made: the title film is one', async () => {
+  // On the left blocks of one colour, on the right 3900 different ones, more than a codebook for blocks of 4 by 2 can hold. LCW ends at 64 KB.
+  const Title = (frame: number, x: number, y: number) => (x < 484 ? frame : [x >> 2, y >> 2, x & 3, 7][y & 3]!)
+  const vqa = await VQAClass.Open(In_Memory(Make_VQA({ Frames: 9, Width: 640, Height: 400, BlockHeight: 4, Groupsize: 4, Picture: Title })))
+  assert.ok(vqa)
+  let frame = 0
+  for (let next: VQAFrame | null; (next = await vqa.Next()) !== null; frame++) {
+    assert.ok(next.Image.every((colour, i) => colour === Title(frame, i % 640, Math.floor(i / 640))), `picture ${frame}`)
+  }
+  assert.equal(frame, 9)
+})
+
 test('a film that is cut off, damaged or cannot be read further ends early', async () => {
   const Count = async (source: FilmSource) => {
     const vqa = await VQAClass.Open(source)

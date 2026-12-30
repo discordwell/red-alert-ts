@@ -1,6 +1,6 @@
 // Unpacks the films of the game and holds each picture, each palette and each sample against ffmpeg, which has to be on the PATH.
 //
-//   node tools/films.ts FOLDER                 all films in the folder: in MOVIES1.MIX, MOVIES2.MIX, MAIN.MIX, and loose ones
+//   node tools/films.ts FOLDER                 all films in the folder: in MOVIES1.MIX, MOVIES2.MIX, MAIN.MIX, REDALERT.MIX, and loose ones
 //   node tools/films.ts FOLDER --part 3/12     the third of twelve parts of about the same size
 //   node tools/films.ts FOLDER --original build/original/film/film     against the original's own player, which tools/original/build.sh makes
 //
@@ -27,7 +27,7 @@ const Hex = (crc: number): string => (crc >>> 0).toString(16).padStart(8, '0')
 const Names = new Map(
   [
     ...VQName.flatMap((name) => [`${name}.VQA`, `${name}.VQP`]),
-    ...['MOVIES1', 'MOVIES2', 'CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'SCORES', 'TEMPERAT', 'SNOW', 'INTERIOR', 'EXPAND', 'EXPAND2'].map((name) => `${name}.MIX`),
+    ...['MOVIES1', 'MOVIES2', 'NCHIRES', 'HIRES', 'LORES', 'LOCAL', 'SPEECH', 'CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'SCORES', 'TEMPERAT', 'SNOW', 'INTERIOR', 'EXPAND', 'EXPAND2'].map((name) => `${name}.MIX`),
   ].map((name) => [Calculate_CRC(name), name]),
 )
 
@@ -64,7 +64,7 @@ async function Look_Into(mix: Piece): Promise<Piece[]> {
     const piece = new Piece(Names.get(CRC) ?? Hex(CRC), mix.Path, mix.Start + header.DataStart + Offset, Size)
     if (/^FORM[^]{4}WVQA$/.test(Buffer.from(await piece.Read(0, Math.min(12, Size))).toString('latin1'))) films.push(piece)
     else others += `\n  ${Hex(CRC)} ${String(Size).padStart(10)}  ${Names.get(CRC) ?? '?'}`
-    if (/^MOVIES\d*\.MIX$/.test(piece.Name)) reels.push(piece)
+    if (/^(MOVIES\d*|NCHIRES)\.MIX$/.test(piece.Name)) reels.push(piece) // The second is in REDALERT.MIX and has the title film.
   }
   if (part === 1) console.log(`${mix.Name}${mix.Start > 0 ? ` in ${basename(mix.Path)}` : ''} has ${films.length} films${others && ` and${others}`}`)
   for (const reel of reels) films.push(...(await Look_Into(reel)))
@@ -223,7 +223,7 @@ for (const folder of positionals) {
     if (name.startsWith('.')) continue // What macOS puts beside a file on a disk of another kind is called ._NAME.
     const path = resolve(folder, name)
     const Whole = async () => new Piece(name.toUpperCase(), path, 0, (await stat(path)).size)
-    const films = /^(MAIN|MOVIES\d*)\.MIX$/i.test(name) ? await Look_Into(await Whole()) : /\.VQA$/i.test(name) ? [await Whole()] : []
+    const films = /^(MAIN|MOVIES\d*|REDALERT|NCHIRES)\.MIX$/i.test(name) ? await Look_Into(await Whole()) : /\.VQA$/i.test(name) ? [await Whole()] : []
     // Both discs have some films, and one may lie in two places.
     for (const film of films) found.set(`${film.Name} ${film.Size}`, film)
   }
@@ -237,7 +237,7 @@ for (const film of [...found.values()].sort((a, b) => b.Size - a.Size)) {
   share.Films.push(film)
 }
 if (found.size === 0) {
-  console.log('There is no film: neither MAIN.MIX, MOVIES1.MIX or MOVIES2.MIX with films in it, nor a .VQA')
+  console.log('There is no film: neither MAIN.MIX, MOVIES1.MIX, MOVIES2.MIX or REDALERT.MIX with films in it, nor a .VQA')
   process.exit(1)
 }
 const { Size, Films } = shares[part - 1]!

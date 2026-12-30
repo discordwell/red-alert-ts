@@ -53,11 +53,11 @@ export interface VQAFrame {
 **	A film (.VQA) is an IFF file. FORM, its size and WVQA are followed by chunks: a name of 4 letters, the size (32 bits, the highest byte first) and the
 **	data, filled up to an even size. The first ones are VQHD (the header) and FINF (where each frame starts, not needed here). Then come, for each frame,
 **	its sound (SND0, SND1 or SND2) and a VQFR that holds more chunks:
-**	  CBF0, CBFZ   a codebook: blocks of 4 by 2 pixels. A name that ends in Z is compressed with LCW.
+**	  CBF0, CBFZ   a codebook: blocks of 4 by 2 pixels, or of 4 by 4 in the title film. A name that ends in Z is compressed with LCW.
 **	  CBP0, CBPZ   a part of one. When there are as many parts as Groupsize says, they are the codebook of the frames behind this one.
 **	  CPL0, CPLZ   the palette
-**	  VPT0, VPTZ   for each block of the picture its number in the codebook: first the lower bytes of all, then the upper ones. With an upper byte of 0x0F
-**	               the lower one is the colour of the whole block.
+**	  VPT0, VPTZ   for each block of the picture its number in the codebook: first the lower bytes of all, then the upper ones. With an upper byte of 0x0F,
+**	               or of 0xFF for blocks of 4 by 4, the lower one is the colour of the whole block.
 */
 const VQAHD_VER1 = 1
 const VQAHDF_AUDIO = 1
@@ -143,6 +143,7 @@ class FilmStream {
 
 export class VQAClass {
   readonly Header: VQAHeader
+  private readonly BlockHeight: number
   private readonly Groupsize: number
   private readonly BitsPerSample: number
   private readonly Stream: FilmStream
@@ -165,18 +166,19 @@ export class VQAClass {
   private readonly ADPCM_Info: _SOS_COMPRESS_INFO[]
   private HalfSample: number[] = []
 
-  private constructor(header: VQAHeader, groupsize: number, cbentries: number, bits: number, stream: FilmStream) {
+  private constructor(header: VQAHeader, blockheight: number, groupsize: number, cbentries: number, bits: number, stream: FilmStream) {
     this.Header = header
+    this.BlockHeight = blockheight
     this.Groupsize = groupsize
     this.BitsPerSample = bits
     this.Stream = stream
     this.Image = new Uint8Array(header.ImageWidth * header.ImageHeight)
     this.ADPCM_Info = Array.from({ length: header.Channels }, () => ({ dwSampleIndex: 0, dwPredicted: 0 }))
 
-    this.Max_CB_Size = (cbentries * 8 + 250) & 0xfffc
+    this.Max_CB_Size = (cbentries * 4 * blockheight + 250) & 0xfffc
     // The parts of a codebook may be a little larger than the first of them promised. The original then writes past the end.
     this.CBData = Array.from({ length: NumCBBufs }, () => ({ Buffer: new Uint8Array(this.Max_CB_Size + PIECE), CBOffset: 0, IsPacked: false }))
-    const pointers = ((header.ImageWidth >> 2) * (header.ImageHeight >> 1) * 2 + 1024) & 0xfffc
+    const pointers = ((header.ImageWidth >> 2) * Math.floor(header.ImageHeight / blockheight) * 2 + 1024) & 0xfffc
     this.FrameData = Array.from({ length: NumFrameBufs }, () => ({
       Pointers: new Uint8Array(pointers),
       PtrOffset: null,
@@ -230,10 +232,11 @@ export class VQAClass {
     const bits = version === VQAHD_VER1 ? 8 : view.getUint8(27)
     const groupsize = view.getUint8(13)
     // The original draws into a picture of 320 by 200, and of 640 by 400 for the title. It draws no other blocks than these.
-    if (view.getUint8(10) !== 4 || view.getUint8(11) !== 2 || header.ImageWidth > 640 || header.ImageHeight > 400) return null
-    if (header.ImageWidth < 4 || header.ImageHeight < 2 || header.FPS === 0 || groupsize === 0) return null
+    const blockheight = view.getUint8(11)
+    if (view.getUint8(10) !== 4 || (blockheight !== 2 && blockheight !== 4) || header.ImageWidth > 640 || header.ImageHeight > 400) return null
+    if (header.ImageWidth < 4 || header.ImageHeight < blockheight || header.FPS === 0 || groupsize === 0) return null
     if (audio && (header.SampleRate === 0 || header.Channels < 1 || header.Channels > 2 || (bits !== 8 && bits !== 16))) return null
-    return new VQAClass(header, groupsize, view.getUint16(16, true), bits, stream)
+    return new VQAClass(header, blockheight, groupsize, view.getUint16(16, true), bits, stream)
   }
 
   /** The next frame, or null behind the last one. */
@@ -243,7 +246,7 @@ export class VQAClass {
     const curframe = this.FrameData[this.DrawnFrames % NumFrameBufs]!
 
     this.Prepare_Frame(curframe)
-    this.UnVQ_4x2(curframe.Codebook.Buffer, curframe.Pointers)
+    this.UnVQ(curframe.Codebook.Buffer, curframe.Pointers)
     const frame: VQAFrame = {
       Image: this.Image,
       Palette: curframe.HasPalette ? curframe.Palette.slice(0, 768).map((gun) => gun & 63) : null,
@@ -423,24 +426,23 @@ export class VQAClass {
   }
 
   /** The picture out of its blocks. What a width or height leaves over beside whole blocks stays black. */
-  private UnVQ_4x2(codebook: Uint8Array, pointers: Uint8Array): void {
+  /** UnVQ_4x2 and UnVQ_4x4. The published assembly of the second reads the numbers of an older kind of film. The one for the title film is not among it. */
+  private UnVQ(codebook: Uint8Array, pointers: Uint8Array): void {
     const buffer = this.Image
+    const height = this.BlockHeight
+    const one_color = height === 4 ? 0xff : 0x0f
     const bufwidth = this.Header.ImageWidth
     const blocksperrow = bufwidth >> 2
-    const entries = blocksperrow * (this.Header.ImageHeight >> 1)
-    for (let block = 0, edi = 0; block < entries; edi += bufwidth * 2) {
+    const entries = blocksperrow * Math.floor(this.Header.ImageHeight / height)
+    for (let block = 0, edi = 0; block < entries; edi += bufwidth * height) {
       for (let to = edi; to < edi + blocksperrow * 4; to += 4, block++) {
         const low = pointers[block]!
         const high = pointers[entries + block]!
-        if (high === 0x0f) {
-          buffer.fill(low, to, to + 4)
-          buffer.fill(low, to + bufwidth, to + bufwidth + 4)
-          continue
-        }
-        const word = ((high << 8) | low) * 8
-        for (let i = 0; i < 4; i++) {
-          buffer[to + i] = codebook[word + i]!
-          buffer[to + bufwidth + i] = codebook[word + 4 + i]!
+        const word = ((high << 8) | low) * 4 * height
+        for (let row = 0; row < height; row++) {
+          const line = to + row * bufwidth
+          if (high === one_color) buffer.fill(low, line, line + 4)
+          else for (let i = 0; i < 4; i++) buffer[line + i] = codebook[word + row * 4 + i]!
         }
       }
     }

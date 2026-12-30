@@ -59,6 +59,9 @@ if [ "$variant" = film ]; then
 		python3 "$here/picture/tasm2nasm.py" "$file" "$out/film/$name.asm" "$vq/INCLUDE/vqm32" "$vq/VQA32"
 		nasm -f elf32 "$out/film/$name.asm"
 	done
+	# The published assembly for blocks of 4 by 4 reads the numbers of an older kind of film and makes noise of the title film. The fork's C++ reads this one.
+	objcopy --weaken-symbol=UnVQ_4x4 "$out/film/unvqbuff.o"
+	clang++ $native -m32 -std=c++11 -DPORTABLE=1 -DWIN32 -D__cdecl= -Dcdecl= -DUnVQ_4x2=UnVQ_4x2_Cpp -I"$vq/INCLUDE" -c "$vq/VQA32/unvqbuff.cpp" -o "$out/film/unvq4x4.o"
 	clang++ $native -m32 -std=c++11 -DPORTABLE=1 -DWIN32 -D__cdecl= -Dcdecl= -I"$vq/VQA32" -I"$vq/INCLUDE" -I"$tree/port" -isystem "$here/sdl" "$here/film/film.cpp" \
 		"$vq"/VQA32/{loader,drawer,task,config,dstream,audio,caption}.cpp "$out"/film/*.o -o "$out/film/film"
 	echo "$out/film/film built"

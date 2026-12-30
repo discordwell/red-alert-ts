@@ -9,9 +9,11 @@ export interface MadeFilm {
   Width?: number
   Height?: number
   FPS?: number
+  /** 4 as in the title film, or 2 as in all others. */
+  BlockHeight?: 2 | 4
   /** The codebook changes after so many frames. */
   Groupsize?: number
-  /** The colour of a pixel. The codebook of a group has room for 3840 different blocks of 4 by 2. */
+  /** The colour of a pixel. The codebook of a group has room for 3840 different blocks of 4 by 2, or 65280 of 4 by 4. */
   Picture: (frame: number, x: number, y: number) => number
   /** 256 times red, green and blue from 0 to 63, when the frame brings a new palette. Without this the first frame brings shades of grey. */
   Palette?: (frame: number) => ArrayLike<number> | null
@@ -21,13 +23,13 @@ export interface MadeFilm {
 }
 
 export function Make_VQA(film: MadeFilm): Uint8Array {
-  const { Frames, Width = 320, Height = 156, FPS = 15, Groupsize = 8, SampleRate = 22050 } = film
+  const { Frames, Width = 320, Height = 156, FPS = 15, BlockHeight = 2, Groupsize = 8, SampleRate = 22050 } = film
   const Palette = film.Palette ?? ((frame: number) => (frame === 0 ? Uint8Array.from({ length: 768 }, (_, i) => Math.floor(i / 12)) : null))
   const books: Uint8Array[] = []
   const pointers: Uint8Array[] = []
   for (let first = 0; first < Frames; first += Groupsize) {
     const book = new Map<string, number>()
-    for (let frame = first; frame < Math.min(first + Groupsize, Frames); frame++) pointers.push(Make_Pointers(film.Picture, frame, Width, Height, book))
+    for (let frame = first; frame < Math.min(first + Groupsize, Frames); frame++) pointers.push(Make_Pointers(film.Picture, frame, Width, Height, BlockHeight, book))
     books.push(Uint8Array.from([...book.keys()].flatMap((block) => block.split(',').map(Number))))
   }
 
@@ -50,25 +52,26 @@ export function Make_VQA(film: MadeFilm): Uint8Array {
     inside.push(Chunk('VPTZ', Compress(pointers[frame]!)))
     parts.push(Chunk('VQFR', ...inside))
   }
-  const entries = Math.max(...books.map((book) => book.length / 8))
-  return Make_File({ Frames, Width, Height, FPS, Groupsize, CBentries: entries, SampleRate: film.Sound ? SampleRate : 0 }, parts)
+  const entries = Math.max(...books.map((book) => book.length / (4 * BlockHeight)))
+  return Make_File({ Frames, Width, Height, FPS, BlockHeight, Groupsize, CBentries: entries, SampleRate: film.Sound ? SampleRate : 0 }, parts)
 }
 
 /** The numbers of a picture's blocks, the lower bytes first. A block that the codebook lacks is put into it. */
-function Make_Pointers(Picture: MadeFilm['Picture'], frame: number, width: number, height: number, book: Map<string, number>): Uint8Array {
+function Make_Pointers(Picture: MadeFilm['Picture'], frame: number, width: number, height: number, blockheight: number, book: Map<string, number>): Uint8Array {
   const columns = width >> 2
-  const entries = columns * (height >> 1)
+  const entries = columns * Math.floor(height / blockheight)
+  const one_color = blockheight === 4 ? 0xff00 : 0x0f00
   const pointers = new Uint8Array(entries * 2)
   for (let at = 0; at < entries; at++) {
     const x = (at % columns) * 4
-    const y = Math.floor(at / columns) * 2
-    const block = Array.from({ length: 8 }, (_, i) => Picture(frame, x + (i & 3), y + (i >> 2)) & 0xff)
-    let index = 0x0f00 | block[0]!
+    const y = Math.floor(at / columns) * blockheight
+    const block = Array.from({ length: 4 * blockheight }, (_, i) => Picture(frame, x + (i & 3), y + (i >> 2)) & 0xff)
+    let index = one_color | block[0]!
     if (block.some((colour) => colour !== block[0])) {
       const key = block.join()
       if (!book.has(key)) book.set(key, book.size)
       index = book.get(key)!
-      if (index >= 0x0f00) throw new Error('too many different blocks for one codebook')
+      if (index >= one_color) throw new Error('too many different blocks for one codebook')
     }
     pointers[at] = index
     pointers[entries + at] = index >> 8
@@ -125,6 +128,7 @@ export interface MadeHeader {
   Width: number
   Height: number
   FPS?: number
+  BlockHeight?: number
   Groupsize?: number
   CBentries: number
   /** 0 without sound. */
@@ -136,15 +140,15 @@ export interface MadeHeader {
 
 /** A film out of chunks. */
 export function Make_File(header: MadeHeader, parts: Uint8Array[]): Uint8Array {
-  const { Frames, Width, Height, FPS = 15, Groupsize = 8, CBentries, SampleRate = 22050, Channels = 1, Bits = 16, Version = 2 } = header
+  const { Frames, Width, Height, FPS = 15, BlockHeight = 2, Groupsize = 8, CBentries, SampleRate = 22050, Channels = 1, Bits = 16, Version = 2 } = header
   const data = new DataView(new ArrayBuffer(42))
   data.setUint16(0, Version, true)
   data.setUint16(2, SampleRate > 0 ? 1 : 0, true)
   data.setUint16(4, Frames, true)
   data.setUint16(6, Width, true)
   data.setUint16(8, Height, true)
-  data.setUint8(10, 4) // blocks of 4 by 2
-  data.setUint8(11, 2)
+  data.setUint8(10, 4)
+  data.setUint8(11, BlockHeight)
   data.setUint8(12, FPS)
   data.setUint8(13, Groupsize)
   data.setUint16(14, 256, true)
