@@ -115,7 +115,9 @@ export function Unravel_Loop(
       */
       if (curr_dir & 1 && curr_pos !== path.LastFixup) {
         cell.Value = curr_pos
-        dir.Value = Command[list - 1]!
+        // With idx 1 the C++ reads the byte in front of its list. For the left path that is the end of moves_right, which is 0. For the
+        // right path it is a byte of the stack that nobody has set.
+        dir.Value = Command[list - 1] ?? 0
         path.Length = idx
         path.LastFixup = curr_pos
         return true
