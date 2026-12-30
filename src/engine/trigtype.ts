@@ -19,8 +19,8 @@
 // Translated to TypeScript and changed: TRIGTYPE.CPP and its header.
 
 import {
-  AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerTokens, G, TriggerTypes, Attaches_To, Build_Target,
-  HOUSE_SPAIN, MULTI_ONLY, RTTI_TRIGGERTYPE, TriggerTypeClass_VOLATILE, TXT_NONE,
+  AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerTokens, G, TriggerTypes, Attaches_To,
+  HOUSE_SPAIN, MULTI_ONLY, RTTI_TRIGGERTYPE, TARGET_MANTISSA, TriggerTypeClass_VOLATILE, TXT_NONE,
 } from './all.ts'
 
 export class TriggerTypeClass extends AbstractTypeClass {
@@ -87,8 +87,9 @@ export class TriggerTypeClass extends AbstractTypeClass {
     this.Destruct_AbstractType()
   }
 
+  /** Build_Target of DEFINES.H, written out. */
   override As_Target(): number {
-    return Build_Target(RTTI_TRIGGERTYPE, this.ID)
+    return (RTTI_TRIGGERTYPE << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
   }
 
   Detach_Target_Bool(target: number, _all: boolean = true): void {

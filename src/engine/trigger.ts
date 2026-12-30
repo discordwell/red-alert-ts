@@ -19,8 +19,8 @@
 // Translated to TypeScript and changed: TRIGGER.CPP and its header.
 
 import {
-  ObjectClass, TDEventClass, TriggerTypeClass, G, Houses, LogicTriggers, Map, MapTriggers, Triggers, TriggerTypes, Build_Target, Detach_This_From_All, type CCPtr,
-  ATTACH_GENERAL, ATTACH_MAP, HOUSE_NONE, MULTI_AND, MULTI_LINKED, MULTI_ONLY, MULTI_OR, RTTI_TRIGGER, TACTION_ALLOWWIN, TEVENT_ANY, TICKS_PER_SECOND,
+  ObjectClass, TDEventClass, TriggerTypeClass, G, Houses, LogicTriggers, Map, MapTriggers, Triggers, TriggerTypes, Detach_This_From_All, type CCPtr,
+  ATTACH_GENERAL, ATTACH_MAP, HOUSE_NONE, MULTI_AND, MULTI_LINKED, MULTI_ONLY, MULTI_OR, RTTI_TRIGGER, TARGET_MANTISSA, TACTION_ALLOWWIN, TEVENT_ANY, TICKS_PER_SECOND,
   TriggerTypeClass_SEMIPERSISTANT, TriggerTypeClass_VOLATILE,
 } from './all.ts'
 
@@ -257,8 +257,9 @@ export class TriggerClass {
     return false
   }
 
+  /** Build_Target of DEFINES.H, written out. */
   As_Target(): number {
-    return Build_Target(RTTI_TRIGGER, this.ID)
+    return (RTTI_TRIGGER << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
   }
 
   /** The only thing a trigger holds is its type, and that is never taken from it. */
