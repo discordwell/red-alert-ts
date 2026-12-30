@@ -1,6 +1,8 @@
 // Plays a mission in the port and writes its record. It is the other side of tools/original/judge.cpp and takes the same options:
 //
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
+//
+// With -pages, -every, -input or -pixel it also draws: see picture-port.ts.
 
 import { closeSync, openSync, writeSync } from 'node:fs'
 import * as ra from '../src/engine/all.ts'
@@ -21,7 +23,7 @@ export interface Engine {
   Sprung: string[]
 }
 
-const { run, data, rest: { record = '/dev/null' } } = parseRun(process.argv.slice(2), 'record')
+const { run, data, rest: { record = '/dev/null', ...show } } = parseRun(process.argv.slice(2), 'record', 'pages', 'every', 'input', 'pixel')
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
 const { Start_Mission, Start_Skirmish, Main_Loop, Give_Order, Sprung } = engine
@@ -118,17 +120,22 @@ function write(tick: number, events: string[]): void {
   text = ''
 }
 
+// The drawing is loaded only when somebody wants to see it
+const shown = Object.keys(show).length > 0 ? new (await import('./picture-port.ts')).Shown(show) : undefined
 if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
 else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
+shown?.start()
 const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
 let next = 0
 for (let tick = 0; tick < run.ticks; tick++) {
   Main_Loop(
     () => {
+      shown?.read(tick)
       for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
     },
     () => {
+      shown?.write(tick)
       const events = sprung()
       if (G.PlayerWins) events.push('won')
       if (G.PlayerLoses) events.push('lost')
@@ -138,6 +145,7 @@ for (let tick = 0; tick < run.ticks; tick++) {
       G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
     },
   )
+  shown?.wait()
 }
 writer.end(run.ticks - 1)
 writeSync(file, text)
