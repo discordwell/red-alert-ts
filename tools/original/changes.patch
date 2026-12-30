@@ -1,0 +1,243 @@
+diff --git a/RA/CMakeLists.txt b/RA/CMakeLists.txt
+index 6395cb5..f404df2 100644
+--- a/RA/CMakeLists.txt
++++ b/RA/CMakeLists.txt
+@@ -184,6 +184,7 @@ add_executable(rasdl WIN32
+ 	sounddlg.cpp
+ 	special.cpp
+ 	startup.cpp
++	judge.cpp
+ 	statbtn.cpp
+ 	super.cpp
+ 	tab.cpp
+@@ -282,7 +283,10 @@ target_link_libraries(rasdl PRIVATE tech jshell port sdllib vqa32) # mpgdll wwip
+ 
+ install(TARGETS rasdl)
+ 
+-if(EMSCRIPTEN)
++# it reads members that the game keeps private
++set_source_files_properties(judge.cpp PROPERTIES COMPILE_OPTIONS -fno-access-control)
++
++if(FALSE) # EMSCRIPTEN: the judge's build runs in Node
+ 	set(SHELL_FILE ${CMAKE_CURRENT_LIST_DIR}/emscripten-shell.html)
+ 	set_target_properties(rasdl PROPERTIES
+ 		SUFFIX ".html"
+diff --git a/RA/conquer.cpp b/RA/conquer.cpp
+index b830874..869716c 100644
+--- a/RA/conquer.cpp
++++ b/RA/conquer.cpp
+@@ -86,6 +86,7 @@ B<A> test;
+ 
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #ifdef WIN32
+ #ifdef WINSOCK_IPX
+ #include	"wsproto.h"
+@@ -2232,6 +2233,8 @@ Mono_Set_Cursor(0,0);
+ 		}
+ 	}
+ 
++	Judge_Orders();
++
+ 	/*
+ 	**	Update the display, unless we're inside a dialog.
+ 	*/
+@@ -2303,6 +2306,8 @@ Mono_Set_Cursor(0,0);
+ 	*/
+ 	Queue_AI();
+ 
++	Judge_Tick();
++
+ 	/*
+ 	**	Keep track of elapsed time in the game.
+ 	*/
+@@ -2832,6 +2837,8 @@ extern GraphicBufferClass VQ640;
+ #endif
+ void Play_Movie(char const * name, ThemeType theme, bool clrscrn)
+ 	{
++	return;				// nobody watches it here
++
+ 	#ifdef MPEGMOVIE
+ 	//theme = theme;
+ 	//clrscrn = clrscrn;
+diff --git a/RA/init.cpp b/RA/init.cpp
+index ec6986e..d7eaa84 100644
+--- a/RA/init.cpp
++++ b/RA/init.cpp
+@@ -60,6 +60,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #include	"loaddlg.h"
+ #ifdef WIN32
+ #ifdef WINSOCK_IPX
+@@ -604,6 +605,10 @@ bool Select_Game(bool fade)
+ #endif	//WIN32
+ #endif
+ 
++		// The mission is given, so there is no menu.
++		Judge_Select_Game();
++		process = false;
++
+ 		while (process) {
+ 
+ 			/*
+@@ -3133,7 +3138,7 @@ static void Init_Secondary_Mixfiles(void)
+ 	if (CCFileClass("MOVIES2.MIX").Is_Available()) {
+ 		MoviesMix = new MFCD("MOVIES2.MIX", &FastKey);			// Never cached.
+ 	}
+-	assert(MoviesMix != NULL);
++	// The films may be missing: nobody watches them here.
+ 
+ 	/*
+ 	**	Register the score mixfile.
+diff --git a/RA/msgbox.cpp b/RA/msgbox.cpp
+index 729e0c6..c1407ff 100644
+--- a/RA/msgbox.cpp
++++ b/RA/msgbox.cpp
+@@ -37,6 +37,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #include	"msgbox.h"
+ #include "gadget.h"
+ 
+@@ -88,6 +89,8 @@ int WWMessageBox::Process(const char * msg, const char * b1txt, const char * b2t
+ 	bool display = true;									// display level
+ 	int  realval[5];
+ 
++	Judge_Message(msg);
++
+ #ifndef WIN32
+ 	int	preservex,preservey,preservew,preserveh;
+ #endif
+diff --git a/RA/random.cpp b/RA/random.cpp
+index 7020a62..4b928b0 100644
+--- a/RA/random.cpp
++++ b/RA/random.cpp
+@@ -39,6 +39,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include "random.h"
++#include "judge.h"
+ #ifdef RANDOM_COUNT
+ #include <stdio.h>
+ extern long Frame;
+@@ -97,6 +98,7 @@ int RandomClass::operator ()(void)
+ 	**	Transform the seed value into the next number in the sequence.
+ 	*/
+ 	Seed = (Seed * MULT_CONSTANT) + ADD_CONSTANT;
++	Judge_Draw(this);
+ 
+ 	/*
+ 	**	Extract the 'random' bits from the seed and return that value as the
+@@ -178,6 +180,7 @@ int RandomClass::operator() (int minval, int maxval)
+ 	**	Finally, bias the random number pick to the start of the range
+ 	**	requested.
+ 	*/
++	Judge_Pick(this, minval, maxval, pick + minval);
+ 	return(pick + minval);
+ }
+ 
+diff --git a/RA/scenario.cpp b/RA/scenario.cpp
+index 5464cb2..57a6f0f 100644
+--- a/RA/scenario.cpp
++++ b/RA/scenario.cpp
+@@ -1281,6 +1281,8 @@ void Do_Restart(void)
+  *=============================================================================================*/
+ bool Restate_Mission(char const * name, int button1, int button2)
+ {
++	return(false);		// nobody reads it here
++
+ 	if (name) {
+ 
+ 		bool brief = true;
+diff --git a/RA/startup.cpp b/RA/startup.cpp
+index ae4f278..9608b37 100644
+--- a/RA/startup.cpp
++++ b/RA/startup.cpp
+@@ -66,6 +66,8 @@
+ //#include "WolDebug.h"
+ #endif
+ 
++#include "judge.h"
++
+ bool Read_Private_Config_Struct(FileClass & file, NewConfigType * config);
+ void Print_Error_End_Exit(char * string);
+ void Print_Error_Exit(char * string);
+@@ -263,10 +265,11 @@ int main(int argc, char * argv[])
+ 	char path[_MAX_PATH];
+ 	unsigned drivecount;
+ 
+-#ifdef __EMSCRIPTEN__
+-	// use a subdirectory as the root so we can persisst config/saves
+-	// (argv[0] would be "./this.program")
+-	strcpy(path, "/persist");
++	// It takes the options and changes to the folder with the data.
++	Judge_Command_Line(argc, argv);
++	argc = 1;
++#if 1
++	strcpy(path, ".");
+ #else
+ 	_splitpath(argv[0], drive, path, NULL, NULL);
+ 
+@@ -627,7 +630,7 @@ int main(int argc, char * argv[])
+ 			*/
+ 			if (!Special.IsFromInstall && Session.Type != GAME_TEN &&
+ 				Session.Type != GAME_MPATH) {
+-				Special.IsFromInstall = ini.Get_Bool("Intro", "PlayIntro", true);
++				Special.IsFromInstall = ini.Get_Bool("Intro", "PlayIntro", false);
+ 			}
+ 			SlowPalette = ini.Get_Bool("Options", "SlowPalette", false);
+ 
+diff --git a/RA/trigger.cpp b/RA/trigger.cpp
+index 3affd8f..18e8911 100644
+--- a/RA/trigger.cpp
++++ b/RA/trigger.cpp
+@@ -48,6 +48,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include "function.h"
++#include "judge.h"
+ 
+ 
+ #if defined(CHEAT_KEYS) || defined(SCENARIO_EDITOR)
+@@ -298,6 +299,8 @@ bool TriggerClass::Spring(TEventType event, ObjectClass * obj, CELL cell, bool f
+ 			}
+ 		}
+ 
++		Judge_Spring(this);
++
+ 		/*
+ 		**	For linked trigger events, perform the action associated with the matching
+ 		**	trigger event. Otherwise perform the action for both events.
+diff --git a/SDLLIB/dipthong.cpp b/SDLLIB/dipthong.cpp
+index c58e60c..0764c4e 100644
+--- a/SDLLIB/dipthong.cpp
++++ b/SDLLIB/dipthong.cpp
+@@ -16,7 +16,7 @@ char *Extract_String(void const *data, int string)
+ 
+ 	// don't index past the end (might happen if expansion files missing)
+ 	if(string >= numstrings)
+-		return NULL;
++		return (char *)""; // the callers do not expect NULL
+ 
+ 	return (((char*)data) + ptr[string]);
+ }
+\ No newline at end of file
+diff --git a/SDLLIB/window.cpp b/SDLLIB/window.cpp
+index bf75b7f..39c1b9e 100644
+--- a/SDLLIB/window.cpp
++++ b/SDLLIB/window.cpp
+@@ -44,7 +44,7 @@ void SDL_Create_Main_Window(const char *title, int width, int height)
+ 
+ void SDL_Event_Loop()
+ {
+-#ifdef __EMSCRIPTEN__
++#if 0 // __EMSCRIPTEN__: nothing here waits for a browser
+     // sometimes we loop waiting for input
+     // which isn't going to happen if the browser never gets control
+     emscripten_sleep(0);
