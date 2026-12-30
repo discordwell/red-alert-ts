@@ -19,15 +19,11 @@
 // Translated to TypeScript and changed: the first three classes of TYPE.H, whose functions are in ABSTRACT.CPP, OBJECT.CPP and TECHNO.CPP.
 
 import {
-  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, Build_Target, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
+  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, Build_Target, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
   ARMOR_NONE, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, MISSION_DECONSTRUCTION, MPH_IMMOBILE, MZONE_DESTROYER, MZONE_NORMAL, MZONE_WATER, REFRESH_EOL,
   RTTI_AIRCRAFTTYPE, RTTI_BUILDINGTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_VESSELTYPE, SPEED_FLOAT, STRUCTF_NONE, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_KENNEL, TICKS_PER_MINUTE, WEAPON_NONE,
   type Ref,
 } from './all.ts'
-
-/** Names that the rules give to types, and to which type each belongs: 100 for each kind, plus the number of the type. 0 is a free place. Globals of GLOBALS.CPP. */
-export const NameOverride: (string | null)[] = Array.from({ length: 25 }, () => null)
-export const NameIDOverride = new Int32Array(25)
 
 /** What strncpy and a closing zero leave of a text in a field of `size` bytes. */
 const Fit = (text: string, size: number): string => text.slice(0, size - 1)
