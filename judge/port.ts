@@ -138,6 +138,7 @@ for (let tick = 0; tick < run.ticks; tick++) {
     Start_Mission(run.mission === 'SCU03EA' ? 'SCG05EA' : 'SCU03EA', 1 + tick, 2, data)
     for (let i = 0; i < 100; i++) Main_Loop(() => {}, () => {})
     ra.Load_Game(game)
+    shown?.start()
   }
   Main_Loop(
     () => {

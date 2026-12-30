@@ -27,7 +27,7 @@
 
 import { MixFileClass } from '../formats/mixfile.ts'
 import * as Engine from './all.ts'
-import { Frame, G, Map as TheMap, Options, Scen, Set_Frame, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
+import { Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
 
 /** What does not belong to a game, by its place. Loading leaves it as it is. */
 const LEFT_OUT: Readonly<Record<string, string>> = {
@@ -46,6 +46,7 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   'Keyboard.Buffer': 'the keys now',
   'Keyboard.Head': 'the keys now',
   'Keyboard.Tail': 'the keys now',
+  'GadgetClass.ColorScheme': 'the colours of the buttons, which the drawing sets',
   'G.ScreenWidth': 'the screen',
   'G.ScreenHeight': 'the screen',
   'G.SampleType': 'whether there is sound',
@@ -350,10 +351,13 @@ export function Load_Game(text: string): void {
   Check_Fields('all.ts', [...Heaps.keys()], game.Heaps.map(([path]) => path))
 
   /*
-  **	The MIX file of the theater holds pictures to which the game refers.
+  **	The state that these leave is overwritten below. But the drawing clears its page and sets its window and its colours with them, and the MIX file
+  **	of the theater holds pictures to which the game refers.
   */
+  Clear_Scenario()
   G.LastTheater = THEATER_NONE
   TheMap.Init_Theater(game.Theater)
+  TheMap.Activate(1)
   for (const [name, size] of Object.entries(game.Files)) {
     if (Mix_File(name)?.DataSize !== size) throw new Error(`This game was saved with another ${name}`)
   }

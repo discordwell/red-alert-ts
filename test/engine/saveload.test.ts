@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { test } from 'node:test'
 import ts from 'typescript'
+import { parseOrders } from '../../judge/format.ts'
+import { Load_Game, Save_Game, Scen } from '../../src/engine/all.ts'
+import { Give_Order, Main_Loop, Start_Mission } from '../../src/engine/index.ts'
 
 /** Variables that Save_Game cannot see and need not: they are no state of a game. */
 const NO_STATE: Record<string, string> = {
@@ -86,4 +89,31 @@ test('no file of the engine keeps from Save_Game what may be state of a game', (
   const checker = program.getTypeChecker()
   const hidden = files.flatMap((file) => Hidden(program.getSourceFile(file)!, checker))
   assert.deepEqual(hidden.filter((name) => !(name in NO_STATE)), [])
+})
+
+const data = process.env.RA_DATA ?? 'data'
+
+test('a loaded game goes on like the one that was saved', { skip: !existsSync(data) && 'no data' }, () => {
+  const orders = parseOrders(readFileSync(join(import.meta.dirname, '../../judge/orders/SCU02EA-build.txt'), 'utf8'))
+  const Play = (from: number, to: number): void => {
+    for (let tick = from; tick < to; tick++) {
+      Main_Loop(() => orders.filter((order) => order.tick === tick).forEach(({ type, values }) => Give_Order(type, values)), () => {})
+    }
+  }
+  Start_Mission('SCU02EA', 1, 1, data)
+  Play(0, 1500)
+  const game = Save_Game()
+  Load_Game(game)
+  Play(1500, 2500)
+  const end = Save_Game()
+
+  Start_Mission('SCG05EA', 2, 2, data)
+  Play(0, 100)
+  Load_Game(game)
+  Play(1500, 2500)
+  assert.ok(Save_Game() === end, 'the whole state is the same 1000 ticks later')
+
+  assert.throws(() => Load_Game(game.replace('"ArchiveTarget"', '"Archive"')), /Class differs in ArchiveTarget, Archive/)
+  Object.assign(Scen, { Fresh: () => {} })
+  assert.throws(() => Save_Game(), /cannot hold Scen.Fresh/)
 })
