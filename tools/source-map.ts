@@ -288,6 +288,7 @@ function merge(into: Facts, more: Facts) {
 
 async function readAll(build: string, root: string): Promise<Facts> {
   const queue = units(build, root);
+  if (!queue.length) throw new Error(`${build} builds nothing from ${root}`);
   const all: Facts = { fns: {}, classes: {}, globals: {}, operands: [], files: [] };
   const results = new Map<string, Facts>();
   const order = queue.map((unit) => unit.file).sort();
