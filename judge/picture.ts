@@ -238,7 +238,7 @@ async function judge(mission: string): Promise<boolean> {
   for await (const _ of pages);
   if (!failure && (original.error || compared < expected)) failure = `the original: ${original.error || 'it wrote too few pages'}`
   if (!failure && port.error) failure = `the port: ${port.error}`
-  const result = failure ? null : compareRecords(readFileSync(records[0], 'utf8'), readFileSync(records[1], 'utf8'))
+  const result = failure ? null : compareRecords(readFileSync(records[0]), readFileSync(records[1]))
   if (result?.failure) failure = result.failure
   const lines: string[] = []
   if (failure) lines.push(`${mission}: FAILED after ${compared} of ${expected} pages: ${failure}`)

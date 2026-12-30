@@ -162,15 +162,21 @@ async function judgeRun(name: string, mission: string, options: string[], ends?:
   const saved = values.saved ? ['-saved', values.saved] : []
   // Whether a person could have given the orders of a whole play. Those of a player who does things by chance need not be
   const looked = ends && !given && values.port === 'port' ? join(folder, `${name}.impossible`) : null
+  const longest = Math.max(600, Number(options[options.indexOf('-ticks') + 1]) / 100)
   const [outcome, outcomeToo] = await Promise.all([
-    run(original, [mission, ...options, ...(given ? ['-given', given[0]] : []), '-record', ours]),
-    run(port, [mission, ...options, ...fault, ...saved, ...(given ? ['-given', given[1]] : []), ...(looked ? ['-impossible', looked] : []), '-record', theirs]),
+    run(original, [mission, ...options, ...(given ? ['-given', given[0]] : []), '-record', ours], longest),
+    run(port, [mission, ...options, ...fault, ...saved, ...(given ? ['-given', given[1]] : []), ...(looked ? ['-impossible', looked] : []), '-record', theirs], longest),
   ])
-  const record = text(ours)
-  const result = compare(record, text(theirs))
+  const record = bytes(ours)
+  const result = compare(record, bytes(theirs))
   if (ends && result.failure === null && result.tick === null) {
-    const events = [...record.matchAll(/^event (won|lost)$/gm)]
-    if (events.map((event) => event[1]).join() !== ends.join() || record.indexOf('\ntick ', events.at(-1)!.index) >= 0) result.failure = `it is not ${ends.join(' and ')}, with the end in its last tick`
+    const events: string[] = []
+    let last = 0
+    for (let at = 0; (at = record.indexOf('\nevent ', at + 1)) >= 0; ) {
+      const [, end] = /^(won|lost)\n/.exec(record.toString('latin1', at + 7, at + 12)) ?? []
+      if (end !== undefined) events.push(end), (last = at)
+    }
+    if (events.join() !== ends.join() || record.indexOf('\ntick ', last) >= 0) result.failure = `it is not ${ends.join(' and ')}, with the end in its last tick`
   }
   // A run that crashed is no agreement, whatever it wrote before
   const error = trouble ? trouble : outcome.error ? `the original: ${outcome.error}` : outcomeToo.error ? `the port: ${outcomeToo.error}` : given && apart(given)
@@ -218,10 +224,15 @@ function isAbout({ type, words }: Entry, { kind, id, field }: Difference): boole
 }
 
 function text(path: string): string {
+  return bytes(path).toString()
+}
+
+/** Nothing for a file that is not there. */
+function bytes(path: string): Buffer {
   try {
-    return readFileSync(path, 'utf8')
+    return readFileSync(path)
   } catch {
-    return ''
+    return Buffer.alloc(0)
   }
 }
 

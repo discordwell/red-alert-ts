@@ -180,7 +180,7 @@ export class RecordWriter {
   }
 }
 
-/** A record while it is read: the state of the game at one tick. */
+/** A record while it is read: the state of the game at one tick. It takes the bytes, since that of a whole campaign is longer than a string can be. */
 export class RecordReader {
   readonly header = new Map<string, string>()
   readonly fields = new Map<string, string[]>()
@@ -195,22 +195,31 @@ export class RecordReader {
   readonly touched = new Map<string, Set<number>>()
   /** The line that ends the record, or null as long as none was read. */
   ended: string | null = null
-  private readonly lines: string[]
+  private readonly record: Buffer
   private at = 0
+  /** The line at `at`, or null behind the last one. */
+  private line: string | null = null
 
-  constructor(text: string) {
-    this.lines = text.split('\n')
-    if (this.lines[0] !== 'record 1') throw new Error('not a record')
-    for (this.at = 1; this.at < this.lines.length && !/^(tick|end) /.test(this.lines[this.at]!); this.at++) {
-      const [word, ...rest] = this.lines[this.at]!.split(' ')
+  constructor(record: Buffer) {
+    this.record = record
+    this.read()
+    if (this.line !== 'record 1') throw new Error('not a record')
+    for (this.read(); this.line !== null && !/^(tick|end) /.test(this.line); this.read()) {
+      const [word, ...rest] = this.line.split(' ')
       if (word === 'fields') this.fields.set(rest[0]!, rest.slice(1))
       else if (word) this.header.set(word, rest.join(' '))
     }
   }
 
+  private read(): void {
+    const end = this.record.indexOf(10, this.at)
+    this.line = end < 0 ? null : this.record.toString('latin1', this.at, end)
+    this.at = end + 1
+  }
+
   /** Reads the next tick. False at the end, or where the record breaks off: a tick counts only when the next one or the end follows. */
   next(): boolean {
-    const line = this.lines[this.at] ?? ''
+    const line = this.line ?? ''
     if (line.startsWith('end ')) this.ended = line
     if (!line.startsWith('tick ')) return false
     const [, tick, seed, draws] = line.split(' ').map(Number)
@@ -220,8 +229,8 @@ export class RecordReader {
     this.events = []
     this.reordered.clear()
     this.touched.clear()
-    for (this.at++; this.at < this.lines.length; this.at++) {
-      const words = this.lines[this.at]!.split(' ')
+    for (this.read(); this.line !== null; this.read()) {
+      const words: string[] = (this.line as string).split(' ')
       const kind = words[0]!
       if (kind === 'tick' || kind === 'end') return true
       if (kind === 'event') this.events.push(words.slice(1).join(' '))

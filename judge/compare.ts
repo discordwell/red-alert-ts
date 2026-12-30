@@ -31,18 +31,18 @@ export interface Comparison {
   uncompared: string[]
 }
 
-export function compare(originalText: string, portText: string): Comparison {
+export function compare(originalRecord: Buffer, portRecord: Buffer): Comparison {
   const result: Comparison = { agrees: -1, of: 0, failure: null, tick: null, differences: [], uncompared: [] }
   const fail = (failure: string): Comparison => ({ ...result, failure })
   let original: RecordReader, port: RecordReader
   try {
-    original = new RecordReader(originalText)
+    original = new RecordReader(originalRecord)
     result.of = Number(original.header.get('ticks'))
   } catch {
     return fail('the original wrote no record')
   }
   try {
-    port = new RecordReader(portText)
+    port = new RecordReader(portRecord)
   } catch {
     return fail('the port wrote no record')
   }
@@ -65,8 +65,8 @@ export function compare(originalText: string, portText: string): Comparison {
   if (shared.size === 0) return fail('the two records share no field')
 
   const last = `end ${result.of - 1}`
-  const lastTick = originalText.lastIndexOf('\ntick ')
-  if (originalText === portText && originalText.startsWith(`${result.of - 1} `, lastTick + 6) && originalText.endsWith(`\n${last}\n`)) {
+  const lastTick = originalRecord.lastIndexOf('\ntick ')
+  if (originalRecord.equals(portRecord) && originalRecord.toString('latin1', lastTick + 6).startsWith(`${result.of - 1} `) && originalRecord.subarray(-last.length - 2).toString() === `\n${last}\n`) {
     return { ...result, agrees: result.of }
   }
 
@@ -145,7 +145,7 @@ export function report(name: string, result: Comparison): string {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [original, port] = process.argv.slice(2)
   if (!original || !port) throw new Error('usage: node judge/compare.ts <record of the original> <record of the port>')
-  const result = compare(readFileSync(original, 'utf8'), readFileSync(port, 'utf8'))
+  const result = compare(readFileSync(original), readFileSync(port))
   console.log(report(result.failure ? port : original, result))
   process.exitCode = result.failure || result.tick !== null ? 1 : 0
 }
