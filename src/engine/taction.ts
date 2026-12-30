@@ -22,7 +22,7 @@ import {
   AnimClass, HouseClass, ObjectClass, TeamTypeClass, TriggerClass, TriggerTokens,
   Aircraft, Buildings, BuildingTypes, G, HouseTypes, Infantry, Map, Rule, Scen, Session, TeamTypes, Theme, Triggers, TriggerTypes, TutorialText, Units,
   As_TeamType, As_TriggerType, Cell_Coord, Detach_This_From_All, Do_Reinforcements, Find_Or_Make, Int_Times_Fixed, Is_Target_TeamType, Is_Target_TriggerType,
-  Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Speak, type CCPtr,
+  Sound_Effect, Speak, type CCPtr,
   ANIM_LZ_SMOKE, HOUSE_NONE, MAP_CELL_TOTAL, MISSION_MISSILE, MZONE_CRUSHER, PCOLOR_GREEN, RTTI_SPECIAL, STATE_ENDGAME, STRUCT_MSLO, TEVENT_ANY,
   NEED_BOOL, NEED_HOUSE, NEED_MOVIE, NEED_NONE, NEED_NUMBER, NEED_QUARRY, NEED_SOUND, NEED_SPECIAL, NEED_SPEECH, NEED_TEAM, NEED_THEME, NEED_TRIGGER, NEED_WAYPOINT,
   TACTION_1_SPECIAL, TACTION_ADD_TIMER, TACTION_ALL_HUNT, TACTION_AUTOCREATE, TACTION_BASE_BUILDING, TACTION_BEGIN_PRODUCTION, TACTION_CLEAR_GLOBAL,
@@ -329,7 +329,7 @@ export class TActionClass {
       **	Play a sound effect.
       */
       case TACTION_PLAY_SOUND:
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype((this.Data << 16) >> 16)
+        Sound_Effect((this.Data << 16) >> 16)
         break
 
       /*
