@@ -12,7 +12,7 @@ It takes about 20 seconds on eight threads. It keeps what is written by hand and
 
 These are places where a straightforward translation goes wrong. Each was checked in the C++, and those marked with a compiler were checked in its output.
 
-1. **Order of arguments.** 16 calls draw two or three random numbers in one list of arguments. C++ leaves the order open. GCC, which builds the native original, evaluates the arguments from right to left; clang, which builds the WASM original, from left to right (checked in the output of GCC 13 and clang 18). JavaScript goes from left to right. So these calls need their draws taken out in front, in the order of the build that the port is compared with. They are listed under "Two draws in one call". The native and the WASM original part ways there too.
+1. **Order of arguments.** 16 calls draw two or three random numbers in one list of arguments. C++ leaves the order open. GCC, which builds the native original, evaluates the arguments from right to left; clang, which builds the WASM original, from left to right (checked in the output of GCC 13 and clang 18). The original's own compiler went from right to left, as Open Watcom still does. JavaScript goes from left to right. So these calls need their draws taken out in front, the one for the last argument first. They are listed under "Two draws in one call". An unchanged WASM build of the original parts ways with the native one there.
 2. **Ships move at half speed.** `DriveClass::While_Moving` halves the speed when `((UnitClass *)this)->Flagged != HOUSE_NONE`, and does not check that `this` is a vehicle. In a `VesselClass` that byte (offset 636 in both, checked with clang) holds `IsToSelfRepair` and `IsSelfRepairing`. It is 0 to 3 and never `HOUSE_NONE`, which is -1. So the halving applies to every ship. It is the only such cast without a check that a search of the engine's files found.
 3. **The ground layer is part of the game.** A search over the whole map in `TechnoClass::Greatest_Threat` goes through `Map.Layer[LAYER_GROUND]` and takes the first of equally good targets. The chronal vortex, crates and `All_To_Look` go through it too. Its order comes from `Sort_Y` and from one bubble step per tick, so both belong to the engine.
 4. **The sidebar gives orders.** When the player's vehicle, ship, aircraft or infantry is finished, it leaves the factory because `SidebarClass::StripClass::AI` adds a `PLACE` event. That runs inside `Map.Input`, not inside `Logic.AI`. A build of the original without `Map.Input` never lets these out. `HouseClass::Abandon_Production` also goes through the sidebar to reach the factory.
@@ -22,14 +22,16 @@ These are places where a straightforward translation goes wrong. Each was checke
 8. **Timers are not counted down.** `CDTimerClass<FrameTimerClass>` stores the frame at which it was set and compares it with `Frame`. All timers move together at `Frame++`, near the end of `Main_Loop`.
 9. **A draw is not always one step.** `RandomClass::operator()(min, max)` draws again while the value is too large for the range, and does not draw at all when `min == max`.
 10. **Fields that a constructor leaves out are 0.** `FixedIHeapClass::Allocate` clears the slot first. Slots are reused, lowest free number first, while the active list keeps the order of creation.
-11. **`long` is 64 bits in the native original** and 32 in the WASM one and in the first release. It shows where bit 31 counts: `HouseClass::Can_Build` puts `Prerequisite` into an `int`, so a type that needs a tesla coil (`1L << STRUCT_TESLA`, bit 31) can never be built in the native original. RULES.INI and the missions name no such type; the rules of Aftermath may. The sets of units per house are safe: 22 vehicles, 26 infantry, 7 aircraft, 7 ships, and `Recalc_Attributes` leaves out buildings from number 32 on.
+11. **`long` is 64 bits in the native original** and 32 in the WASM one and in the first release. It shows where bit 31 counts: `HouseClass::Can_Build` puts `Prerequisite` into an `int`, so the player can never build a type that needs a tesla coil (`1L << STRUCT_TESLA`, bit 31) in the native original. RULES.INI and the missions name no such type; the rules of Aftermath may. The sets of units per house are safe: 22 vehicles, 26 infantry, 7 aircraft, 7 ships, and `Recalc_Attributes` leaves out buildings from number 32 on.
+12. **A full heap draws nothing.** `new AnimClass(...)` first asks the heap for a slot. If there is none, the arguments are not evaluated, so their random numbers are not drawn (checked with GCC, clang and Open Watcom). A translation that evaluates the arguments first draws too often. It concerns `anim.cpp` 955, 987, 989, 992, 998; `building.cpp` 1265, 1267, 1269, 1272, 1401, 1407, 1411, 1424, 1734, 1745, 1747; `cell.cpp` 2973; `combat.cpp` 421.
+13. **Two special weapons look at the mouse.** `HouseClass::Place_Special_Blast` picks the target of the iron curtain and of the chronosphere with `Cell_Techno(x, y)`, where `x` and `y` are the pixels of the last click (`Keyboard->MouseQX`, `MouseQY`) minus `Map.TacPixelX`, `TacPixelY`. The order itself carries only the cell. With several objects in the cell, the click decides which one is taken. The computer never uses these two. Both sides of a comparison need the same values. Before the first click `MouseQX` and `MouseQY` are 0.
 
 ## One tick
 
 `Main_Loop` in `RA/conquer.cpp`, for one player. What only draws, plays sound or keeps the time is in italics.
 
 1. *Focus, big shape buffer, next song.* `FrameTimer` is set from `Options.GameSpeed`, one higher on easy and one lower on hard. It only decides how long the tick is shown.
-2. `Map.Input`, unless a recording is played back:
+2. `Map.Input`. Steps 2 to 4 are left out while a recording is played back, a dialog is open (`SpecialDialog`) or the window is not in front (`GameInFocus`):
    1. `Buttons->Input()`: a click runs the `Action` of a button. Clicks on the map and the sidebar add events to `OutList`.
    2. `Map.AI`, from the outermost class inwards: `MouseClass`, `ScrollClass` (scrolls), `HelpClass`, `TabClass` (`Credits.AI`), `SidebarClass`, `PowerClass`, `RadarClass`, `DisplayClass`. `SidebarClass::AI` calls `Column[0].AI` and `Column[1].AI`, which add a `PLACE` event for each finished object that is not a building.
 3. `Keyboard_Process`: orders by key also go to `OutList`. Teams and formations are the exception: they write to the objects at once.
@@ -37,7 +39,7 @@ These are places where a straightforward translation goes wrong. Each was checke
 5. `Do_Record_Playback`, when recording or playing back. What it stores is the list of what a player changes outside events: view, selection, team keys and formations.
 6. `DisplayClass::Layer[LAYER_GROUND].Sort()`: one bubble step over the whole list, from the front.
 7. `Logic.AI()`, below.
-8. `TimeQuake` is cleared. *Messages run out.*
+8. `TimeQuake` is cleared, and `TimeQuakeCenter` unless `PendingTimeQuake` is set. *Messages run out.*
 9. `Queue_AI`: `OutList` moves to `DoList`; `Execute_DoList` runs `EventClass::Execute` for each event of the player's house whose frame has come, in the order they were given; `Clean_DoList` removes them. So an order given in step 2 or 3 takes effect in the same tick, after the logic.
 10. `Score.ElapsedTime` grows by 4. *`Call_Back`: sound, speech, music.*
 11. `PlayerWins`, `PlayerLoses`, `PlayerRestarts` lead to `Do_Win`, `Do_Lose`, `Do_Restart`. The tick ends there, without `Frame++`.
@@ -68,8 +70,8 @@ Aircraft, buildings, infantry, ships, vehicles, projectiles, animations and terr
 
 The common part, called by the heirs in the place marked with its name:
 
-- **`TechnoClass::AI`**: end of recoil; `MissionClass::AI`; stop if inactive, or in the air and not an aircraft; `DoorClass::AI`; self-healing; `Cloaking_AI`; drops a target that became an ally; drops a target out of range (not for aircraft, team members, or what can walk there); next animation stage (not for buildings); flashing.
-- **`MissionClass::AI`**: `ObjectClass::AI` (falling); then, if `Timer` is at 0 and there is strength left, the function of the current mission. What it returns becomes the new `Timer`. Most of them draw a random number for it.
+- **`TechnoClass::AI`**: end of recoil; `MissionClass::AI`; stop if inactive, or in the air and not an aircraft; `DoorClass::AI`; self-healing; `Cloaking_AI`; drops a target that became an ally (computer only); drops a target out of range (not for aircraft, team members, or what can walk there); next animation stage (not for buildings); flashing.
+- **`MissionClass::AI`**: `ObjectClass::AI` (falling); stop if infantry, a vehicle or a ship is in the air; then, if `Timer` is at 0 and there is strength left, the function of the current mission. What it returns becomes the new `Timer`. Most of them draw a random number for it.
 - **`FootClass::AI`** is `TechnoClass::AI`.
 - **`DriveClass::AI`**: `FootClass::AI`; return from a chronoshift; then on a track `While_Moving`, and at its end `Start_Of_Move` and `While_Moving` again; otherwise turning, or `Start_Of_Move` and `While_Moving`, or `Stop_Driver`.
 
@@ -100,7 +102,7 @@ The common part, called by the heirs in the place marked with its name:
 2. `Rule` from RULES.INI, from AFTRMATH.INI, from the mission: each time `General`, `Recharge`, `AI`, `Powerups`, `Land_Types`, `Themes`, `IQ`, `Objects`, `Difficulty`.
 3. `Scen` from `[Basic]`, `HouseClass::Read_INI` (each house draws one number), `TeamTypeClass::Read_INI`, the player and the money carried over.
 4. `TriggerTypeClass`, `Map`, `TerrainClass`, `UnitClass`, `VesselClass`, `InfantryClass`, `BuildingClass`, `Base`, `OverlayClass`, `SmudgeClass`, each with `Read_INI`. Then `Map.Overpass`.
-5. Skirmish only: `Assign_Houses` in place of the player in step 3 (draws), `Create_Units` (draws), crates (draw).
+5. Skirmish only: `Assign_Houses` in place of the player in step 3 (draws), `Remove_AI_Players` when there are fewer players than `Rule.MaxPlayers`, `Create_Units` (draws), crates (draw), `Map.Compute_Start_Pos`. With Aftermath, MPLAYER.INI goes through the list of step 2 once more.
 6. `Fill_In_Data`: `Update_Buildables`, `Zone_Reset`, view, triggers go to their lists, edge cells become visible, objects carried over, houses with an "allow win" trigger get their `Blockage`, silos, bridges, `All_To_Look`.
 
 The random generator is set by `Init_Random` in `Select_Game`, and not again between the missions of a campaign.
@@ -328,6 +330,8 @@ Fields and globals that the engine reads from there:
 | `CellClass::Overlapper` | `BaseClass::Get_Building`, `Overlap_Down` | Yes, a little: six places per cell, and a building pushes others out. `Overlap_List()` must be translated without its `redraw` branch, which measures pictures and is only for drawing |
 | `ObjectClass::IsToDisplay` | `ObjectClass::Mark` | No. `Mark(MARK_CHANGE)` then returns `false`, and a tethered object does not send `RADIO_REDRAW`. That message only marks for drawing |
 | `ObjectClass::IsSelected` | `BuildingClass::Overlap_List`, `UnitClass::Take_Damage`, `InfantryClass::Firing_AI` | Only through the overlap of a barracks that is spied on |
+| `Keyboard->MouseQX`, `MouseQY`, `Map.TacPixelX`, `TacPixelY` | `HouseClass::Place_Special_Blast` | Yes, see trap 13 |
+| `Map.IsTargettingMode`, `Map.PendingObject` | `Super_Weapon_Handler`, `Take_Damage`, `Place_Object`, `Abandon_Production`, `ObjectClass::Select` | No. State of the pointer; while a building is being placed, nothing can be selected |
 | `Map.TacticalCoord` | `In_View` | No. Decides what is redrawn and how loud a sound is |
 | `StageClass` | `Firing_AI`, `Doing_AI`, `Animation_AI`, `Charging_AI`, `Mission_Unload`, `Mission_Harvest`, `Is_Ready_To_Cloak`, `FactoryClass` | Yes. Animation stages are rules: the shot leaves on a given frame |
 | `TechnoClass::Visual_Character` | `Cloaking_AI` | Yes. It decides when cloaking is complete |
@@ -341,6 +345,8 @@ Fields and globals that the engine reads from there:
 - **formats**: `src/formats` gives the same result, in its own shape.
 - **browser**: replaced by drawing, sound and input in the browser, `src/browser`.
 - **dropped**: network, films, editor, DOS, copy protection, debugging, or not compiled.
+
+`WIN32LIB`, the first release's library, is not compiled: `SDLLIB` replaces it, so it has no rows. Of `WINVQ`, the player for films, the game needs nothing.
 
 A `.cpp` and its `.h` are one row, as they become one file. Lines are without comments and blank lines. "Needs" and "Needed by" count calls, fields, variables and base classes; the most used come first. Almost everything needs these files, so the column "Needs" leaves them out:
 
