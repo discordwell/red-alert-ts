@@ -143,6 +143,7 @@ for (let tick = 0; tick < run.ticks; tick++) {
   Main_Loop(
     () => {
       player?.read()
+      shown?.begin()
       for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
     },
     () => {

@@ -23,6 +23,8 @@ export class Shown {
   private readonly pixel: number[]
   private readonly record = Buffer.alloc(RECORD)
   private readonly colors = new ColorCycle()
+  /** The tick has begun, and its page is not drawn yet. */
+  private waiting = false
   /** The sixtieths of a second that are over: how long the ticks up to here were shown. */
   private clock = 0
 
@@ -31,13 +33,19 @@ export class Shown {
     this.every = Number(options.every ?? 1)
     this.pixel = options.pixel?.split(' ').map(Number) ?? []
     const Render = GScreenClass.prototype.Render
-    const page = this.record.subarray(4 + COLORS)
-    const palette = this.record.subarray(4, 4 + COLORS)
+    const take = () => this.take()
     GScreenClass.prototype.Render = function (this: GScreenClass): void {
       Render.call(this)
-      SeenBuff.To_Buffer(0, 0, WIDTH, HEIGHT, page)
-      palette.set(CurrentPalette.Data)
+      take()
     }
+  }
+
+  /** Keeps what the player sees, if this is the first Render of the tick: the game's logic can call it again. */
+  private take(): void {
+    if (!this.waiting) return
+    this.waiting = false
+    SeenBuff.To_Buffer(0, 0, WIDTH, HEIGHT, this.record.subarray(4 + COLORS))
+    this.record.set(CurrentPalette.Data, 4)
   }
 
   /** The mission is loaded. The original fades to its colours here. */
@@ -45,8 +53,14 @@ export class Shown {
     GamePalette.Set()
   }
 
-  /** Behind the game's logic. The page is the one that Render left before it. */
+  /** The tick begins. */
+  begin(): void {
+    this.waiting = true
+  }
+
+  /** Behind the game's logic. */
   write(tick: number): void {
+    this.take() // a dialog kept the game from drawing
     Manage_Messages(this.clock + 1)
     if (this.file === null || tick % this.every !== 0) return
     this.record.writeInt32LE(tick)
