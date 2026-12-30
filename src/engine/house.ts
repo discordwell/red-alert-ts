@@ -1678,7 +1678,7 @@ export class HouseClass {
         }
       }
 
-      if ((G.Debug_Flag || Session.Type !== GAME_NORMAL) && !G.ScenarioInit && this.IsHuman) {
+      if (Session.Type !== GAME_NORMAL && !G.ScenarioInit && this.IsHuman) {
         const buffer = sprintf(Text_String(TXT_AT_WAR), this.IniName, HouseClass.As_Pointer(house)!.IniName)
         Session.Messages.Add_Message(null, 0, buffer, this.RemapColor, MESSAGE_STYLE, Int_Times_Fixed(TICKS_PER_MINUTE, Rule.MessageDelay))
         Map.Flag_To_Redraw(false)
@@ -2629,7 +2629,8 @@ export class HouseClass {
           let max_count = 0
           for (let j = 0; j < Session.NumScores; j++) {
             let count = 0
-            // An error of the original: it starts at the number of names, behind the last game, and finds no -1 there. So the first one always goes.
+            // An error of the original: it starts at the number of names, behind the last game, and finds no -1 there. So the first
+            // name always goes.
             for (let k = Session.NumScores - 1; k >= 0; k--) {
               if (Session.Score[j]!.Kills[k] === -1) {
                 count++
