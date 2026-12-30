@@ -4,36 +4,7 @@ The engine of Command & Conquer: Red Alert (1996), translated into TypeScript fr
 
 It is not made or supported by Electronic Arts. The C++ is under the GPL v3 with additional terms (`LICENSE.md`), and so is this. The game's data is not in this repository.
 
-## Play it
-
-You need Node 24, pnpm, and the game's files from a copy of your own: `REDALERT.MIX` and `MAIN.MIX` of the disc, or the MIX files that these contain.
-
-```sh
-pnpm install
-node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose the files
-```
-
-The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
-It runs in Chrome, Firefox and Safari from 2023 or later. Safari deletes what a page has kept, files and games, after seven days of use without a visit to it; a game that is saved to a file stays.
-There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
-
-Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees more than a short pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes in play, or every six where it takes more than a twentieth of a second.
-
-The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
-
-| Key | What it does |
-|---|---|
-| Escape, space | Options. The game stands still. In Firefox and Safari Escape also ends the full screen |
-| Ctrl and 1 to 0; the number; with shift; with alt | Makes a group; selects it; adds it to the selection; selects and shows it |
-| Ctrl and click; alt and click | Fires at anything; moves there, also onto something |
-| S, G, X, F | Stop, guard the area, scatter, keep formation |
-| N, B, E, H | Next one, previous one, all in view, home |
-| T, Y, U | Repair, sell, map |
-| Up, down | Moves the sidebar |
-| Ctrl and F9 to F12; the key | Remembers a place; goes there. On a Mac with fn, and F11 may belong to the system |
-| Right click | Lets go of whatever is selected or about to be placed |
-
-The options also offer what the game of 1996 had not. All of it is off until you switch it on, and none changes a rule of the game: the arrow keys scroll the map, the wheel moves the column of the sidebar under the pointer, the mouse stays in the window (for a second screen; Escape frees it and opens the options), and the game pauses while another window is in use.
+How to play it stands [below the table](#play-it).
 
 ## How far it is
 
@@ -102,3 +73,45 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** | **all 12000** | **all 38625** | **all 24565** |
 
 <!-- to here -->
+
+## Play it
+
+You need Node 24, pnpm, and the game's files from a copy of your own: `REDALERT.MIX` and `MAIN.MIX` of the disc, or the MIX files that these contain.
+
+```sh
+pnpm install
+node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose the files
+```
+
+The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
+It runs in Chrome, Firefox and Safari from 2023 or later. Safari deletes what a page has kept, files and games, after seven days of use without a visit to it; a game that is saved to a file stays.
+There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
+
+Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees more than a short pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes in play, or every six where it takes more than a twentieth of a second.
+
+The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
+
+| Key | What it does |
+|---|---|
+| Escape, space | Options. The game stands still. In Firefox and Safari Escape also ends the full screen |
+| Ctrl and 1 to 0; the number; with shift; with alt | Makes a group; selects it; adds it to the selection; selects and shows it |
+| Ctrl and click; alt and click | Fires at anything; moves there, also onto something |
+| S, G, X, F | Stop, guard the area, scatter, keep formation |
+| N, B, E, H | Next one, previous one, all in view, home |
+| T, Y, U | Repair, sell, map |
+| Up, down | Moves the sidebar |
+| Ctrl and F9 to F12; the key | Remembers a place; goes there. On a Mac with fn, and F11 may belong to the system |
+| Right click | Lets go of whatever is selected or about to be placed |
+
+The options also offer what the game of 1996 had not. All of it is off until you switch it on, and none changes a rule of the game: the arrow keys scroll the map, the wheel moves the column of the sidebar under the pointer, the mouse stays in the window (for a second screen; Escape frees it and opens the options), and the game pauses while another window is in use.
+
+## Judge it
+
+The table is made by a tool that runs the original and the port side by side and compares all objects, houses, triggers and random numbers after each tick. To repeat it on Linux, with clang, cmake, ninja and the 32-bit C++ libraries:
+
+```sh
+git clone https://github.com/Daft-Freak/CnC_and_Red_Alert build/fork && git -C build/fork checkout b181326e2b4228ca57c93e03a0c9db9c6d0bf70f
+tools/original/build.sh build/fork build/original native
+node tools/data.ts ADDRESS    # or put the MIX files of your own copy into data/
+node judge/run.ts             # every mission; judge/run.ts says what else it can do
+```
