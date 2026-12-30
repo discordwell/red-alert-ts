@@ -115,9 +115,11 @@ export function Remember_Start(): void {
   // Broad before deep, so that an export is always known by its own name.
   const found = Object.entries(Exports)
   for (const [path, value] of found) found.push(...Find(value, path))
-  const writer = new Writer(new Map(), new Map())
-  for (const path of Start.keys()) Start.set(path, JSON.stringify(writer.Fixed(At.get(path)!, path)))
+  const writer = new Writer(Known_Places(), new Map())
+  for (const path of Start.keys()) Start.set(path, writer.Fixed(At.get(path)!, path))
 }
+
+const Known_Places = (): Map<object, string> => new Map(Array.from(Places, ([object, path]) => [object, `["at",${JSON.stringify(path)}]`]))
 
 /** Notes an object that is always there. Returns what it holds. */
 function Find(value: unknown, path: string): [path: string, value: unknown][] {
@@ -150,15 +152,16 @@ const Keys_Of = (object: object, path: string): string[] =>
 class Writer {
   readonly Classes: SavedGame['Classes'] = {}
   readonly Files: SavedGame['Files'] = {}
-  private readonly InHeap: ReadonlyMap<object, Stored>
+  /** What is written of the objects that are always there. */
+  private readonly Known: ReadonlyMap<object, string>
   private readonly InFile: ReadonlyMap<ArrayBufferLike, { Name: string; Size: number; Offset: number }>
   /** The objects that are written, by the order in which that began. */
   private readonly Written = new Map<object, number>()
   /** The names that lead to what is being written. */
   private readonly Path: (string | number)[] = []
 
-  constructor(in_heap: Writer['InHeap'], in_file: Writer['InFile']) {
-    this.InHeap = in_heap
+  constructor(known: Writer['Known'], in_file: Writer['InFile']) {
+    this.Known = known
     this.InFile = in_file
   }
 
@@ -166,74 +169,83 @@ class Writer {
     throw new Error(`A saved game cannot hold ${this.Path.join('.')}: ${why}. If it is no state of a game, say so in LEFT_OUT of saveload.ts`)
   }
 
-  private Value(value: unknown, key: string | number): Stored {
-    if (value === null || typeof value === 'boolean' || typeof value === 'string') return value
-    if (typeof value === 'number' && Number.isFinite(value)) return value
-    if (value === undefined) return ['undefined']
+  private Value(value: unknown, key: string | number): string {
+    if (value === null) return 'null'
+    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return String(value)
+    if (typeof value === 'string') return JSON.stringify(value)
+    if (value === undefined) return '["undefined"]'
     this.Path.push(key)
     if (typeof value !== 'object') this.Refuse(`it is ${String(value).slice(0, 80)}`)
-    const stored = this.Reference(value)
+    const text = this.Reference(value)
     this.Path.pop()
-    return stored
+    return text
   }
 
-  private Reference(object: object): Stored {
-    const path = Places.get(object)
-    if (path !== undefined) return ['at', path]
-    const place = this.InHeap.get(object)
+  private Reference(object: object): string {
+    const place = this.Known.get(object)
     if (place !== undefined) return place
     const number = this.Written.get(object)
-    if (number !== undefined) return ['again', number]
+    if (number !== undefined) return `["again",${number}]`
     this.Written.set(object, this.Written.size)
 
-    if (Array.isArray(object)) return ['list', ...this.List(object)]
-    if (object instanceof ArrayBuffer) return ['bytes', ...new Uint8Array(object)]
+    if (Array.isArray(object)) return `["list"${After(this.List(object))}]`
+    if (object instanceof ArrayBuffer) return `["bytes"${After(new Uint8Array(object).join())}]`
     if (ArrayBuffer.isView(object)) {
       const file = this.InFile.get(object.buffer)
       if (file !== undefined) {
         this.Files[file.Name] = file.Size
-        return ['file', file.Name, object.byteOffset - file.Offset, object.byteLength]
+        return `["file","${file.Name}",${object.byteOffset - file.Offset},${object.byteLength}]`
       }
-      const type = Object.keys(Views).find((name) => object instanceof Views[name]!) ?? this.Refuse('Views does not have its type')
-      return ['view', type, this.Value(object.buffer, 'buffer'), object.byteOffset, (object as View).length]
+      const view = object as View
+      if (!(view[Symbol.toStringTag] in Views)) this.Refuse('Views does not have its type')
+      return `["view","${view[Symbol.toStringTag]}",${this.Value(view.buffer, 'buffer')},${view.byteOffset},${view.length}]`
     }
     const prototype: object = Object.getPrototypeOf(object)
     if (prototype === Object.prototype) return this.Named(object, Object.keys(object))
     const name = Names.get(prototype) ?? this.Refuse('all.ts does not export its class')
-    return ['new', name, ...this.Instance(object, name)]
+    return `["new","${name}"${After(this.Instance(object, name))}]`
   }
 
-  private List(list: readonly unknown[]): Stored[] {
+  private List(list: readonly unknown[]): string {
     // The names of fields come behind the numbers.
     const last = Object.keys(list).at(-1)
     if (last !== undefined && !(Number(last) < list.length)) this.Refuse(`it is a list with the field ${last}`)
-    return Array.from(list, (value, index) => this.Value(value, index))
+    let text = ''
+    for (let index = 0; index < list.length; index++) text += (index === 0 ? '' : ',') + this.Value(list[index], index)
+    return text
   }
 
-  private Named(object: object, keys: readonly string[]): Named {
-    return Object.fromEntries(keys.map((key) => [key, this.Value((object as Fields)[key], key)]))
+  private Named(object: object, keys: readonly string[]): string {
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${this.Value((object as Fields)[key], key)}`).join()}}`
   }
 
-  private Instance(object: object, name: string): Stored[] {
+  private Instance(object: object, name: string): string {
     const keys = Object.keys(object)
     const fields = (this.Classes[name] ??= keys)
-    const odd = keys.length < fields.length ? fields[keys.length] : keys.find((key, index) => key !== fields[index])
-    if (odd !== undefined) this.Refuse(`not every ${name} has the field ${odd}`)
-    return keys.map((key) => this.Value((object as Fields)[key], key))
+    let text = ''
+    for (let index = 0; index < Math.max(keys.length, fields.length); index++) {
+      const key = keys[index]!
+      if (key !== fields[index]) this.Refuse(`not every ${name} has the field ${fields[index] ?? key}`)
+      text += (index === 0 ? '' : ',') + this.Value((object as Fields)[key], key)
+    }
+    return text
   }
 
   /** What is in an object that is always there. */
-  Fixed(object: object, path: string): Stored[] | Named {
+  Fixed(object: object, path: string): string {
     this.Path.splice(0, Infinity, path)
-    if (ArrayBuffer.isView(object)) return [...(object as View)]
-    return Array.isArray(object) ? this.List(object) : this.Named(object, Keys_Of(object, path))
+    if (ArrayBuffer.isView(object)) return `[${(object as View).join()}]`
+    return Array.isArray(object) ? `[${this.List(object)}]` : this.Named(object, Keys_Of(object, path))
   }
 
-  Place(object: object, path: string, id: number): Stored[] {
+  Place(object: object, path: string, id: number): string {
     this.Path.splice(0, Infinity, path, id)
-    return this.Instance(object, Names.get(Object.getPrototypeOf(object))!)
+    return `[${this.Instance(object, Names.get(Object.getPrototypeOf(object))!)}]`
   }
 }
+
+/** The rest of a list that has begun. */
+const After = (values: string): string => (values === '' ? '' : `,${values}`)
 
 /** The whole game as text. Load_Game takes it, in this program or in another run of it with the same data. */
 export function Save_Game(): string {
@@ -242,35 +254,36 @@ export function Save_Game(): string {
     if (value !== Exports[name] && !(name in VARIABLES) && !(name in LEFT_OUT)) throw new Error(`A saved game does not hold the variable ${name}. It belongs into VARIABLES or LEFT_OUT of saveload.ts`)
   }
 
-  const in_heap = new Map<object, Stored>()
-  for (const [path, heap] of Heaps) for (let id = 0; id < heap.Length(); id++) in_heap.set(heap.Raw_Ptr(id), ['at', path, id])
+  const known = Known_Places()
+  for (const [path, heap] of Heaps) for (let id = 0; id < heap.Length(); id++) known.set(heap.Raw_Ptr(id), `["at","${path}",${id}]`)
   const in_file = new Map(MixFileClass.MixList.map((mixfile) => {
     const data = mixfile.Content({ CRC: 0, Offset: 0, Size: mixfile.DataSize })
     return [data.buffer, { Name: mixfile.Filename, Size: mixfile.DataSize, Offset: data.byteOffset }]
   }))
-  const Text_Of = (object: object) => JSON.stringify(new Writer(in_heap, in_file).Place(object, '', 0))
+  const Text_Of = (object: object) => new Writer(known, in_file).Place(object, '', 0)
 
-  const writer = new Writer(in_heap, in_file)
-  const variables = Object.fromEntries(Object.keys(VARIABLES).map((name) => [name, (Engine as unknown as Fields)[name] as number]))
-  const game: SavedGame = {
-    Variables: variables, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [],
-  }
+  const writer = new Writer(known, in_file)
+  const fixed: string[] = []
   for (const [path, start] of Start) {
     const content = writer.Fixed(At.get(path)!, path)
-    if (JSON.stringify(content) !== start) game.Fixed.push([path, content])
+    if (content !== start) fixed.push(`[${JSON.stringify(path)},${content}]`)
   }
-  for (const [path, heap] of Heaps) {
+  const heaps = Array.from(Heaps, ([path, heap]) => {
     const active = heap.ActivePointers.map((object) => heap.ID(object))
     const blank = Text_Of(Make_Blank(heap))
-    const places: [number, Stored[]][] = []
+    const places: string[] = []
     for (let id = 0; id < heap.Length(); id++) {
       const object = heap.Raw_Ptr(id)
       // An object that is gone stays in its place until the next one comes, and somebody may still look at it.
-      if (heap['FreeFlag'][id] !== 0 || Text_Of(object) !== blank) places.push([id, writer.Place(object, path, id)])
+      if (heap['FreeFlag'][id] !== 0 || Text_Of(object) !== blank) places.push(`[${id},${writer.Place(object, path, id)}]`)
     }
-    game.Heaps.push([path, active, places])
+    return `["${path}",[${active}],[${places}]]`
+  })
+  const variables = Object.fromEntries(Object.keys(VARIABLES).map((name) => [name, (Engine as unknown as Fields)[name] as number]))
+  const game: Omit<SavedGame, 'Fixed' | 'Heaps'> = {
+    Variables: variables, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes,
   }
-  return JSON.stringify(game)
+  return `${JSON.stringify(game).slice(0, -1)},"Fixed":[${fixed}],"Heaps":[${heaps}]}`
 }
 
 /** What is in a place that was never used. The heaps were made in tick 0, and a timer notes the tick in which it is made. */

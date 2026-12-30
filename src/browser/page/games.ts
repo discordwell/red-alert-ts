@@ -65,18 +65,23 @@ function Put(store: IDBObjectStore, game: SavedGame, time: number, replaced: num
 
 /** The game that this tab has saved without being asked. */
 let automatic: number | null = null
+/** How many milliseconds that took, and how many nobody sees: at the usual speed a tick is shown for 50. */
+let cost = Infinity
+const UNSEEN = 50
 
-/**
- * Saves the game without being asked, in place of what this tab saved so before. It takes a tenth of a second, so nobody may be playing. The page may go away at
- * once after it: then the game is there all the same.
- */
+/** While somebody plays. On a slow computer nothing is saved then. */
+export const Keep_In_Play = (): void => void (cost < UNSEEN && Keep_By_Itself())
+
+/** Saves the game without being asked, in place of what this tab saved so before. The page may go away at once after it: then the game is there all the same. */
 export async function Keep_By_Itself(): Promise<void> {
   // A tab that closes tells it twice.
   if (!G.GameActive || (automatic !== null && Date.now() - automatic < 1000)) return
   try {
     const store = Store_Now('games')
     if (store === undefined) return
+    const start = performance.now()
     const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Current_Game() }
+    cost = performance.now() - start
     const time = Now()
     const replaced = automatic
     automatic = time

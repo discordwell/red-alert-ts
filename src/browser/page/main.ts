@@ -2,7 +2,7 @@
 
 import {
   Frame, G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen,
-  Session, TBLACK, THEME_NONE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme,
+  Session, TBLACK, THEME_NONE, TIMER_MINUTE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme,
   type Fame,
 } from '../../engine/all.ts'
 import { Manage_Messages } from '../draw/msglist.ts'
@@ -11,7 +11,7 @@ import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } 
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
-import { Keep_By_Itself, Load_Dialog, Remember_Unplayed } from './games.ts'
+import { Keep_By_Itself, Keep_In_Play, Load_Dialog, Remember_Unplayed } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Fade_To, Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
@@ -32,6 +32,7 @@ const loop = new LoopClass(() => {
   sound.Call_Back()
   if (loop.IsRunning) Manage_Messages(loop.TickCount)
   if (loop.IsRunning && Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
+  if (loop.IsRunning && loop.TickCount % (2 * TIMER_MINUTE) === 0) Keep_In_Play()
 })
 const sound = new PageSound(() => loop.TickCount)
 const Play_Sample = (name: string, volume: number): void => sound.Play(name, volume)
