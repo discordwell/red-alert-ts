@@ -20,7 +20,7 @@
 
 import {
   ANIM_MINE_EXP1, AnimClass, As_Coord, As_Trigger, ChronalVortex, Distance, Factories, G, GAME_NORMAL, HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HouseClass, Int_Times_Fixed,
-  Is_Target_Trigger, LayerClass, LogicTriggers, Map, ObjectClass, RTTI_BUILDING, RTTI_INFANTRY, Rule, Scen, Session, Shake_The_Screen, Sound_Effect_Voctype_Fixed_Int_Short_Housestype,
+  Is_Target_Trigger, LayerClass, LogicTriggers, Map, ObjectClass, RTTI_BUILDING, RTTI_INFANTRY, Rule, Scen, Session, Shake_The_Screen, Sound_Effect,
   Special, Teams, TEVENT_ALL_BRIDGES_DESTROYED, TEVENT_GLOBAL_CLEAR, TEVENT_GLOBAL_SET, TEVENT_MISSION_TIMER_EXPIRED, TEVENT_TIME, TICKS_PER_MINUTE, TICKS_PER_SECOND, VOC_KABOOM15,
   VOC_SONAR, WARHEAD_AP,
 } from './all.ts'
@@ -99,7 +99,7 @@ export class LogicClass extends LayerClass<ObjectClass> {
     ** If there's a time quake, handle it here.
     */
     if (G.TimeQuake) {
-      Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_KABOOM15)
+      Sound_Effect(VOC_KABOOM15)
       Shake_The_Screen(8)
     }
 
@@ -177,7 +177,7 @@ export class LogicClass extends LayerClass<ObjectClass> {
     if (Session.Type !== GAME_NORMAL && Scen.AutoSonarTimer.Value() === 0) {
       if (G.bAutoSonarPulse) {
         Map.Activate_Pulse()
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SONAR)
+        Sound_Effect(VOC_SONAR)
         G.bAutoSonarPulse = false
       }
       Scen.AutoSonarTimer.Set(TICKS_PER_SECOND * 40)

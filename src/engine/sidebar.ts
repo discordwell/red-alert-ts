@@ -138,7 +138,7 @@ export class SidebarClass extends PowerClass {
     throw new Untranslated('SidebarClass::Draw_It')
   }
 
-  override Refresh_Cells(_cell: number, _list: Int16Array | null): void {
+  override Refresh_Cells(_cell: number, _list: readonly number[]): void {
     throw new Untranslated('SidebarClass::Refresh_Cells')
   }
 
