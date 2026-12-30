@@ -18,42 +18,56 @@
 
 // Translated to TypeScript and changed: UTRACKER.CPP and its header.
 
-import { Untranslated } from './all.ts'
-
+/** Counts by type what a house built, lost or destroyed. */
 export class UnitTrackerClass {
-  UnitTotals: Int32Array | null = null
-  UnitCount: number = 0
-  InNetworkFormat: number = 0
+  UnitTotals: Int32Array
+  UnitCount: number
+  InNetworkFormat = 0
 
-  Increment_Unit_Total(_unit_type: number): void {
-    throw new Untranslated('UnitTrackerClass::Increment_Unit_Total')
+  constructor(unit_count: number) {
+    this.UnitTotals = new Int32Array(unit_count)
+    this.UnitCount = unit_count
   }
 
-  Decrement_Unit_Total(_unit_type: number): void {
-    throw new Untranslated('UnitTrackerClass::Decrement_Unit_Total')
+  Increment_Unit_Total(unit_type: number): void {
+    this.UnitTotals[unit_type]!++
+  }
+
+  Decrement_Unit_Total(unit_type: number): void {
+    this.UnitTotals[unit_type]!--
   }
 
   Clear_Unit_Total(): void {
-    throw new Untranslated('UnitTrackerClass::Clear_Unit_Total')
+    this.UnitTotals.fill(0)
   }
 
-  Get_Unit_Total(_unit_type: number): number {
-    throw new Untranslated('UnitTrackerClass::Get_Unit_Total')
-  }
-
-  Get_All_Totals(): Int32Array | null {
-    throw new Untranslated('UnitTrackerClass::Get_All_Totals')
+  Get_All_Totals(): Int32Array {
+    return this.UnitTotals
   }
 
   Get_Unit_Count(): number {
-    throw new Untranslated('UnitTrackerClass::Get_Unit_Count')
+    return this.UnitCount
   }
 
+  /** The highest byte first, as a network wants it. */
   To_Network_Format(): void {
-    throw new Untranslated('UnitTrackerClass::To_Network_Format')
+    if (!this.InNetworkFormat) {
+      this.Swap_Bytes()
+    }
+    this.InNetworkFormat = 1 // Flag that data is now in network format
   }
 
   To_PC_Format(): void {
-    throw new Untranslated('UnitTrackerClass::To_PC_Format')
+    if (this.InNetworkFormat) {
+      this.Swap_Bytes()
+    }
+    this.InNetworkFormat = 0 // Flag that data is now in PC format
+  }
+
+  private Swap_Bytes(): void {
+    const view = new DataView(this.UnitTotals.buffer)
+    for (let i = 0; i < this.UnitCount; i++) {
+      view.setInt32(i * 4, view.getInt32(i * 4, true), false)
+    }
   }
 }

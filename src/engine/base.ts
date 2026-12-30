@@ -18,54 +18,142 @@
 
 // Translated to TypeScript and changed: BASE.CPP and its header.
 
-import { BuildingClass, CCINIClass, Untranslated } from './all.ts'
+import {
+  BuildingClass, BuildingTypeClass, CCINIClass, Coord_Cell, HOUSE_NONE, RTTI_BUILDING, STRUCT_NONE, BuildingTypes, G, HouseTypes, Map,
+  type ObjectClass,
+} from './all.ts'
 
+/** A building that belongs to the base of the computer, and its cell. */
 export class BaseNodeClass {
-  Type: number = 0
-  Cell: number = 0
+  Type: number
+  Cell: number
+
+  constructor(building: number, cell: number) {
+    this.Type = building
+    this.Cell = cell
+  }
 }
 
+/** The pre-built base of the computer in a mission: what it builds, and builds again, in this order. */
 export class BaseClass {
-  Nodes: unknown = null // DynamicVectorClass<BaseNodeClass>
-  House: number = 0
+  Nodes: BaseNodeClass[] = []
+  House = 0
 
   Init(): void {
-    throw new Untranslated('BaseClass::Init')
+    this.House = HOUSE_NONE
+    this.Nodes.length = 0
   }
 
-  Read_INI(_ini: CCINIClass): void {
-    throw new Untranslated('BaseClass::Read_INI')
+  Is_Built(index: number): boolean {
+    return this.Get_Building(index) !== null
+  }
+
+  Get_Building(index: number): BuildingClass | null {
+    const node = this.Nodes[index]!
+    const cellptr = Map.Array[node.Cell]!
+
+    /*
+    ** Check the location on the map where this building should be; if it's
+    ** there, return a pointer to it.
+    */
+    const obj: (ObjectClass | null)[] = [cellptr.Cell_Building()]
+    for (const overlapper of cellptr.Overlapper) {
+      if (overlapper !== null) {
+        obj.push(overlapper)
+      }
+    }
+
+    for (const it of obj) {
+      if (it !== null &&
+        Coord_Cell(it.Coord) === node.Cell &&
+        it.What_Am_I() === RTTI_BUILDING &&
+        BuildingTypes.Raw_Ptr((it as BuildingClass).Class).Type === node.Type) {
+
+        return it as BuildingClass
+      }
+    }
+
+    return null
+  }
+
+  Is_Node(obj: BuildingClass): boolean {
+    return this.Get_Node_Building(obj) !== null
+  }
+
+  Get_Node_Building(obj: BuildingClass): BaseNodeClass | null {
+    for (const node of this.Nodes) {
+      if (BuildingTypes.Raw_Ptr(obj.Class).Type === node.Type && Coord_Cell(obj.Coord) === node.Cell) {
+        return node
+      }
+    }
+    return null
+  }
+
+  Get_Node_Int(index: number): BaseNodeClass {
+    return this.Nodes[index]!
+  }
+
+  Get_Node_Cell(cell: number): BaseNodeClass | null {
+    for (const node of this.Nodes) {
+      if (cell === node.Cell) {
+        return node
+      }
+    }
+    return null
+  }
+
+  /** The first building of the list that does not stand, of this type or of any. */
+  Next_Buildable(type: number = STRUCT_NONE): BaseNodeClass | null {
+    for (let i = 0; i < this.Nodes.length; i++) {
+      const node = this.Nodes[i]!
+
+      /*
+      ** For STRUCT_NONE, return the first hole found
+      */
+      if (type === STRUCT_NONE) {
+        if (!this.Is_Built(i)) {
+          return node
+        }
+      } else {
+        /*
+        ** For a "real" building type, return the first hold for that type
+        */
+        if (node.Type === type && !this.Is_Built(i)) {
+          return node
+        }
+      }
+    }
+
+    return null
+  }
+
+  Read_INI(ini: CCINIClass): void {
+    /*
+    **	First, determine the house of the human player, and set the Base's house
+    **	accordingly.
+    */
+    this.House = ini.Get_HousesType(BaseClass.INI_Name(), 'Player', HouseTypes.Raw_Ptr(G.PlayerPtr!.Class).House)
+
+    /*
+    **	Read the number of buildings that will go into the base node list
+    */
+    const count = ini.Get_Int(BaseClass.INI_Name(), 'Count', 0)
+
+    /*
+    **	Read each entry in turn, in the same order they were written out.
+    */
+    for (let i = 0; i < count; i++) {
+      /*
+      ** Get an INI entry: the type of the building and its cell. As strtok does, this passes over empty parts.
+      */
+      const uname = `${i}`.padStart(3, '0')
+      const [type = '', cell = ''] = ini.Get_String(BaseClass.INI_Name(), uname, null, 128).split(',').filter((part) => part !== '')
+
+      this.Nodes.push(new BaseNodeClass(BuildingTypeClass.From_Name(type), (Number.parseInt(cell, 10) << 16) >> 16))
+    }
   }
 
   static INI_Name(): string {
-    throw new Untranslated('BaseClass::INI_Name')
-  }
-
-  Is_Built(_index: number): boolean {
-    throw new Untranslated('BaseClass::Is_Built')
-  }
-
-  Get_Building(_index: number): BuildingClass | null {
-    throw new Untranslated('BaseClass::Get_Building')
-  }
-
-  Is_Node(_obj: BuildingClass | null): boolean {
-    throw new Untranslated('BaseClass::Is_Node')
-  }
-
-  Get_Node_Building(_obj: BuildingClass | null): BaseNodeClass | null {
-    throw new Untranslated('BaseClass::Get_Node')
-  }
-
-  Get_Node_Int(_index: number): BaseNodeClass | null {
-    throw new Untranslated('BaseClass::Get_Node')
-  }
-
-  Get_Node_Cell(_cell: number): BaseNodeClass | null {
-    throw new Untranslated('BaseClass::Get_Node')
-  }
-
-  Next_Buildable(_type?: number): BaseNodeClass | null {
-    throw new Untranslated('BaseClass::Next_Buildable')
+    return 'Base'
   }
 }

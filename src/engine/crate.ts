@@ -18,45 +18,111 @@
 
 // Translated to TypeScript and changed: CRATE.CPP and its header.
 
-import { CDTimerClass, Untranslated, type Ref } from './all.ts'
+import {
+  CDTimerClass, Int_Times_Fixed, OVERLAY_NONE, OVERLAY_STEEL_CRATE, OVERLAY_WATER_CRATE, OVERLAY_WOOD_CRATE, OverlayClass, Percent_Chance,
+  Random_Pick, SPEED_FLOAT, SPEED_FOOT, SPEED_TRACK, TICKS_PER_MINUTE, G, Map, Rule, type Ref,
+} from './all.ts'
 
+/** Keeps track of one crate on the map. */
 export class CrateClass {
-  Timer: CDTimerClass = new CDTimerClass()
-  Cell: number = 0
+  Timer = new CDTimerClass()
+  Cell = -1
 
   Init(): void {
-    throw new Untranslated('CrateClass::Init')
-  }
-
-  Create_Crate(_cell: number): boolean {
-    throw new Untranslated('CrateClass::Create_Crate')
-  }
-
-  Is_Here(_cell: number): boolean {
-    throw new Untranslated('CrateClass::Is_Here')
+    this.Make_Invalid()
   }
 
   Remove_It(): boolean {
-    throw new Untranslated('CrateClass::Remove_It')
+    if (this.Is_Valid()) {
+      CrateClass.Get_Crate(this.Cell)
+      this.Make_Invalid()
+      return true
+    }
+    return false
+  }
+
+  Create_Crate(cell: number): boolean {
+    /*
+    **	Remove any existing crate that this crate class is tracking.
+    */
+    this.Remove_It()
+
+    /*
+    **	Try to place a new crate at the cell specified.
+    */
+    const place = { Value: cell }
+    if (CrateClass.Put_Crate(place)) {
+      this.Cell = place.Value
+      this.Timer.Set(Random_Pick(Int_Times_Fixed(TICKS_PER_MINUTE / 2, Rule.CrateTime), Int_Times_Fixed(TICKS_PER_MINUTE * 2, Rule.CrateTime)))
+      this.Timer.Start()
+      return true
+    }
+    return false
+  }
+
+  Is_Here(cell: number): boolean {
+    return this.Is_Valid() && cell === this.Cell
   }
 
   Is_Expired(): boolean {
-    throw new Untranslated('CrateClass::Is_Expired')
+    return this.Is_Valid() && this.Timer.Value() === 0
   }
 
   Is_Valid(): boolean {
-    throw new Untranslated('CrateClass::Is_Valid')
+    return this.Cell !== -1
   }
 
-  static Put_Crate(_cell: Ref<number>): boolean {
-    throw new Untranslated('CrateClass::Put_Crate')
+  /** Puts a crate on the map. Where the cell is taken, it picks others until one is free, and `cell` becomes that one. */
+  static Put_Crate(cell: Ref<number>): boolean {
+    const old = G.ScenarioInit
+    G.ScenarioInit = 0
+
+    if (Map.In_Radar(cell.Value)) {
+      let cellptr = Map.Array[cell.Value]!
+
+      while (cellptr.Overlay !== OVERLAY_NONE && !cellptr.Is_Clear_To_Build(SPEED_FLOAT) && !cellptr.Is_Clear_To_Build(SPEED_FOOT)) {
+        cell.Value = Map.Pick_Random_Location()
+
+        if (Percent_Chance(Int_Times_Fixed(100, Rule.WaterCrateChance))) {
+          cell.Value = Map.Nearby_Location(cell.Value, SPEED_FLOAT)
+        } else {
+          cell.Value = Map.Nearby_Location(cell.Value, SPEED_TRACK)
+        }
+        cellptr = Map.Array[cell.Value]!
+      }
+
+      if (cellptr.Is_Clear_To_Build(SPEED_FLOAT)) {
+        OverlayClass.New(OVERLAY_WATER_CRATE, cell.Value)
+      } else {
+        OverlayClass.New(OVERLAY_WOOD_CRATE, cell.Value)
+      }
+      G.ScenarioInit = old
+      return true
+    }
+
+    G.ScenarioInit = old
+    return false
   }
 
-  static Get_Crate(_cell: number): boolean {
-    throw new Untranslated('CrateClass::Get_Crate')
+  static Get_Crate(cell: number): boolean {
+    if (Map.In_Radar(cell)) {
+      const cellptr = Map.Array[cell]!
+
+      if (cellptr.Overlay === OVERLAY_WOOD_CRATE ||
+        cellptr.Overlay === OVERLAY_STEEL_CRATE ||
+        cellptr.Overlay === OVERLAY_WATER_CRATE) {
+
+        cellptr.Overlay = OVERLAY_NONE
+        cellptr.OverlayData = 0
+        cellptr.Redraw_Objects()
+        return true
+      }
+    }
+    return false
   }
 
   Make_Invalid(): void {
-    throw new Untranslated('CrateClass::Make_Invalid')
+    this.Cell = -1
+    this.Timer.Stop()
   }
 }
