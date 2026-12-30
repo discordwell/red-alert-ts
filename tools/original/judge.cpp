@@ -915,6 +915,7 @@ static void Set_Skirmish(char const *file)
 	Session.Options.Tiberium = v[7];
 	BuildLevel = v[8];
 	Special.IsShadowGrow = v[9];
+	Special.IsCaptureTheFlag = Rule.IsMPCaptureTheFlag;
 	Special.IsTGrowth = Rule.IsTGrowth = Special.IsTSpread = Rule.IsTSpread = Session.Options.Tiberium;
 	Session.Type = GAME_SKIRMISH;
 	Session.NumPlayers = 1;

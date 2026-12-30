@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   As_Object, EventClass_Anim, EventClass_Cell, EventClass_Int, EventClass_Int_Cell, EventClass_Mission, EventClass_Mission_Speed, EventClass_Rtti_Cell, EventClass_Rtti_Int,
-  EventClass_Target, EventClass_Target_Target, EventClass_Type, G, Init_Game, Keyboard, Main_Game, Map, OutList, Tick, Session, Special, Toggle_Formation, Unselect_All,
+  EventClass_Target, EventClass_Target_Target, EventClass_Type, G, Init_Game, Keyboard, Main_Game, Map, OutList, Rule, Tick, Session, Special, Toggle_Formation, Unselect_All,
   Handle_Team, type EventClass, type FolderType,
 } from './all.ts'
 import * as defines from './defines.ts'
@@ -42,6 +42,7 @@ export function Start_Skirmish(map: string, settings: readonly number[], seed: n
   Object.assign(Session, { House, ColorIdx })
   G.BuildLevel = level
   Special.IsShadowGrow = shroud !== 0
+  Special.IsCaptureTheFlag = Rule.IsMPCaptureTheFlag
   G.CustomSeed = seed
   if (!Main_Game(null, difficulty * 2)) throw new Error(`the map ${map} does not load`)
 }

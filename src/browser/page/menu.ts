@@ -108,6 +108,7 @@ export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'fil
 /** Com_Scenario_Dialog of the original for a skirmish. Gives the difficulty, or null if the player went back. */
 async function Skirmish_Menu(): Promise<number | null> {
   const { Options } = Session
+  Special.IsCaptureTheFlag = Rule.IsMPCaptureTheFlag // The original asks for it only in games of several people.
   if (Options.AIPlayers === 0) {
     Options.Credits = Rule.MPDefaultMoney
     Options.Bases = Number(Rule.IsMPBasesOn)
