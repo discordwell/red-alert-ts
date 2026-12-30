@@ -22,15 +22,21 @@ export class Loser extends Player {
       if (this.hands.room < 20) return
       if (ra.Target_Legal(man.TarCom) || ra.Target_Legal(man.NavCom) || (planes.includes(man) && planes.length < men.length)) continue
       const found = ways(man)
-      const near = [...guns, ...foes].filter((foe) => beside(found, cellOf(foe), 4) >= 0).slice(0, 30).sort((a, b) => man.Distance_Abstract(a) - man.Distance_Abstract(b))
+      const far = Math.max(1, Math.min(4, Math.floor((man.Techno_Type_Class().PrimaryWeapon?.Range ?? 0) / 256) - 1))
+      const near = [...guns, ...foes].filter((foe) => beside(found, cellOf(foe), far) >= 0).slice(0, 30).sort((a, b) => man.Distance_Abstract(a) - man.Distance_Abstract(b))
       const foe = near[this.dice.below(Math.min(3, near.length))]
       if (foe === undefined) lost.push(man)
       else this.hands.click([man], man.Is_Weapon_Equipped() ? foe : cellOf(foe))
     }
     // The last one of them falls to his own planes, which have to land somewhere until then
     if (lost.length > 0) for (const plane of planes) if (!ra.Target_Legal(plane.TarCom) && plane.Ammo > 0) this.hands.click([plane], lost[0]!, { ctrl: true })
-    // Two by two, so that the last two may fall at once
+    // Two by two, so that the last two may fall at once. That takes luck, so they stand up anew now and then
+    const anew = lost.length === 2 && this.dice.chance(60)
     for (const [i, man] of lost.entries()) {
+      if (anew) {
+        this.hands.click([man], cellOf(lost[0]!) + this.dice.below(5) - 2 + 128 * (this.dice.below(5) - 2))
+        continue
+      }
       const other: Mine | undefined = lost[i % 2 === 0 ? i + 1 : i - 1] ?? lost[0]
       if (other !== undefined && other !== man && man.Is_Weapon_Equipped()) this.hands.click([man], other, { ctrl: true })
     }
@@ -41,6 +47,7 @@ export class Loser extends Player {
 export class Quitter extends Player {
   private readonly general: General
   private readonly loser: Loser
+  private readonly until = this.dice.pick([800, 8000, 25000])
 
   constructor(hands: Hands, seed: number, mission: string) {
     super(hands, seed)
@@ -49,7 +56,7 @@ export class Quitter extends Player {
   }
 
   override think(): void {
-    if (ra.Frame < 25000) this.general.think()
+    if (ra.Frame < this.until) this.general.think()
     else this.loser.think()
   }
 }
