@@ -37,7 +37,7 @@ import {
   THEATER_INTERIOR, TICKS_PER_MINUTE, TIMER_MINUTE, TechnoClass, TemplateTypeClass, TerrainClass, UNITF_HARVESTER, UNITF_MCV, UNIT_COUNT, UNIT_FIRST,
   UNIT_HARVESTER, UNIT_MCV, UNIT_NONE, UNIT_RA_COUNT, UnitClass, UnitTypeClass, UnitTypes, Untranslated, VESSEL_COUNT, VOC_HEAL, VOC_TESLA_ZAP,
   VOX_UPGRADE_ARMOR, VOX_UPGRADE_FIREPOWER, VOX_UPGRADE_SPEED, VesselClass, WARHEAD_FIRE, WARHEAD_HE, XY_Coord, fixed,
-  type CCPtr,
+  type CCPtr, type LayerClass,
 } from './all.ts'
 
 // The bits of Flag, the C++ union with `Occupy`. Bits 0 to 4 are the five places for infantry: center, NW, NE, SW, SE.
@@ -1005,6 +1005,7 @@ export class CellClass {
       **	Create the effect requested.
       */
       const ground = DisplayClass.Layer[LAYER_GROUND]!
+      const logic = Logic as unknown as LayerClass<ObjectClass> // Plain Logic will do once LogicClass has its base on main.
       let tospeak = false
       switch (powerup) {
         case CRATE_TIMEQUAKE:
@@ -1183,8 +1184,8 @@ export class CellClass {
           if (object.IsOwnedByPlayer) {
             Sound_Effect_Coordinate(VOC_HEAL, object.Center_Coord())
           }
-          for (let index = 0; index < Logic.Count(); index++) {
-            const obj = Logic.Objects[index]!
+          for (let index = 0; index < logic.Count(); index++) {
+            const obj = logic.Objects[index]!
 
             if (object.Is_Techno() && HouseTypes.Raw_Ptr(house.Class).House === obj.Owner()) {
               obj.Strength = (obj.Class_Of().MaxStrength << 16) >> 16
