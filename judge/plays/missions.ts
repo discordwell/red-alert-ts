@@ -5,7 +5,7 @@ import type { Foot, General } from './general.ts'
 import type { Mine } from './hands.ts'
 import { shore, zoneAt, zoneOf } from './landing.ts'
 import { danger, ways } from './paths.ts'
-import { alive, apart, cellOf, HARMLESS, nameOf } from './player.ts'
+import { alive, apart, cellOf, HARMLESS, nameOf, typeOf } from './player.ts'
 
 /** It runs from one `yield` to the next in each tick. */
 export type Script = Generator<void, void, void>
@@ -254,6 +254,57 @@ function* capture(g: General, names: RegExp): Script {
   }
 }
 
+/**
+ * Laboratories have to be taken, from east to west: whoever shoots one to pieces has lost. For each of them the tanks wait at home until there are enough, gather at
+ * a place on the way, and clear the ground around it. Four engineers follow them. `besides` is what else has to go with the last one.
+ */
+function* laboratories(g: General, places: readonly number[], sizes: readonly number[], besides: RegExp): Script {
+  const { plan, hands } = g
+  const tanks = () => g.men.filter((o) => o.What_Am_I() === ra.RTTI_UNIT && o.Is_Weapon_Equipped()) as Foot[]
+  const gather = (men: readonly Foot[], place: number, far: number) => {
+    for (const man of men) if (hands.room > 10 && alive(man) && !ra.Target_Legal(man.NavCom) && !man.In_Radio_Contact() && apart(cellOf(man), place) > far) hands.click([man], place)
+  }
+  Object.assign(plan, { wave: 1, guns: 2, refineries: 3, harvesters: 5, infantry: 8 })
+  const targets = g.foes.filter((foe) => nameOf(foe) === 'STEK').sort((a, b) => ra.Cell_X(cellOf(b)) - ra.Cell_X(cellOf(a)))
+  for (const [i, target] of targets.entries()) {
+    const [middle, place, last] = [cellOf(target), places[i]!, i === targets.length - 1]
+    const guards = (foe: Mine) => foe.Is_Weapon_Equipped() && nameOf(foe) !== 'SAM' && foe.What_Am_I() !== ra.RTTI_VESSEL && foe.What_Am_I() !== ra.RTTI_AIRCRAFT && apart(cellOf(foe), middle) < 10
+    plan.attack = false
+    for (; tanks().length < sizes[i]!; yield) {
+      const yard = g.buildings.find((b) => typeOf(b).Type === ra.STRUCT_CONST)
+      if (yard !== undefined && ra.Frame % 30 === 0) gather(tanks(), cellOf(yard) + 5, 12)
+    }
+    const [army, engineers] = [tanks(), [] as Foot[]]
+    for (const man of army) g.led.add(man)
+    g.take(/^E[13]$/) // They stay: a laboratory in their way is one that they shoot at
+    const school = (function* (): Script {
+      while (engineers.length < 4) engineers.push(yield* train(g, ra.INFANTRY_RENOVATOR, /^E6$/))
+    })()
+    const follow = () => {
+      plan.ships = false // An army without an enemy does not need any here
+      school.next()
+      if (ra.Frame % 30 === 0) gather(engineers, place, 4)
+    }
+    const there = () => army.filter(alive).every((man) => apart(cellOf(man), place) < 9)
+    for (const late = ra.Frame + 3500; !there() && ra.Frame < late; yield) {
+      follow()
+      if (ra.Frame % 20 === 0) gather(army, place, 5)
+    }
+    for (const man of army) g.led.delete(man)
+    // The way leads north, and what stands beside it belongs to it
+    plan.goal = (foe) => (last && besides.test(nameOf(foe))) || guards(foe) || (foe.Is_Weapon_Equipped() && apart(cellOf(foe), place) < 24 && Math.abs(ra.Cell_X(cellOf(foe)) - ra.Cell_X(middle)) < 12)
+    plan.attack = true
+    for (; engineers.length < 4 || g.foes.some(guards); yield) follow()
+    if (!last) {
+      for (const man of tanks()) g.led.add(man)
+      yield* g.wait(20)
+      for (const man of tanks()) g.led.delete(man)
+      plan.attack = false
+    }
+    yield* together(engineers.map((man) => enter(g, man, target)))
+  }
+}
+
 /** The nearest building of this type that is not his. */
 const nearest = (g: General, who: Foot, names: RegExp): Mine | undefined =>
   g.foes.filter((foe) => names.test(nameOf(foe))).sort((a, b) => who.Distance_Abstract(a) - who.Distance_Abstract(b))[0]
@@ -434,11 +485,8 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     }
     yield* capture(g, /^FCOM$/)
   },
-  // Both laboratories and the iron curtain, no more
-  *SCG12EA(g) {
-    g.plan.goal = (foe) => /^(STEK|IRON)$/.test(nameOf(foe))
-    g.plan.haste = 5
-  },
+  // The bomb falls when the command post in the north is hit, unless its silo has gone before. The iron curtain is the last thing that is asked for
+  SCG12EA: (g) => laboratories(g, [at(106, 62), at(55, 53)], [18, 32], /^(MSLO|IRON)$/),
   // Engineers take the radar, which must not fall to pieces, and every pen for submarines has to go
   *SCG07EA(g) {
     const radar = g.foes.find((foe) => nameOf(foe) === 'DOME')!
