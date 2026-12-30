@@ -347,7 +347,7 @@ Fields and globals that the engine reads from there:
 - **browser**: replaced by drawing, sound and input in the browser, `src/browser`.
 - **dropped**: network, films, editor, DOS, copy protection, debugging, or not compiled.
 
-`WIN32LIB`, the first release's library, is not compiled: `SDLLIB` replaces it, so it has no rows. Of `WINVQ`, the player for films, the game needs nothing.
+`WIN32LIB`, the first release's library, is not compiled: `SDLLIB` replaces it, so it has no rows. Of `WINVQ`, the player for films, `src/formats/vqa.ts` has what unpacks a film, with its assembly from the first release (`UNVQBUFF.ASM`, `SOSCODEC.ASM`, `AUDUNZAP.ASM`), which the fork rewrote or left out.
 
 A `.cpp` and its `.h` are one row, as they become one file. Lines are without comments and blank lines. "Needs" and "Needed by" count calls, fields, variables and base classes; the most used come first. Almost everything needs these files, so the column "Needs" leaves them out:
 
@@ -665,7 +665,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/mci` | Films | dropped | 191 | 0 | - | - |
 | `RA/mcimovie` | Films | dropped | 192 | 0 | - | - |
 | `RA/mpgset` | Films | dropped | 395 | 7 | toggle, gadget, ini, list, textbtn, SDLLIB/misc, SDLLIB/mouse, dialog +8 | - |
-| `WINVQ` | Player for VQA films | dropped | 6483 | 67 | SDLLIB/audio, lcwuncmp, nondosstub, SDLLIB/drawbuff, SDLLIB/font | init, conquer |
+| `WINVQ` | Player for VQA films | formats | 6483 | 67 | SDLLIB/audio, lcwuncmp, nondosstub, SDLLIB/drawbuff, SDLLIB/font | init, conquer |
 | `RA/mpu` | Clock of the processor | dropped | 20 | 0 | - | - |
 | `RA/getcpu` | Not compiled | dropped | 15 | not compiled | - | - |
 | `RA/dpmi` | DOS. Not compiled | dropped | 194 | not compiled | - | - |

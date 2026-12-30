@@ -55,6 +55,18 @@ For the bar at the top, the field, the radar, the sidebar and the palette it nam
 around them. Behind `NEXT` it compares the announcement, the score, the name, the map and, at the end of a campaign, the names of the makers, one page for each
 sixtieth of a second, with numbers that count down from -1. `--save` writes both pages and their difference as PNG. They hold the game's art, so it refuses a folder inside the repository.
 
+The films are compared by a third one. It takes all films of a folder, loose or in `MOVIES1.MIX`, `MOVIES2.MIX` or a disc's `MAIN.MIX`, and holds every picture, palette and
+sample against `ffmpeg` (5.1 or later), or against the original's own player with its own assembly:
+
+```sh
+node tools/films.ts /folder/with/films --part 1/8        # it says into how many parts to split them
+tools/original/build.sh ../original-source build/original film
+node tools/films.ts /folder/with/films --original build/original/film/film
+```
+
+Where the two disagree, the original decides. `ffmpeg` rounds a step of the sound in another way, so its samples drift off by some hundred; `films.ts` works both ways out from the
+same bytes. `ffmpeg` also uses a whole codebook in the middle of a film one picture too early and leaves out packed palettes. No film that was looked at so far has either.
+
 A run that crashes, stops early or cannot load is reported as `FAILED`, never as an agreement. `run.ts` can also hold the original against itself
 (`--port native`), against its WASM build (`--port wasm`), or against a copy with a planted fault (`--port native --fault "77 draw"`).
 

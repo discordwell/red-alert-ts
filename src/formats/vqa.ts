@@ -95,7 +95,7 @@ interface Chunk {
   readonly Size: number
 }
 
-const Pad = (size: number): number => (size + 1) & ~1
+const Pad = (size: number): number => size + (size & 1)
 
 /** The film's bytes one after the other. */
 class FilmStream {
@@ -110,7 +110,7 @@ class FilmStream {
 
   /** The next bytes, or null when there are not that many or they cannot be read. */
   async Read(count: number): Promise<Uint8Array | null> {
-    if (this.At + count > this.Start + this.Piece.length || this.At < this.Start) {
+    if (this.At + count > this.Start + this.Piece.length) {
       if (this.At + count > this.Source.Size) return null
       this.Start = this.At
       try {
