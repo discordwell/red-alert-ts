@@ -918,6 +918,7 @@ export class UnitClass extends DriveClass {
     if (this.IsToScatter) {
       this.IsToScatter = false
       this.Scatter(0, true)
+      if (!this.IsActive) return // A crate blew it up.
     }
 
     /*
@@ -929,6 +930,7 @@ export class UnitClass extends DriveClass {
     }
 
     this.Handle_Navigation_List()
+    if (!this.IsActive) return // A crate blew it up.
     if (Target_Legal(this.NavCom)) {
       order = MISSION_MOVE
     } else {
@@ -987,6 +989,7 @@ export class UnitClass extends DriveClass {
         const check_cell = Adjacent_Cell(cell, FACING_NW)
         if (BuildingTypeClass.As_Reference(STRUCT_CONST).Legal_Placement(check_cell)) {
           this.Assign_Destination(As_Target_Cell(cell))
+          if (!this.IsActive) return false // A crate blew it up.
           break
         }
       }
@@ -1216,6 +1219,8 @@ export class UnitClass extends DriveClass {
           }
         }
       }
+
+      if (!this.IsActive) return // It scattered onto a crate that blew it up.
 
       /*
       **	If this is a loaner unit and is is off the edge of the

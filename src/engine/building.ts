@@ -3285,7 +3285,7 @@ export class BuildingClass extends TechnoClass {
                 unit.ArchiveTarget = As_Target_Cell(House.Where_To_Go(unit))
               }
               unit.Force_Track(DriveClass_OUT_OF_WEAPON_FACTORY, coord)
-              unit.Set_Speed(128)
+              if (unit.IsActive) unit.Set_Speed(128) // Or a crate behind the door blew it up.
               this.Status = LEAVE
             } else {
               this.Door.Close_Door(DOOR_RATE, DOOR_STAGES)

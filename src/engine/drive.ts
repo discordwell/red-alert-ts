@@ -137,6 +137,8 @@ export class DriveClass extends FootClass {
 
           if (Map.In_Radar(newcell) && this.Can_Enter_Cell(newcell) === MOVE_OK) {
             this.Assign_Destination(As_Target_Cell(newcell))
+            // It sets out at once, and dies if there is a crate that blows up. The original crashes in all these places, since a deleted object has no virtual functions.
+            if (!this.IsActive) return
           }
         }
       }

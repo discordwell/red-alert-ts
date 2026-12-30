@@ -569,6 +569,7 @@ export class FootClass extends TechnoClass {
     if (!this.IsFiring && !Target_Legal(this.NavCom) && this.Distance_Target(this.ArchiveTarget) > maxrange) {
       this.Assign_Target(TARGET_NONE)
       this.Assign_Destination(this.ArchiveTarget)
+      if (!this.IsActive) return 1 // A crate blew it up.
     }
 
     if (!Target_Legal(this.TarCom)) {

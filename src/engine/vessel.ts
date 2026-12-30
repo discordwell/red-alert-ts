@@ -1062,6 +1062,7 @@ export class VesselClass extends DriveClass {
     }
 
     this.Handle_Navigation_List()
+    if (!this.IsActive) return // A crate blew it up.
     if (Target_Legal(this.NavCom)) {
       order = MISSION_MOVE
     } else {

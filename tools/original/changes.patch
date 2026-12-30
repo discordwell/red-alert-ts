@@ -79,7 +79,7 @@ index ef353e3..ca68244 100644
  
  static short const ExitWeap[] = {
 diff --git a/RA/building.cpp b/RA/building.cpp
-index 7a0738e..0dc64c0 100644
+index 7a0738e..419e5ac 100644
 --- a/RA/building.cpp
 +++ b/RA/building.cpp
 @@ -108,6 +108,7 @@
@@ -175,6 +175,15 @@ index 7a0738e..0dc64c0 100644
  						unit->Assign_Mission(MISSION_MOVE);
  
  						if (House->IQ >= Rule.IQGuardArea) {
+@@ -4544,7 +4546,7 @@ int BuildingClass::Mission_Unload(void)
+ 						}
+ 						unit->Force_Track(DriveClass::OUT_OF_WEAPON_FACTORY, coord);
+ //						unit->Force_Track(DriveClass::OUT_OF_WEAPON_FACTORY, Adjacent_Cell(Adjacent_Cell(Center_Coord(), FACING_S), FACING_S));
+-						unit->Set_Speed(128);
++						if (unit->IsActive) unit->Set_Speed(128);	// or a crate behind the door blew it up
+ 						Status = LEAVE;
+ 					} else {
+ 						Close_Door(DOOR_RATE, DOOR_STAGES);
 diff --git a/RA/bullet.cpp b/RA/bullet.cpp
 index 77fdcda..6c786e4 100644
 --- a/RA/bullet.cpp
@@ -281,10 +290,18 @@ index b830874..61be69b 100644
  	//theme = theme;
  	//clrscrn = clrscrn;
 diff --git a/RA/drive.cpp b/RA/drive.cpp
-index f896427..35d4f1c 100644
+index f896427..896d48b 100644
 --- a/RA/drive.cpp
 +++ b/RA/drive.cpp
-@@ -1256,7 +1256,7 @@ bool DriveClass::Start_Of_Move(void)
+@@ -221,6 +221,7 @@ void DriveClass::Scatter(COORDINATE threat, bool forced, bool nokidding)
+ 
+ 				if (Map.In_Radar(newcell) && Can_Enter_Cell(newcell) == MOVE_OK) {
+ 					Assign_Destination(::As_Target(newcell));
++					if (!IsActive) return;	// it sets out at once, and dies if there is a crate that blows up
+ 				}
+ 			}
+ 		}
+@@ -1256,7 +1257,7 @@ bool DriveClass::Start_Of_Move(void)
  		if (!Start_Driver(dest)) {
  			TrackNumber = -1;
  			Path[0] = FACING_NONE;
@@ -324,10 +341,18 @@ index 58b7c9d..00b6968 100644
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
 diff --git a/RA/foot.cpp b/RA/foot.cpp
-index 69b1376..657dd30 100644
+index 69b1376..308cfe5 100644
 --- a/RA/foot.cpp
 +++ b/RA/foot.cpp
-@@ -1091,6 +1091,7 @@ ResultType FootClass::Take_Damage(int & damage, int distance, WarheadType warhea
+@@ -998,6 +998,7 @@ int FootClass::Mission_Guard_Area(void)
+ 	if (!IsFiring && !Target_Legal(NavCom) && Distance(ArchiveTarget) > maxrange) {
+ 		Assign_Target(TARGET_NONE);
+ 		Assign_Destination(ArchiveTarget);
++		if (!IsActive) return(1);	// a crate blew it up
+ 	}
+ 
+ 	if (!Target_Legal(TarCom)) {
+@@ -1091,6 +1092,7 @@ ResultType FootClass::Take_Damage(int & damage, int distance, WarheadType warhea
  	assert(IsActive);
  
  	ResultType result = TechnoClass::Take_Damage(damage, distance, warhead, source, forced);
@@ -335,7 +360,7 @@ index 69b1376..657dd30 100644
  
  	if (result != RESULT_NONE && Team) {
  
-@@ -1995,6 +1996,7 @@ void FootClass::Detach(TARGET target, bool all)
+@@ -1995,6 +1997,7 @@ void FootClass::Detach(TARGET target, bool all)
  			NavQueue[index] = TARGET_NONE;
  			if (index < ARRAY_SIZE(NavQueue)-1) {
  				memmove(&NavQueue[index], &NavQueue[index+1], ((ARRAY_SIZE(NavQueue)-index)-1) * sizeof(NavQueue[0]));
@@ -343,7 +368,7 @@ index 69b1376..657dd30 100644
  				index--;
  			}
  		}
-@@ -2222,7 +2224,7 @@ void FootClass::Handle_Navigation_List(void)
+@@ -2222,7 +2225,7 @@ void FootClass::Handle_Navigation_List(void)
  	**	The navigation queue only needs to be processed if there is
  	**	currently no navigation target for this object.
  	*/
@@ -774,7 +799,7 @@ index 3affd8f..18e8911 100644
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
 diff --git a/RA/unit.cpp b/RA/unit.cpp
-index f2f608a..069e18b 100644
+index f2f608a..b8f178d 100644
 --- a/RA/unit.cpp
 +++ b/RA/unit.cpp
 @@ -1004,6 +1004,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
@@ -786,8 +811,44 @@ index f2f608a..069e18b 100644
  	if (res == RESULT_DESTROYED) {
  		Death_Announcement(source);
  		Shroud_Regen();	// remove the shroud if it's a gap generator
+@@ -1298,6 +1300,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
+ 	if (IsToScatter) {
+ 		IsToScatter = false;
+ 		Scatter(0, true);
++		if (!IsActive) return;	// a crate blew it up
+ 	}
+ 
+ 	/*
+@@ -1309,6 +1312,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
+ 	}
+ 
+ 	Handle_Navigation_List();
++	if (!IsActive) return;	// a crate blew it up
+ 	if (Target_Legal(NavCom)) {
+ 		order = MISSION_MOVE;
+ 	} else {
+@@ -1437,6 +1441,7 @@ bool UnitClass::Goto_Clear_Spot(void)
+ 			CELL	check_cell = Adjacent_Cell(cell, FACING_NW);
+ 			if (BuildingTypeClass::As_Reference(STRUCT_CONST).Legal_Placement(check_cell)) {
+ 				Assign_Destination(::As_Target(cell));
++				if (!IsActive) return(false);	// a crate blew it up
+ 				break;
+ 			}
+ 		}
+@@ -1718,6 +1723,11 @@ void UnitClass::Per_Cell_Process(PCPType why)
+ 			}
+ 		}
+ 
++		if (!IsActive) {	// it scattered onto a crate that blew it up
++			BEnd(BENCH_PCP);
++			return;
++		}
++
+ 		/*
+ 		**	If this is a loaner unit and is is off the edge of the
+ 		**	map, then it gets eliminated. That is, unless it is carrying cargo. This means that
 diff --git a/RA/vessel.cpp b/RA/vessel.cpp
-index fd22930..4442d3b 100644
+index fd22930..318318f 100644
 --- a/RA/vessel.cpp
 +++ b/RA/vessel.cpp
 @@ -916,7 +916,7 @@ void VesselClass::Active_Click_With(ActionType action, CELL cell)
@@ -808,6 +869,14 @@ index fd22930..4442d3b 100644
  	if (res == RESULT_DESTROYED) {
  		Death_Announcement(source);
  		if (Class->Explosion != ANIM_NONE) {
+@@ -1289,6 +1291,7 @@ void VesselClass::Enter_Idle_Mode(bool )
+ 	}
+ 
+ 	Handle_Navigation_List();
++	if (!IsActive) return;	// a crate blew it up
+ 	if (Target_Legal(NavCom)) {
+ 		order = MISSION_MOVE;
+ 	} else {
 diff --git a/RA/vessel.h b/RA/vessel.h
 index 9ae0f67..9910245 100644
 --- a/RA/vessel.h
