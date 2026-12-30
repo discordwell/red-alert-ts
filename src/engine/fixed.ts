@@ -38,9 +38,9 @@ export const From_Raw = (raw: number): fixed => (raw & 0xFFFF) as unknown as fix
 
 /** C++ `fixed(value)`, or `fixed(numerator, denominator)`. */
 export function fixed(value: number, denominator?: number): fixed {
-	if (denominator === undefined) return From_Raw((value & 0xFF) << 8)
-	if (denominator === 0) return From_Raw(0)
-	return From_Raw(((value << 8) >>> 0) / (denominator >>> 0))
+  if (denominator === undefined) return From_Raw((value & 0xFF) << 8)
+  if (denominator === 0) return From_Raw(0)
+  return From_Raw(((value << 8) >>> 0) / (denominator >>> 0))
 }
 
 export const _1_2 = fixed(1, 2)
@@ -50,32 +50,32 @@ export const _3_4 = fixed(3, 4)
 export const _2_3 = fixed(2, 3)
 
 function atoi(text: string): number {
-	const [, sign, digits] = /^\s*([+-]?)(\d*)/.exec(text)!
-	let value = 0
-	for (const digit of digits!) value = (Math.imul(value, 10) + Number(digit)) | 0
-	return sign === '-' ? -value | 0 : value
+  const [, sign, digits] = /^\s*([+-]?)(\d*)/.exec(text)!
+  let value = 0
+  for (const digit of digits!) value = (Math.imul(value, 10) + Number(digit)) | 0
+  return sign === '-' ? -value | 0 : value
 }
 
 /** C++ `fixed(char const *)`: "1.5", ".25" or "25%". */
 export function Fixed_From_ASCII(ascii: string): fixed {
-	if (/^\s*\d*%/.test(ascii)) return From_Raw((atoi(ascii) << 8) / 100)
+  if (/^\s*\d*%/.test(ascii)) return From_Raw((atoi(ascii) << 8) / 100)
 
-	const point = ascii.indexOf('.')
-	const whole = point === 0 ? 0 : atoi(ascii) & 0xFF
-	if (point < 0) return fixed(whole)
+  const point = ascii.indexOf('.')
+  const whole = point === 0 ? 0 : atoi(ascii) & 0xFF
+  if (point < 0) return fixed(whole)
 
-	const fracpart = ascii.slice(point + 1)
-	let base = 1
-	for (const _ of /^\d*/.exec(fracpart)![0]) base = Math.imul(base, 10)
-	return From_Raw((whole << 8) | (((atoi(fracpart) << 8) / base) & 0xFF))
+  const fracpart = ascii.slice(point + 1)
+  let base = 1
+  for (const _ of /^\d*/.exec(fracpart)![0]) base = Math.imul(base, 10)
+  return From_Raw((whole << 8) | (((atoi(fracpart) << 8) / base) & 0xFF))
 }
 
 /** Writes up to three digits of the fraction and, like the original, does not pad them: 4/256 becomes "0.15", not "0.015". */
 export function As_ASCII(value: fixed): string {
-	const whole = Raw(value) >> 8
-	const frac = ((Raw(value) & 0xFF) * 1000) >> 8
-	if (frac === 0) return `${whole}`
-	return `${whole}.${`${frac}`.padStart(2, '0').replace(/0+$/, '')}`
+  const whole = Raw(value) >> 8
+  const frac = ((Raw(value) & 0xFF) * 1000) >> 8
+  if (frac === 0) return `${whole}`
+  return `${whole}.${`${frac}`.padStart(2, '0').replace(/0+$/, '')}`
 }
 
 /** C++ `operator unsigned`, also where a `fixed` is assigned to an `int`. Rounds to the nearest. */
@@ -86,18 +86,18 @@ export const Int_Times_Fixed = (lvalue: number, rvalue: fixed): number => (Math.
 
 /** C++ `int / fixed`. */
 export function Int_Over_Fixed(lvalue: number, rvalue: fixed): number {
-	const raw = Raw(rvalue)
-	if (raw === 0 || raw === 256) return lvalue
-	return ((((lvalue << 8) + 128) >>> 0) / raw) | 0
+  const raw = Raw(rvalue)
+  if (raw === 0 || raw === 256) return lvalue
+  return ((((lvalue << 8) + 128) >>> 0) / raw) | 0
 }
 
 export const Fixed_Times = (lvalue: fixed, rvalue: fixed): fixed => From_Raw(Math.imul(Raw(lvalue), Raw(rvalue)) / 256)
 
 /** Division by zero leaves the value as it is. */
 export function Fixed_Over(lvalue: fixed, rvalue: fixed): fixed {
-	const raw = Raw(rvalue)
-	if (raw === 0 || raw === 256) return lvalue
-	return From_Raw((Raw(lvalue) * 256) / raw)
+  const raw = Raw(rvalue)
+  if (raw === 0 || raw === 256) return lvalue
+  return From_Raw((Raw(lvalue) * 256) / raw)
 }
 
 /** C++ `fixed /= int`, for a positive `int`. */

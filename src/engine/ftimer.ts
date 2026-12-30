@@ -23,25 +23,25 @@
 export let Frame = 0
 
 export function Set_Frame(value: number): void {
-	Frame = value | 0
+  Frame = value | 0
 }
 
 /** Counts up by one for each game tick: the C++ `TTimerClass<FrameTimerClass>`. The game never stops one. */
 export class TTimerClass {
-	Started: number
+  Started: number
 
-	constructor(set = 0) {
-		this.Started = (Frame - set) | 0
-	}
+  constructor(set = 0) {
+    this.Started = (Frame - set) | 0
+  }
 
-	/** C++ `timer = value`. */
-	Set(value: number): void {
-		this.Started = (Frame - value) | 0
-	}
+  /** C++ `timer = value`. */
+  Set(value: number): void {
+    this.Started = (Frame - value) | 0
+  }
 
-	Value(): number {
-		return (Frame - this.Started) >>> 0
-	}
+  Value(): number {
+    return (Frame - this.Started) >>> 0
+  }
 }
 
 /** The C++ value 0xFFFFFFFF, as a signed integer. */
@@ -54,42 +54,42 @@ const STOPPED = -1
  * clock are not here, since the engine reads no clock.
  */
 export class CDTimerClass {
-	Started: number // The tick it was started at, or STOPPED.
-	DelayTime: number // Ticks remaining when it was started.
+  Started: number // The tick it was started at, or STOPPED.
+  DelayTime: number // Ticks remaining when it was started.
 
-	constructor(set = 0) {
-		this.Started = Frame
-		this.DelayTime = set | 0
-	}
+  constructor(set = 0) {
+    this.Started = Frame
+    this.DelayTime = set | 0
+  }
 
-	/** C++ `timer = value`. This also starts a stopped timer. */
-	Set(value: number): void {
-		this.Started = Frame
-		this.DelayTime = value | 0
-	}
+  /** C++ `timer = value`. This also starts a stopped timer. */
+  Set(value: number): void {
+    this.Started = Frame
+    this.DelayTime = value | 0
+  }
 
-	/** Both fields are unsigned in C++. So a timer set to -1 runs for 2^32 ticks. */
-	Value(): number {
-		const remain = this.DelayTime >>> 0
-		if (this.Started === STOPPED) return remain
-		const value = (Frame - this.Started) >>> 0
-		return value < remain ? remain - value : 0
-	}
+  /** Both fields are unsigned in C++. So a timer set to -1 runs for 2^32 ticks. */
+  Value(): number {
+    const remain = this.DelayTime >>> 0
+    if (this.Started === STOPPED) return remain
+    const value = (Frame - this.Started) >>> 0
+    return value < remain ? remain - value : 0
+  }
 
-	Stop(): void {
-		if (this.Started !== STOPPED) {
-			this.DelayTime = this.Value() | 0
-			this.Started = STOPPED
-		}
-	}
+  Stop(): void {
+    if (this.Started !== STOPPED) {
+      this.DelayTime = this.Value() | 0
+      this.Started = STOPPED
+    }
+  }
 
-	Start(): void {
-		if (this.Started === STOPPED) {
-			this.Started = Frame
-		}
-	}
+  Start(): void {
+    if (this.Started === STOPPED) {
+      this.Started = Frame
+    }
+  }
 
-	Is_Active(): boolean {
-		return this.Started !== STOPPED
-	}
+  Is_Active(): boolean {
+    return this.Started !== STOPPED
+  }
 }
