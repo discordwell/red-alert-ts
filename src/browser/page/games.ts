@@ -19,7 +19,10 @@ type GameList = [time: number, game: SavedGame][]
 const MOST_AUTOMATIC = 10
 
 const Through = (blob: Blob, transform: GenericTransformStream): Response => new Response(blob.stream().pipeThrough(transform))
-const Unpack = (game: Blob): Promise<string> => Through(game, new DecompressionStream('gzip')).text()
+const Unpack = (game: Blob): Promise<string> =>
+  Through(game, new DecompressionStream('gzip')).text().catch(() => {
+    throw new Error('This is no saved game, or a part of it is missing')
+  })
 
 /** What Save_Game writes before the first game. A game of another version of this page takes from it what it lacks. */
 let unplayed = ''
