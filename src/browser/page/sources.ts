@@ -6,6 +6,8 @@ import type { FilmSource } from '../../formats/vqa.ts'
 
 /** The header of a MIX file has 12 bytes for each file in it, and the largest has a hundred films. */
 const HEADER = 1 << 16
+/** So many milliseconds a server may need for a part of a file. Neither the game nor a film waits longer. */
+const PATIENCE = 15000
 
 export interface Source extends FilmSource {
   /** Set when it lies on the player's disk, or in what the browser keeps. No part of it is in memory. */
@@ -29,7 +31,17 @@ export async function Get(url: URL, init: RequestInit = {}): Promise<Response> {
   return response
 }
 
-const Get_Part = (url: URL, start: number, end: number): Promise<Response> => Get(url, { headers: { range: `bytes=${start}-${end - 1}` } })
+/** The bytes, or the whole file on its way if the server does not hand out parts. */
+async function Get_Part(url: URL, start: number, end: number): Promise<Uint8Array | Response> {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), PATIENCE)
+  try {
+    const response = await Get(url, { headers: { range: `bytes=${start}-${end - 1}` }, signal: abort.signal })
+    return response.status === 206 ? new Uint8Array(await response.arrayBuffer()) : response
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 /** The film of a server that hands out no parts. One plays at a time, so one is enough. */
 let whole: { readonly Url: URL; readonly Blob: Promise<Blob> } | null = null
@@ -37,7 +49,7 @@ let whole: { readonly Url: URL; readonly Blob: Promise<Blob> } | null = null
 /** A film that lies open at an address. */
 export async function Of_Address(url: URL): Promise<Source> {
   // Asked for a part, a server does not name the size of the packed file.
-  const { headers } = await Get(url, { method: 'HEAD', headers: { range: 'bytes=0-' } })
+  const { headers } = await Get(url, { method: 'HEAD', headers: { range: 'bytes=0-' }, signal: AbortSignal.timeout(PATIENCE) })
   const size = headers.get('content-length')
   if (size === null) throw new Error(`${url} does not say how large it is`)
   return {
@@ -45,7 +57,7 @@ export async function Of_Address(url: URL): Promise<Source> {
     async Read(start, end) {
       if (whole?.Url !== url) {
         const response = await Get_Part(url, start, end)
-        if (response.status === 206) return new Uint8Array(await response.arrayBuffer())
+        if (response instanceof Uint8Array) return response
         // Another piece may have been asked for at the same time.
         if ((whole as { Url: URL } | null)?.Url === url) void response.body?.cancel()
         else {
@@ -62,9 +74,10 @@ export async function Of_Address(url: URL): Promise<Source> {
 export const Of_Address_In_Parts = (url: URL): Source => ({
   Size: Infinity,
   async Read(start, end) {
-    const response = await (end === Infinity ? Get(url) : Get_Part(url, start, end))
-    if (response.status === 206 || end === Infinity) return new Uint8Array(await response.arrayBuffer())
-    await response.body?.cancel()
+    if (end === Infinity) return new Uint8Array(await (await Get(url)).arrayBuffer())
+    const response = await Get_Part(url, start, end)
+    if (response instanceof Uint8Array) return response
+    void response.body?.cancel()
     throw new Error(`${url} comes only as a whole`)
   },
 })

@@ -26,6 +26,7 @@ function Film_Line(folder: PlayerFolder): string {
   if (isAllied && isSoviet) return 'Films: those of both discs.'
   if (isAllied) return 'Films: those of the Allied disc. For the others add the MAIN.MIX of the Soviet disc, or MOVIES2.MIX.'
   if (isSoviet) return 'Films: those of the Soviet disc. For the others add the MAIN.MIX of the Allied disc, or MOVIES1.MIX.'
+  if (folder.Films.IsEmpty && folder.Films.IsRemembered) return 'Films: they are not where they were, or the browser does not let this page read them. Choose them again.'
   const some = folder.Films.IsEmpty ? 'none, and the game plays without them' : 'only a few'
   return `Films: ${some}. Each disc has those of its side in its MAIN.MIX, or in MOVIES1.MIX and MOVIES2.MIX. Add one disc or both.`
 }
@@ -102,15 +103,21 @@ async function Files_Dialog<T extends string>(
     if (Pick !== undefined) {
       field.addEventListener('click', (event) => {
         event.preventDefault()
-        // It fails if the player chooses nothing.
-        Pick().then((ways) => Add(() => Promise.all(ways.map(async (Way) => ({ Files: await Files_Of(Way), Way })))), console.warn)
+        const Look = async (ways: FileSystemHandle[]): Promise<ChosenType[]> => {
+          const chosen = await Promise.all(ways.map(async (Way) => ({ Files: await Files_Of(Way), Way })))
+          const shown = new DataTransfer() // The field itself says how many files it has.
+          for (const { Files } of chosen) for (const file of Files) shown.items.add(file)
+          field.files = shown.files
+          return chosen
+        }
+        Pick().then((ways) => Add(() => Look(ways)), console.warn) // It fails if the player chooses nothing.
       })
     }
     return field
   }
 
   const ask = Make('button', { type: 'button' }, 'Read the films again')
-  ask.addEventListener('click', () => Do('Reading …', () => Films.Ask_Browser()))
+  ask.addEventListener('click', () => Do('The browser asks …', () => Films.Ask_Browser()))
   const copy = Make('button', { type: 'button' })
   copy.addEventListener('click', () => Do('Copying the films …', () => Films.Copy().catch((error: unknown) => {
     console.warn(error)

@@ -20,9 +20,6 @@ const Needed = ['LOCAL', 'HIRES', 'CONQUER', 'GENERAL', 'SOUNDS', 'ALLIES', 'RUS
 const Disc_First = (a: string, b: string): number => Number(Is_Main(b)) - Number(Is_Main(a))
 const Is_Main = (path: string): boolean => /(^|\/)MAIN\.MIX$/i.test(path)
 
-/** So many milliseconds a server may need to say what a file holds. The game does not wait longer for films. */
-const PATIENCE = 15000
-
 /** The folder of the game, as the engine sees it. */
 export class PlayerFolder implements FolderType {
   private readonly Files = new Map<string, Uint8Array>()
@@ -84,12 +81,11 @@ export class PlayerFolder implements FolderType {
     const paths = ((await (await Get(new URL('index.json', base))).json()) as string[]).sort(Disc_First)
     // One that does not come does not stop the others.
     const Try = <T>(what: Promise<T>): Promise<T | null> => what.catch((error: unknown) => (console.error(error), null))
-    const Late = (path: string): Promise<never> => new Promise((_, reject) => setTimeout(() => reject(new Error(`${path} does not come`)), PATIENCE))
     const given = await Promise.all(paths.map((path) => {
       const name = path.slice(path.lastIndexOf('/') + 1)
       const url = new URL(path.split('/').map(encodeURIComponent).join('/'), base)
       const Look = async () => this.Look_Into(name, Is_Film(name) ? await Of_Address(url) : Of_Address_In_Parts(url))
-      return Try(Promise.race([Look(), Late(path)]))
+      return Try(Look())
     }))
     if (isComplete) return
     const wanted = given.flatMap((files) => files ?? []).filter(([name]) => !own.has(name))
