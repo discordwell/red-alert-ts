@@ -18,8 +18,72 @@
 
 // Translated to TypeScript and changed: TRACKER.CPP.
 
-import { Untranslated } from './all.ts'
+import {
+  Aircraft, Anims, As_TriggerType, Buildings, Bullets, ChronalVortex, Houses, Infantry, Logic, Map, Target_Legal, TeamTypes, Teams, Triggers,
+  TriggerTypes, Units, Vessels,
+} from './all.ts'
 
-export function Detach_This_From_All(_target: number, _all?: boolean): void {
-  throw new Untranslated('Detach_This_From_All')
+/** Lets go of an object everywhere. `all` is false when it only cloaks: then its friends still know it. */
+export function Detach_This_From_All(target: number, all = true): void {
+  if (Target_Legal(target)) {
+    for (let index = 0; index < Houses.Count(); index++) {
+      Houses.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Teams.Count(); index++) {
+      Teams.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < TeamTypes.Count(); index++) {
+      TeamTypes.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Units.Count(); index++) {
+      Units.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Vessels.Count(); index++) {
+      Vessels.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Aircraft.Count(); index++) {
+      Aircraft.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Buildings.Count(); index++) {
+      Buildings.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Bullets.Count(); index++) {
+      Bullets.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Infantry.Count(); index++) {
+      Infantry.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < Anims.Count(); index++) {
+      Anims.Ptr(index).Detach_Target_Bool(target, all)
+    }
+
+    Map.Detach_Target_Bool(target, all)
+
+    Logic.Detach_Target_Bool(target, all)
+
+    ChronalVortex.Detach_Target(target)
+
+    /*
+    **	Removing a trigger type must also remove all triggers that are dependant
+    **	upon that type.
+    */
+    if (As_TriggerType(target) !== null) {
+      for (let index = 0; index < Triggers.Count(); index++) {
+        const tp = Triggers.Ptr(index)
+
+        if (TriggerTypes.Raw_Ptr(tp.Class).As_Target() === target) {
+          Detach_This_From_All(tp.As_Target())
+          tp.Delete()
+          index--
+        }
+      }
+    }
+
+    for (let index = 0; index < Triggers.Count(); index++) {
+      Triggers.Ptr(index).Detach_Target_Bool(target, all)
+    }
+    for (let index = 0; index < TriggerTypes.Count(); index++) {
+      TriggerTypes.Ptr(index).Detach_Target_Bool(target, all)
+    }
+  }
 }

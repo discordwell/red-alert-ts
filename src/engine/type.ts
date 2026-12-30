@@ -16,55 +16,74 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: TYPE.CPP and its header.
+// Translated to TypeScript and changed: the first three classes of TYPE.H, whose functions are in ABSTRACT.CPP, OBJECT.CPP and TECHNO.CPP.
 
-import { BuildingClass, CCINIClass, HouseClass, ObjectClass, Untranslated, WeaponTypeClass, type Ref } from './all.ts'
+import {
+  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
+  ARMOR_NONE, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, MISSION_DECONSTRUCTION, MPH_IMMOBILE, MZONE_DESTROYER, MZONE_NORMAL, MZONE_WATER, REFRESH_EOL,
+  RTTI_AIRCRAFTTYPE, RTTI_BUILDINGTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_VESSELTYPE, SPEED_FLOAT, STRUCTF_NONE, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_KENNEL, TARGET_MANTISSA, TICKS_PER_MINUTE, WEAPON_NONE,
+  type Ref,
+} from './all.ts'
 
-export class AbstractTypeClass {
+/** What strncpy and a closing zero leave of a text in a field of `size` bytes. */
+const Fit = (text: string, size: number): string => text.slice(0, size - 1)
+
+export abstract class AbstractTypeClass {
   RTTI: number = 0
   ID: number = 0
-  IniName: string = ''
+  IniName: string = '' // char[24]
   FullName: number = 0
 
+  Construct_AbstractType(rtti: number, id: number, name: number, ini: string): void {
+    this.RTTI = rtti
+    this.ID = id
+    this.FullName = name
+    this.IniName = Fit(ini, 24)
+  }
+
+  Destruct_AbstractType(): void {}
+
   What_Am_I(): number {
-    throw new Untranslated('AbstractTypeClass::What_Am_I')
+    return this.RTTI
   }
 
+  /** Build_Target of DEFINES.H, written out. */
   As_Target(): number {
-    throw new Untranslated('AbstractTypeClass::As_Target')
+    return (this.RTTI << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
   }
 
-  Coord_Fixup(_coord: number): number {
-    throw new Untranslated('AbstractTypeClass::Coord_Fixup')
+  Coord_Fixup(coord: number): number {
+    return coord
   }
 
+  /** The number of a text. Below zero it is a name of NameOverride, counted from -1. */
   Full_Name(): number {
-    throw new Untranslated('AbstractTypeClass::Full_Name')
+    for (let index = 0; index < NameOverride.length; index++) {
+      if (NameIDOverride[index] === (this.RTTI + 1) * 100 + this.ID) {
+        return -(index + 1)
+      }
+    }
+    return this.FullName
   }
 
   Name(): string {
-    throw new Untranslated('AbstractTypeClass::Name')
+    return this.IniName
   }
 
-  Set_Name(_buf: string): void {
-    throw new Untranslated('AbstractTypeClass::Set_Name')
+  Set_Name(buf: string): void {
+    this.IniName = Fit(buf, 24)
   }
 
   Get_Ownable(): number {
-    throw new Untranslated('AbstractTypeClass::Get_Ownable')
-  }
-
-  Construct_AbstractType(_rtti: number, _id: number, _name: number, _ini: string): void {
-    throw new Untranslated('AbstractTypeClass::AbstractTypeClass')
-  }
-
-  Destruct_AbstractType(): void {
-    throw new Untranslated('AbstractTypeClass::~AbstractTypeClass')
+    return HOUSEF_ALLIES | HOUSEF_SOVIET | HOUSEF_OTHERS
   }
 }
 
-export class ObjectTypeClass extends AbstractTypeClass {
-  GraphicName: string = ''
+const Single_Cell: readonly number[] = [0, REFRESH_EOL]
+const No_Cell: readonly number[] = [REFRESH_EOL]
+
+export abstract class ObjectTypeClass extends AbstractTypeClass {
+  GraphicName: string = '' // char[256]
   IsCrushable: boolean = false
   IsStealthy: boolean = false
   IsSelectable: boolean = false
@@ -74,81 +93,150 @@ export class ObjectTypeClass extends AbstractTypeClass {
   IsSentient: boolean = false
   IsFootprint: boolean = false
   Armor: number = 0
-  MaxStrength: number = 0
+  MaxStrength: number = 0 // unsigned short
   ImageData: unknown = null // const void *
   DimensionData: unknown = null // Rect *
   RadarIcon: unknown = null // const void *
 
+  static SelectShapes: unknown = null // const void *
+  static PipShapes: unknown = null // const void *
+
+  Construct_ObjectType(
+    rtti: number, id: number, is_sentient: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean, is_insignificant: boolean,
+    is_immune: boolean, is_footprint: boolean, name: number, ini: string,
+  ): void {
+    this.Construct_AbstractType(rtti, id, name, ini)
+    this.IsCrushable = false
+    this.IsStealthy = is_stealthy
+    this.IsSelectable = is_selectable
+    this.IsLegalTarget = is_legal_target
+    this.IsInsignificant = is_insignificant
+    this.IsImmune = is_immune
+    this.IsSentient = is_sentient
+    this.IsFootprint = is_footprint
+    this.Armor = ARMOR_NONE
+    this.MaxStrength = 0
+    this.ImageData = null
+    this.RadarIcon = null
+  }
+
+  Destruct_ObjectType(): void {}
+
   static One_Time(): void {
-    throw new Untranslated('ObjectTypeClass::One_Time')
+    ObjectTypeClass.SelectShapes = Retrieve('SELECT.SHP')
+    ObjectTypeClass.PipShapes = Retrieve('PIPS.SHP')
   }
 
   Is_Foot(): boolean {
-    throw new Untranslated('ObjectTypeClass::Is_Foot')
+    return this.RTTI === RTTI_INFANTRYTYPE || this.RTTI === RTTI_UNITTYPE || this.RTTI === RTTI_VESSELTYPE || this.RTTI === RTTI_AIRCRAFTTYPE
   }
 
   Graphic_Name(): string {
-    throw new Untranslated('ObjectTypeClass::Graphic_Name')
+    if (this.GraphicName !== '') return this.GraphicName
+    return this.Name()
   }
 
   Max_Pips(): number {
-    throw new Untranslated('ObjectTypeClass::Max_Pips')
+    return 0
   }
 
-  Dimensions(_width: Ref<number>, _height: Ref<number>): void {
-    throw new Untranslated('ObjectTypeClass::Dimensions')
+  Dimensions(width: Ref<number>, height: Ref<number>): void {
+    width.Value = 10
+    height.Value = 10
   }
 
-  Create_And_Place(_arg0: number, _arg1?: number): boolean {
-    throw new Untranslated('ObjectTypeClass::Create_And_Place')
-  }
+  abstract Create_And_Place(cell: number, house?: number): boolean
 
   Cost_Of(): number {
-    throw new Untranslated('ObjectTypeClass::Cost_Of')
+    return 0
   }
 
   Time_To_Build(): number {
-    throw new Untranslated('ObjectTypeClass::Time_To_Build')
+    return 0
   }
 
-  Create_One_Of(_arg0: HouseClass | null): ObjectClass | null {
-    throw new Untranslated('ObjectTypeClass::Create_One_Of')
-  }
+  abstract Create_One_Of(house: HouseClass | null): ObjectClass | null
 
-  Occupy_List(_placement?: boolean): readonly number[] {
-    throw new Untranslated('ObjectTypeClass::Occupy_List')
+  Occupy_List(_placement = false): readonly number[] {
+    return Single_Cell
   }
 
   Overlap_List_Void(): readonly number[] {
-    throw new Untranslated('ObjectTypeClass::Overlap_List')
+    return No_Cell
   }
 
-  Who_Can_Build_Me(_intheory: boolean, _legal: boolean, _house: number): BuildingClass | null {
-    throw new Untranslated('ObjectTypeClass::Who_Can_Build_Me')
+  /** The building of `house` in which this can be made: the primary one, or else the last that fits. */
+  Who_Can_Build_Me(intheory: boolean, legal: boolean, house: number): BuildingClass | null {
+    let anybuilding: BuildingClass | null = null
+
+    for (let index = 0; index < Buildings.Count(); index++) {
+      const building = Buildings.Ptr(index)
+
+      if (
+        !building.IsInLimbo &&
+        HouseTypes.Raw_Ptr(Houses.Raw_Ptr(building.House).Class).House === house &&
+        BuildingTypes.Raw_Ptr(building.Class).ToBuild === this.RTTI &&
+        building.Mission !== MISSION_DECONSTRUCTION && building.MissionQueue !== MISSION_DECONSTRUCTION &&
+        ((1 << building.ActLike) & this.Get_Ownable()) !== 0 &&
+        (!legal || Houses.Raw_Ptr(building.House).Can_Build_Objecttype_Housestype(this, building.ActLike)) &&
+        (intheory || !building.In_Radio_Contact())
+      ) {
+        const type = BuildingTypes.Raw_Ptr(building.Class).Type
+
+        // Only kennels make dogs, and only barracks make men.
+        if (this.What_Am_I() === RTTI_INFANTRYTYPE) {
+          if ((this as unknown as InfantryTypeClass).IsDog) {
+            if (type === STRUCT_KENNEL) {
+              if (building.IsLeader) return building
+              anybuilding = building
+            }
+          } else {
+            if (type !== STRUCT_KENNEL) {
+              if (building.IsLeader) return building
+              anybuilding = building
+            }
+          }
+        } else {
+          // Helipads make helicopters, and airstrips make what has fixed wings.
+          if (this.What_Am_I() === RTTI_AIRCRAFTTYPE) {
+            const air = this as unknown as AircraftTypeClass
+            if ((type === STRUCT_HELIPAD && !air.IsFixedWing) || (type === STRUCT_AIRSTRIP && air.IsFixedWing)) {
+              if (building.IsLeader) return building
+              anybuilding = building
+            }
+          } else {
+            if (building.IsLeader) return building
+            anybuilding = building
+          }
+        }
+      }
+    }
+    return anybuilding
   }
 
   Get_Cameo_Data(): unknown {
-    throw new Untranslated('ObjectTypeClass::Get_Cameo_Data')
+    return null
   }
 
   Get_Image_Data(): unknown {
-    throw new Untranslated('ObjectTypeClass::Get_Image_Data')
+    return this.ImageData
   }
 
   Get_Radar_Data(): unknown {
-    throw new Untranslated('ObjectTypeClass::Get_Radar_Data')
-  }
-
-  Construct_ObjectType(_rtti: number, _id: number, _is_sentient: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _is_footprint: boolean, _fullname: number, _name: string): void {
-    throw new Untranslated('ObjectTypeClass::ObjectTypeClass')
-  }
-
-  Destruct_ObjectType(): void {
-    throw new Untranslated('ObjectTypeClass::~ObjectTypeClass')
+    return this.RadarIcon
   }
 }
 
-export class TechnoTypeClass extends ObjectTypeClass {
+/** A percentage as a number from 0 to 255. */
+function _Scale_To_256(val: number): number {
+  val = Math.min(val, 100)
+  val = Math.max(val, 0)
+  val = Math.trunc((val * 256) / 100)
+  val = Math.min(val, 255)
+  return val
+}
+
+export abstract class TechnoTypeClass extends ObjectTypeClass {
   Remap: number = 0
   IsDoubleOwned: boolean = false
   IsInvisible: boolean = false
@@ -164,10 +252,11 @@ export class TechnoTypeClass extends ObjectTypeClass {
   IsSelfHealing: boolean = false
   IsExploding: boolean = false
   MZone: number = 0
-  ThreatRange: number = 0
+  ThreatRange: number = 0 // LEPTON
   MaxPassengers: number = 0
   SightRange: number = 0
   Cost: number = 0
+  /** Unsigned in the C++: the -1 of what nobody may build is 0xFFFFFFFF here, above every tech level. */
   Level: number = 0
   Prerequisite: number = 0
   Risk: number = 0
@@ -188,55 +277,183 @@ export class TechnoTypeClass extends ObjectTypeClass {
   SecondaryLateral: number = 0
   Points: number = 0
 
-  Is_Two_Shooter(): boolean {
-    throw new Untranslated('TechnoTypeClass::Is_Two_Shooter')
+  static WakeShapes: unknown = null // const void *
+  static TurretShapes: unknown = null // const void *
+  static SamShapes: unknown = null // const void *
+  static MGunShapes: unknown = null // const void *
+
+  Construct_TechnoType(
+    rtti: number, id: number, name: number, ininame: string, remap: number, verticaloffset: number, primaryoffset: number, primarylateral: number,
+    secondaryoffset: number, secondarylateral: number, is_nominal: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean,
+    is_insignificant: boolean, is_immune: boolean, is_theater: boolean, is_turret_equipped: boolean, is_remappable: boolean, is_footprint: boolean,
+    rotation: number, speed: number,
+  ): void {
+    this.Construct_ObjectType(rtti, id, true, is_stealthy, is_selectable, is_legal_target, is_insignificant, is_immune, is_footprint, name, ininame)
+    this.Remap = remap
+    this.IsDoubleOwned = false
+    this.IsInvisible = false
+    this.IsLeader = false
+    this.IsScanner = false
+    this.IsNominal = is_nominal
+    this.IsTheater = is_theater
+    this.IsTurretEquipped = is_turret_equipped
+    this.IsCrew = false
+    this.IsRepairable = true
+    this.IsRemappable = is_remappable
+    this.IsCloakable = false
+    this.IsSelfHealing = false
+    this.IsExploding = false
+    this.MZone = MZONE_NORMAL
+    this.ThreatRange = 0
+    this.MaxPassengers = 0
+    this.SightRange = 0
+    this.Cost = 0
+    this.Level = 0xFFFFFFFF
+    this.Prerequisite = STRUCTF_NONE
+    this.Risk = 0
+    this.Reward = 0
+    this.MaxSpeed = MPH_IMMOBILE
+    this.Speed = speed
+    this.MaxAmmo = -1
+    this.Ownable = 0
+    this.CameoData = null
+    this.Rotation = rotation
+    this.ROT = 0
+    this.PrimaryWeapon = null
+    this.SecondaryWeapon = null
+    this.VerticalOffset = verticaloffset
+    this.PrimaryOffset = primaryoffset
+    this.PrimaryLateral = primarylateral
+    this.SecondaryOffset = secondaryoffset
+    this.SecondaryLateral = secondarylateral
+    this.Points = 0
   }
 
-  Legal_Placement(_pos: number): number {
-    throw new Untranslated('TechnoTypeClass::Legal_Placement')
+  Destruct_TechnoType(): void {}
+
+  Is_Two_Shooter(): boolean {
+    return this.PrimaryWeapon !== null && (this.PrimaryWeapon === this.SecondaryWeapon || this.PrimaryWeapon.Burst > 1)
+  }
+
+  Legal_Placement(pos: number): number {
+    if (pos === -1) return 0
+
+    const offset = this.Occupy_List(true)
+    const build = this.What_Am_I() === RTTI_BUILDINGTYPE
+
+    for (let index = 0; offset[index] !== REFRESH_EOL; index++) {
+      const cell = ((pos + offset[index]!) << 16) >> 16
+      if (!Map.In_Radar(cell)) return 0
+      if (build) {
+        if (!Map.Array[cell]!.Is_Clear_To_Build(this.Speed)) {
+          return 0
+        }
+      } else {
+        if (!Map.Array[cell]!.Is_Clear_To_Move(this.Speed, false, false)) {
+          return 0
+        }
+      }
+    }
+    return 1
   }
 
   Raw_Cost(): number {
-    throw new Untranslated('TechnoTypeClass::Raw_Cost')
+    return this.Cost
   }
 
   Max_Passengers(): number {
-    throw new Untranslated('TechnoTypeClass::Max_Passengers')
+    return this.MaxPassengers
   }
 
   Repair_Cost(): number {
-    throw new Untranslated('TechnoTypeClass::Repair_Cost')
+    if (this.Is_Foot()) {
+      return Int_Times_Fixed((this.Raw_Cost() / Math.trunc(this.MaxStrength / Rule.URepairStep)) | 0, Rule.URepairPercent)
+    }
+    return Int_Times_Fixed((this.Raw_Cost() / Math.trunc(this.MaxStrength / Rule.RepairStep)) | 0, Rule.RepairPercent)
   }
 
   Repair_Step(): number {
-    throw new Untranslated('TechnoTypeClass::Repair_Step')
+    if (this.Is_Foot()) {
+      return Rule.URepairStep
+    }
+    return Rule.RepairStep
   }
 
   override Get_Cameo_Data(): unknown {
-    throw new Untranslated('TechnoTypeClass::Get_Cameo_Data')
+    return this.CameoData
   }
 
   override Cost_Of(): number {
-    throw new Untranslated('TechnoTypeClass::Cost_Of')
+    return this.Cost
   }
 
   override Time_To_Build(): number {
-    throw new Untranslated('TechnoTypeClass::Time_To_Build')
+    return Int_Times_Fixed(Int_Times_Fixed(this.Cost, Rule.BuildSpeedBias), fixed(TICKS_PER_MINUTE, 1000))
   }
 
   override Get_Ownable(): number {
-    throw new Untranslated('TechnoTypeClass::Get_Ownable')
+    if (this.IsDoubleOwned && Session.Type !== GAME_NORMAL) {
+      return this.Ownable | HOUSEF_SOVIET | HOUSEF_ALLIES
+    }
+    return this.Ownable
   }
 
-  Read_INI(_ini: CCINIClass): boolean {
-    throw new Untranslated('TechnoTypeClass::Read_INI')
-  }
+  Read_INI(ini: CCINIClass): boolean {
+    if (ini.Is_Present(this.Name())) {
+      const id = (this.RTTI + 1) * 100 + this.ID
 
-  Construct_TechnoType(_rtti: number, _id: number, _name: number, _ininame: string, _remap: number, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _secondaryoffset: number, _secondarylateral: number, _is_nominal: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _is_theater: boolean, _is_turret_equipped: boolean, _is_remappable: boolean, _is_footprint: boolean, _rotation: number, _speed: number): void {
-    throw new Untranslated('TechnoTypeClass::TechnoTypeClass')
-  }
+      const buffer = ini.Get_String(this.Name(), 'Name', '', 256)
+      if (buffer.length > 0) {
+        for (let index = 0; index < NameOverride.length; index++) {
+          if (NameIDOverride[index] === 0) {
+            NameOverride[index] = buffer
+            NameIDOverride[index] = id
+            break
+          }
+        }
+      }
 
-  Destruct_TechnoType(): void {
-    throw new Untranslated('TechnoTypeClass::~TechnoTypeClass')
+      this.IsDoubleOwned = ini.Get_Bool(this.Name(), 'DoubleOwned', this.IsDoubleOwned)
+      this.ThreatRange = ini.Get_Lepton(this.Name(), 'GuardRange', this.ThreatRange)
+      this.IsExploding = ini.Get_Bool(this.Name(), 'Explodes', this.IsExploding)
+      this.PrimaryWeapon = WeaponTypeClass.As_Pointer(ini.Get_WeaponType(this.Name(), 'Primary', this.PrimaryWeapon !== null ? this.PrimaryWeapon.ID : WEAPON_NONE))
+      this.SecondaryWeapon = WeaponTypeClass.As_Pointer(ini.Get_WeaponType(this.Name(), 'Secondary', this.SecondaryWeapon !== null ? this.SecondaryWeapon.ID : WEAPON_NONE))
+      this.IsCloakable = ini.Get_Bool(this.Name(), 'Cloakable', this.IsCloakable)
+      this.IsCrushable = ini.Get_Bool(this.Name(), 'Crushable', this.IsCrushable)
+      this.IsScanner = ini.Get_Bool(this.Name(), 'Sensors', this.IsScanner)
+      this.Armor = ini.Get_ArmorType(this.Name(), 'Armor', this.Armor)
+      this.Prerequisite = ini.Get_Buildings(this.Name(), 'Prerequisite', this.Prerequisite)
+      this.MaxStrength = ini.Get_Int(this.Name(), 'Strength', this.MaxStrength) & 0xFFFF
+      this.SightRange = ini.Get_Int(this.Name(), 'Sight', this.SightRange)
+      this.Level = ini.Get_Int(this.Name(), 'TechLevel', this.Level | 0) >>> 0
+      this.MaxSpeed = _Scale_To_256(ini.Get_Int(this.Name(), 'Speed', Int_Times_Fixed(100, fixed(this.MaxSpeed, 256))))
+      this.Cost = ini.Get_Int(this.Name(), 'Cost', this.Cost)
+      this.MaxAmmo = ini.Get_Int(this.Name(), 'Ammo', this.MaxAmmo)
+      this.Risk = this.Reward = this.Points = ini.Get_Int(this.Name(), 'Points', this.Points)
+      this.Ownable = ini.Get_Owners(this.Name(), 'Owner', this.Ownable)
+      this.IsCrew = ini.Get_Bool(this.Name(), 'Crewed', this.IsCrew)
+      this.IsRepairable = ini.Get_Bool(this.Name(), 'Repairable', this.IsRepairable)
+      this.IsInvisible = ini.Get_Bool(this.Name(), 'Invisible', this.IsInvisible)
+      this.IsSelfHealing = ini.Get_Bool(this.Name(), 'SelfHealing', this.IsSelfHealing)
+      this.ROT = ini.Get_Int(this.Name(), 'ROT', this.ROT)
+      this.MaxPassengers = ini.Get_Int(this.Name(), 'Passengers', this.MaxPassengers)
+      // The C++ gives GraphicName as the default too, but Get_String empties the buffer first. So a section without Image ends an earlier one.
+      this.GraphicName = ini.Get_String(this.Name(), 'Image', '', 256)
+
+      this.IsLeader = false
+      if (this.PrimaryWeapon !== null && this.PrimaryWeapon.Attack > 0) {
+        this.IsLeader = true
+      }
+
+      if (this.PrimaryWeapon !== null && this.PrimaryWeapon.WarheadPtr !== null && this.PrimaryWeapon.WarheadPtr.IsWallDestroyer) {
+        this.MZone = MZONE_DESTROYER
+      }
+      if (this.Speed === SPEED_FLOAT) {
+        this.MZone = MZONE_WATER
+      }
+
+      return true
+    }
+    return false
   }
 }

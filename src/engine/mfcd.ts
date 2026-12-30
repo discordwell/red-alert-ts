@@ -16,11 +16,52 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: MFCD::Retrieve, which finds a file in the MIX files that are loaded.
+// Translated to TypeScript and changed: what CCFILE.CPP and MFCD, the game's MixFileClass, do for the engine: they find a file in the game's folder
+// or in a MIX file.
 
-import { Untranslated } from './all.ts'
+import { FastKey, MixFileClass } from '../formats/mixfile.ts'
 
-/** The bytes of a file, or null when no loaded MIX file has it. */
-export function Retrieve(_name: string): Uint8Array | null {
-  throw new Untranslated('MFCD::Retrieve')
+/** The folder of the game's data. Node reads it from the disk, and a browser has the files from the player. */
+export interface FolderType {
+  /** The names of the files that lie open in it. */
+  readonly Names: readonly string[]
+  /** The bytes of one of these files, or null when there is none. Upper and lower case are the same. */
+  Read(name: string): Uint8Array | null
 }
+
+let Folder: FolderType = { Names: [], Read: () => null }
+
+/** Starts with another folder, with no MIX file open. */
+export function Set_Folder(folder: FolderType): void {
+  Folder = folder
+  MixFileClass.MixList.length = 0
+}
+
+/** Find_First_File and Find_Next_File for a name such as SC*.MIX. */
+export function Find_Files(start: string, end: string): string[] {
+  return Folder.Names.filter((name) => name.toUpperCase().startsWith(start) && name.toUpperCase().endsWith(end))
+}
+
+/** C++ `CCFileClass(name).Is_Available()`. */
+export function Is_Available(name: string): boolean {
+  return MixFileClass.Offset(name) !== null || Folder.Names.some((other) => other.toUpperCase() === name.toUpperCase())
+}
+
+/**
+ * The bytes of a file, or null when there is none: C++ `Load_Alloc_Data(name)`, which reads the whole of `CCFileClass(name)`. A file that lies open
+ * in the folder goes before one in a MIX file. The bytes may be those of the MIX file itself, so nobody writes into them.
+ */
+export function Load_Alloc_Data(name: string): Uint8Array | null {
+  const file = Folder.Read(name)
+  if (file !== null) return file
+  const found = MixFileClass.Offset(name)
+  return found === null ? null : found.mixfile.Content(found.block)
+}
+
+/** C++ `new MFCD(name, &FastKey)`. From now on files are looked for in this MIX file too, after those that are open already. */
+export function New_MFCD(name: string): MixFileClass {
+  return new MixFileClass(name, Load_Alloc_Data(name), FastKey)
+}
+
+/** The bytes of a file out of a MIX file that is cached, or null. */
+export const Retrieve = (name: string): Uint8Array | null => MixFileClass.Retrieve(name)

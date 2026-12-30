@@ -16,9 +16,9 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: WARHEAD.CPP and its header.
+// Translated to TypeScript and changed: WARHEAD.CPP and WARHEAD.H.
 
-import { CCINIClass, Untranslated, Warheads, type fixed } from './all.ts'
+import { CCINIClass, Fixed_From_ASCII, Warheads, fixed, ARMOR_COUNT, ARMOR_FIRST, ARMOR_STEEL, WARHEAD_NONE } from './all.ts'
 
 export class WarheadTypeClass {
   ID: number = 0
@@ -28,23 +28,10 @@ export class WarheadTypeClass {
   IsWoodDestroyer: boolean = false
   IsTiberiumDestroyer: boolean = false
   IsOrganic: boolean = false
-  Modifier: fixed[] = Array.from({ length: 5 }, () => 0)
+  Modifier: fixed[] = Array.from({ length: ARMOR_COUNT }, () => 0)
   ExplosionSet: number = 0
   InfantryDeath: number = 0
 
-  Name(): string {
-    throw new Untranslated('WarheadTypeClass::Name')
-  }
-
-  Read_INI(_ini: CCINIClass): boolean {
-    throw new Untranslated('WarheadTypeClass::Read_INI')
-  }
-
-  static As_Pointer(_weapon: number): WarheadTypeClass | null {
-    throw new Untranslated('WarheadTypeClass::As_Pointer')
-  }
-
-  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Warheads.Avail() first. */
   static New(name: string): WarheadTypeClass | null {
     const object = Warheads.Allocate()
     if (object === null) return null
@@ -52,17 +39,62 @@ export class WarheadTypeClass {
     return object
   }
 
-  /** C++ delete. */
   Delete(): void {
     this.Destruct_WarheadType()
     Warheads.Free(this)
   }
 
-  Construct_WarheadType(_name: string): void {
-    throw new Untranslated('WarheadTypeClass::WarheadTypeClass')
+  Construct_WarheadType(name: string): void {
+    this.ID = Warheads.ID(this)
+    this.IniName = name
+    this.SpreadFactor = 1
+    this.IsWallDestroyer = false
+    this.IsWoodDestroyer = false
+    this.IsTiberiumDestroyer = false
+    this.IsOrganic = false
+    this.ExplosionSet = 0
+    this.InfantryDeath = 0
+    for (let armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
+      this.Modifier[armor] = fixed(1)
+    }
   }
 
-  Destruct_WarheadType(): void {
-    throw new Untranslated('WarheadTypeClass::~WarheadTypeClass')
+  Destruct_WarheadType(): void {}
+
+  Name(): string {
+    return this.IniName
+  }
+
+  Read_INI(ini: CCINIClass): boolean {
+    if (ini.Is_Present(this.Name())) {
+      this.SpreadFactor = ini.Get_Int(this.Name(), 'Spread', this.SpreadFactor)
+      this.IsWallDestroyer = ini.Get_Bool(this.Name(), 'Wall', this.IsWallDestroyer)
+      this.IsWoodDestroyer = ini.Get_Bool(this.Name(), 'Wood', this.IsWoodDestroyer)
+      this.IsTiberiumDestroyer = ini.Get_Bool(this.Name(), 'Ore', this.IsTiberiumDestroyer)
+      this.ExplosionSet = ini.Get_Int(this.Name(), 'Explosion', this.ExplosionSet)
+      this.InfantryDeath = ini.Get_Int(this.Name(), 'InfDeath', this.InfantryDeath)
+
+      // A section without Verses sets all five back to 100%.
+      const buffer = ini.Get_String(this.Name(), 'Verses', '100%%,100%%,100%%,100%%,100%%', 128)
+      if (buffer !== '') {
+        // strtok: empty parts are skipped, and what is missing at the end is 0.
+        const parts = buffer.split(',').filter((part) => part !== '')
+        for (let armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
+          const aval = parts[armor]
+          this.Modifier[armor] = aval === undefined ? 0 : Fixed_From_ASCII(aval)
+        }
+      }
+
+      this.IsOrganic = this.Modifier[ARMOR_STEEL] === 0
+      return true
+    }
+    return false
+  }
+
+  static As_Pointer(warhead: number): WarheadTypeClass | null {
+    if (warhead !== WARHEAD_NONE) {
+      return Warheads.Ptr(warhead)
+    }
+    return null
   }
 }
