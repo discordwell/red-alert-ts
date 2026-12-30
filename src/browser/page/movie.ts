@@ -74,9 +74,11 @@ class MovieClass {
   private readonly Pictures: Picture[] = []
   /** What is unpacked and not yet with the sound card. */
   private readonly Sounds: { readonly Time: number; readonly Samples: Int16Array }[] = []
+  /** Sound for pictures that are still to come: the films bring half a second ahead. It waits here, or it would go on alone when the disc is too slow. */
+  private Early = new Int16Array(0)
   private Frames = 0
   private Palettes = 0
-  /** How many seconds of sound are unpacked. */
+  /** So many samples of each channel are in Sounds, or were. */
   private Length = 0
   private IsLoading = false
   private IsLoaded = false
@@ -85,6 +87,8 @@ class MovieClass {
   private Position = 0
   /** When it began, by the clock of the sound card. */
   private Begin = 0
+  /** So many seconds later than the sound card's clock the player hears a sound. Safari does not tell. */
+  private Latency = 0
   /** It has not begun, or stands still until more of it is there. */
   private IsWaiting = true
   private Now = -1
@@ -127,7 +131,7 @@ class MovieClass {
     return is_escape
   }
 
-  /** The original stops with the last picture, also where the sound is longer. */
+  /** The original stops with the last picture, and what is left of the sound is not heard. */
   private Is_Over(): boolean {
     return this.IsLoaded && this.Position >= this.Loaded()
   }
@@ -175,9 +179,15 @@ class MovieClass {
       colors = { Palette: palette, Table: this.Tables[this.Palettes++] ?? Create_Palette_Interpolation_Table(palette.Data) }
     }
     this.Pictures.push({ Time: this.Frames++ / FPS, Image: Image.slice(), Colors: colors })
-    if (Sound.length === 0) return
-    this.Sounds.push({ Time: this.Length, Samples: Sound })
-    this.Length += Sound.length / Channels / SampleRate
+    if (SampleRate === 0) return
+    const all = new Int16Array(this.Early.length + Sound.length)
+    all.set(this.Early)
+    all.set(Sound, this.Early.length)
+    const due = Math.round((this.Frames * SampleRate) / FPS - this.Length) * Channels
+    this.Early = all.slice(due)
+    if (all.length === 0) return
+    this.Sounds.push({ Time: this.Length / SampleRate, Samples: all.subarray(0, due) })
+    this.Length += Math.min(due, all.length) / Channels
   }
 
   /** The sound leads, since a gap in it is heard at once. Pictures follow its clock, and a slow machine leaves some out. */
@@ -192,6 +202,7 @@ class MovieClass {
       if (this.Still > 0 && !is_deaf) return
       this.IsWaiting = false
       this.Begin = this.On_Sample(now + DELAY - this.Position)
+      this.Latency = this.Context.outputLatency || 0
     }
 
     if (is_deaf) {
@@ -205,8 +216,8 @@ class MovieClass {
       this.Begin = this.On_Sample(now - this.Position)
     } else {
       for (const { Time, Samples } of this.Sounds.splice(0)) this.Sound(now, Time, Samples)
-      // The player hears a sound a little after the card has got it. Safari does not tell how long.
-      this.Position = Math.max(this.Position, now - this.Begin - (this.Context.outputLatency || 0))
+      this.Latency += ((this.Context.outputLatency || 0) - this.Latency) / TIMER_SECOND // Browsers guess it anew all the time.
+      this.Position = Math.max(this.Position, now - this.Begin - this.Latency)
     }
 
     if (this.IsLoaded || this.Position < this.Loaded()) return
