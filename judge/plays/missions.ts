@@ -355,11 +355,6 @@ function* prison(g: General, visits: readonly number[] = []): Script {
   g.plan.wave = 14
 }
 
-/** The chronosphere has to be taken unhurt, so nobody may shoot at it: the enemy dies around it. */
-function* spare(g: General): Script {
-  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'PDOX'
-}
-
 /**
  * The enemy sits behind the water, and his cruisers shell the base from far away. So the money goes into submarines first, and into tanks when they have
  * cleared the crossing. The enemy digs for no ore: who holds out that long has won.
@@ -584,7 +579,6 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   SCU06EB: (g) => lorries(g, 86, 11),
   SCU11EA: crossing,
   SCU11EB: crossing,
-  SCU13EA: spare,
   SCG05EA: (g) => prison(g),
   SCG05EB: (g) => prison(g, [at(24, 87), at(25, 91)]),
   SCG05EC: (g) => prison(g),
