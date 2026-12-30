@@ -15,7 +15,8 @@ const SCROLLS = OptionsClass.MAX_SCROLL_SETTING - 1
 
 /** The original shows the briefing once more when there is no film of it. */
 export async function Restate_Mission(): Promise<void> {
-  if (Scen.BriefingText !== '') await Tell('Briefing', [Scen.BriefingText])
+  // An @ begins a new line.
+  if (Scen.BriefingText !== '') await Tell('Briefing', [Scen.BriefingText.replaceAll('@', '\n')])
 }
 
 /** What the player sees changes at once: VISUDLG.CPP. */
@@ -60,11 +61,15 @@ async function Set_Speed(speed: number, folder: PlayerFolder): Promise<void> {
 }
 
 /** Writes REDALERT.INI, with what the file held before. */
-function Save_Settings(folder: PlayerFolder): Promise<void> {
+export function Save_Settings(folder: PlayerFolder): Promise<void> {
   const ini = new CCINIClass()
   const file = Load_Alloc_Data('REDALERT.INI')
   if (file !== null) ini.Load(file)
   Options.Save_Settings(ini)
+  // SessionClass::Write_MultiPlayer_Settings
+  ini.Put_String('MultiPlayer', 'Handle', Session.Handle)
+  ini.Put_Int('MultiPlayer', 'Color', Session.PrefColor)
+  ini.Put_Int('MultiPlayer', 'Side', Session.House)
   const pipe = new FilePipe()
   ini.Save(pipe)
   return folder.Write('REDALERT.INI', pipe.Result())
@@ -96,7 +101,11 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
   for (;;) {
     const speed = Slider(SPEEDS - Options.GameSpeed, SPEEDS)
     const scrolling = Slider(SCROLLS - Options.ScrollRate, SCROLLS)
-    const answer = await Ask('Options', [Labelled('Speed', speed), Labelled('Scrolling', scrolling), ...Sound_Controls(), ...Visual_Controls()], answers)
+    const screen = Make('input', { type: 'checkbox', checked: document.fullscreenElement !== null })
+    screen.addEventListener('change', () => void (screen.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()))
+    const answer = await Ask('Options', [
+      Labelled('Speed', speed), Labelled('Scrolling', scrolling), Labelled('Full screen', screen), ...Sound_Controls(), ...Visual_Controls(),
+    ], answers)
     Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
     if (answer === 'resume') return

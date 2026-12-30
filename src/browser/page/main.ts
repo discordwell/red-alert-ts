@@ -54,11 +54,12 @@ async function Main(): Promise<void> {
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
+  addEventListener('beforeunload', (event) => void (loop.IsRunning && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
 
   for (;;) {
-    const choice = await Main_Menu()
+    const choice = await Main_Menu(folder)
     if (choice === 'files') {
       if (await Change_Files()) return location.reload()
     } else if (choice === 'load') {

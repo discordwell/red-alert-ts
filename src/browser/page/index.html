@@ -17,11 +17,12 @@
   h2 { margin: 0 0 1rem; font-size: 1.2rem }
   form { white-space: pre-line }
   .setting { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0 1rem; align-items: center; margin: .5rem 0 }
-  .setting select, .setting input[type=range] { width: 100%; box-sizing: border-box }
+  .setting select, .setting input:not([type=checkbox]) { width: 100%; box-sizing: border-box }
   .setting input[type=checkbox] { justify-self: start }
   .setting output { min-width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums }
   .buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem }
-  button { font: inherit; padding: .3rem 1rem }
+  button, input, select { font: inherit }
+  button { padding: .3rem 1rem }
   td, th { padding: .1rem 1.5rem .1rem 0; text-align: left }
 </style>
 <main><canvas></canvas><p id="loading">Loading …</p></main>

@@ -3,7 +3,9 @@
 import {
   CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String,
 } from '../../engine/all.ts'
+import type { PlayerFolder } from './files.ts'
 import { Has_Games } from './games.ts'
+import { Save_Settings } from './options.ts'
 import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
 
 /** What Select_Game of the engine takes. A skirmish has no name; its settings are in Session. */
@@ -19,6 +21,7 @@ const Colours = ['Gold', 'Light blue', 'Red', 'Green', 'Orange', 'Grey', 'Blue',
 const CountMin = [1, 0]
 const CountMax = [50, 12]
 const MPLAYER_BUILD_LEVEL_MAX = 10
+const MPLAYER_NAME_MAX = 12
 
 /** The missions in the player's files, by side. */
 function Mission_Choice(): HTMLSelectElement {
@@ -65,7 +68,7 @@ const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTM
 
 let missions: HTMLSelectElement | null = null
 
-export async function Main_Menu(): Promise<GameChoice | 'files' | 'load'> {
+export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load'> {
   missions ??= Mission_Choice()
   const difficulty = Difficulty_Choice()
   for (;;) {
@@ -78,7 +81,9 @@ export async function Main_Menu(): Promise<GameChoice | 'files' | 'load'> {
     if (answer === 'files' || answer === 'load') return answer
     if (answer === 'mission') return { Name: missions.value, Difficulty: Number(difficulty.value) }
     const chosen = await Skirmish_Menu()
-    if (chosen !== null) return { Name: null, Difficulty: chosen }
+    if (chosen === null) continue
+    await Save_Settings(folder)
+    return { Name: null, Difficulty: chosen }
   }
 }
 
@@ -97,6 +102,7 @@ async function Skirmish_Menu(): Promise<number | null> {
     Session.ColorIdx = Session.PrefColor
   }
 
+  const name = Make('input', { value: Session.Handle, maxLength: MPLAYER_NAME_MAX - 1 })
   const map = Choice(Session.Scenarios.map((scenario, index) => [String(index), scenario.ScenarioDescription]), String(Options.ScenarioIndex))
   const houses: [string, string][] = []
   for (let house = HOUSE_USSR; house <= HOUSE_FRANCE; house++) houses.push([String(house), Text_String(HouseTypeClass.As_Reference(house).Full_Name())])
@@ -119,10 +125,11 @@ async function Skirmish_Menu(): Promise<number | null> {
   })
 
   const answer = await Ask('Skirmish', [
-    Labelled('Map', map), Labelled('Country', country), Labelled('Colour', colour), players.Row, Labelled('Difficulty', difficulty), credits.Row,
+    Labelled('Name', name), Labelled('Map', map), Labelled('Country', country), Labelled('Colour', colour), players.Row, Labelled('Difficulty', difficulty), credits.Row,
     units.Row, level.Row, bases.Row, ore.Row, crates.Row, shroud.Row,
   ], [{ Value: 'play', Label: 'Play' }, { Value: 'back', Label: 'Back', IsEscape: true }])
 
+  Session.Handle = name.value
   Options.ScenarioIndex = Number(map.value)
   Session.House = Number(country.value)
   Session.ColorIdx = Session.PrefColor = Number(colour.value)

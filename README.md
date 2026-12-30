@@ -4,6 +4,18 @@ The engine of Command & Conquer: Red Alert (1996), translated into TypeScript fr
 
 It is not made or supported by Electronic Arts. The C++ is under the GPL v3 with additional terms (`LICENSE.md`), and so is this. The game's data is not in this repository.
 
+## Play it
+
+You need Node 24, pnpm, and the game's files from a copy of your own: `REDALERT.MIX` and `MAIN.MIX` of the disc, or the MIX files that these contain.
+
+```sh
+pnpm install
+node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose the files
+```
+
+The files stay in your browser. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address.
+There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
+
 ## How far it is
 
 <!-- judge/table.ts writes from here -->
