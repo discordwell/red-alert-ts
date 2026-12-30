@@ -167,7 +167,7 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
   G.PlayerLoses = false
   Session.ObiWan = false
   G.Debug_Unshroud = false
-  Map.Set_Cursor_Shape(null)
+  Map.Set_Cursor_Shape(null!)
   Map.PendingObjectPtr = null
   Map.PendingObject = null
   Map.PendingHouse = HOUSE_NONE
