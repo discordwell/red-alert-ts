@@ -51,7 +51,7 @@ export class PowerClass extends RadarClass {
     throw new Untranslated('PowerClass::AI')
   }
 
-  override Refresh_Cells(_cell: number, _list: Int16Array | null): void {
+  override Refresh_Cells(_cell: number, _list: readonly number[]): void {
     throw new Untranslated('PowerClass::Refresh_Cells')
   }
 

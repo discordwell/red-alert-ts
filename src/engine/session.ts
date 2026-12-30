@@ -18,7 +18,18 @@
 
 // Translated to TypeScript and changed: what a game of one person needs of SESSION.CPP.
 
-import { GAME_NORMAL } from './all.ts'
+import { GAME_NORMAL, Untranslated } from './all.ts'
+
+/** What the game asks of MSGLIST.CPP. The browser side shows the texts. */
+export class MessageListClass {
+  Add_Message(_name: string | null, _id: number, _txt: string | null, _color: number, _style: number, _timeout: number): boolean {
+    throw new Untranslated('MessageListClass::Add_Message')
+  }
+
+  Manage(): boolean {
+    throw new Untranslated('MessageListClass::Manage')
+  }
+}
 
 export class SessionClass {
   Type: number = GAME_NORMAL
@@ -33,6 +44,7 @@ export class SessionClass {
   GamesPlayed = 0
   CurGame = 0
   Options = { Bases: 0, Credits: 0, Tiberium: 0, Goodies: 0, AIPlayers: 0, UnitCount: 0 }
+  Messages = new MessageListClass()
   Players: { Name: string; Player: { Color: number; House: number; ID: number } }[] = []
 }
 

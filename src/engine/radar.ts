@@ -95,7 +95,7 @@ export class RadarClass extends DisplayClass {
     throw new Untranslated('RadarClass::Draw_It')
   }
 
-  override Refresh_Cells(_cell: number, _list: Int16Array | null): void {
+  override Refresh_Cells(_cell: number, _list: readonly number[]): void {
     throw new Untranslated('RadarClass::Refresh_Cells')
   }
 

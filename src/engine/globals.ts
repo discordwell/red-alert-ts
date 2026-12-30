@@ -87,6 +87,9 @@ export const LogicTriggers: TriggerClass[] = []
 export const TeamMaxSpeed = new Int32Array(10)
 export const TeamSpeed = new Int32Array(10)
 
+/** Height of an aircraft in flight, in leptons (OBJECT.H). */
+export const FLIGHT_LEVEL = 256
+
 /** The last click, in pixels of the screen. Whoever feeds the game sets it. */
 export const Keyboard = { MouseQX: 0, MouseQY: 0 }
 /** The pointer, in pixels of the screen. Whoever feeds the game sets it. */

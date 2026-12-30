@@ -114,7 +114,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::Scroll_Map')
   }
 
-  Refresh_Cells(_cell: number, _list: Int16Array | null): void {
+  Refresh_Cells(_cell: number, _list: readonly number[]): void {
     throw new Untranslated('DisplayClass::Refresh_Cells')
   }
 
@@ -130,7 +130,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::Cursor_Mark')
   }
 
-  Set_Cursor_Shape(_list: Int16Array | null): void {
+  Set_Cursor_Shape(_list: readonly number[]): void {
     throw new Untranslated('DisplayClass::Set_Cursor_Shape')
   }
 
@@ -138,7 +138,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::Set_Cursor_Pos')
   }
 
-  Get_Occupy_Dimensions(_w: Ref<number>, _h: Ref<number>, _list: Int16Array | null): void {
+  Get_Occupy_Dimensions(_w: Ref<number>, _h: Ref<number>, _list: readonly number[]): void {
     throw new Untranslated('DisplayClass::Get_Occupy_Dimensions')
   }
 
@@ -182,7 +182,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::In_View')
   }
 
-  Passes_Proximity_Check(_object: ObjectTypeClass | null, _house: number, _list: Int16Array | null, _trycell: number): boolean {
+  Passes_Proximity_Check(_object: ObjectTypeClass | null, _house: number, _list: readonly number[], _trycell: number): boolean {
     throw new Untranslated('DisplayClass::Passes_Proximity_Check')
   }
 
