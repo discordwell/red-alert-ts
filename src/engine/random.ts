@@ -72,7 +72,7 @@ export class RandomClass {
 	}
 }
 
-/** The generator that the course of the game depends on. In C++ it is `Scen.RandomNumber`, and there is one `Scen`. */
+/** The generator that the course of the game depends on. In C++ it is `Scen.RandomNumber`. There is one `Scen`, and it holds this one. */
 export const RandomNumber = new RandomClass()
 
 /** The generator for what does not matter to the course of the game, such as which voice answers. */

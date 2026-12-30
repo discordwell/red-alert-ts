@@ -24,12 +24,13 @@ declare const opaque: unique symbol
  * An 8.8 fixed point number. At run time it is a plain integer from 0 to 65535, the C++ `Data.Raw`.
  *
  * The type is opaque, so the compiler refuses `f * 2` and `f < 1`, where C++ picks an operator. Two of them compare with
- * `<` and `===` as they are. C++ `f < 1` becomes `f < fixed(1)`, and `if (f)` becomes `if (Fixed_To_Int(f))`.
+ * `<` and `===` as they are. C++ `f < 1` becomes `f < fixed(1)`, and `if (f)` becomes `if (Fixed_To_Int(f))`. Zero alone
+ * is the same number in both, so `f = 0` and `f === 0` stay as they are.
  *
  * Only the operators that the game uses are here. An operator that mixes `fixed` and `int` gives an `int`, rounded to the
  * nearest; only `fixed /= int` stays `fixed`.
  */
-export type fixed = { readonly [opaque]: 'fixed' }
+export type fixed = 0 | { readonly [opaque]: 'fixed' }
 
 /** The integer behind a fixed point number, for saving and comparing. */
 export const Raw = (value: fixed): number => value as unknown as number

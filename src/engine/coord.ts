@@ -19,7 +19,8 @@
 // Translated to TypeScript and changed from RA/coord.cpp, with the functions of RA/inline.h and the tables of RA/const.cpp
 // that work on coordinates, December 2026.
 
-import { Desired_Facing256, Desired_Facing8, DIR_E, DIR_MAX, DIR_N, type DirType } from './face.ts'
+import { HIGH_COORD_MASK, MAP_CELL_W, REFRESH_EOL, type FacingType } from './defines.ts'
+import { Desired_Facing256, Desired_Facing8 } from './face.ts'
 import { Random_Pick } from './random.ts'
 
 /** A distance of which 256 make a cell. As a position it is 16 bits wide without a sign. */
@@ -34,14 +35,19 @@ export type COORDINATE = number
 /** A cell of the map: Y in the bits 7 to 13, X in the bits 0 to 6. It is 16 bits wide with a sign. */
 export type CELL = number
 
-// These are of defines.h and display.h.
-export const HIGH_COORD_MASK = 0x80008000 | 0
-export const MAP_CELL_W = 128
-export const REFRESH_EOL = 32767 // This number ends a refresh/occupy offset list.
+/** A direction, 0 to 255 clockwise from north. */
+type DirType = number
+
+// Of display.h.
 export const ICON_PIXEL_W = 24
 export const ICON_PIXEL_H = 24
 export const ICON_LEPTON_W = 256
 export const ICON_LEPTON_H = 256
+export const CELL_PIXEL_W = ICON_PIXEL_W
+export const CELL_PIXEL_H = ICON_PIXEL_H
+export const CELL_LEPTON_W = ICON_LEPTON_W
+export const CELL_LEPTON_H = ICON_LEPTON_H
+export const PIXEL_LEPTON_W = 10
 
 /***************************************************************************
 **	Converts pixel values (cell relative) into the appropriate lepton (sub cell)
@@ -118,9 +124,9 @@ export const Direction8 = (coord1: COORDINATE, coord2: COORDINATE): DirType => D
 export const Direction_Cell = (cell1: CELL, cell2: CELL): DirType => Desired_Facing8(Cell_X(cell1), Cell_Y(cell1), Cell_X(cell2), Cell_Y(cell2))
 
 /** C++ `Adjacent_Cell(CELL, FacingType)`. For the one that takes a DirType, pass `Dir_Facing(dir)`. */
-export const Adjacent_Cell = (cell: CELL, facing: number): CELL => ((cell + AdjacentCell[facing]!) << 16) >> 16
+export const Adjacent_Cell = (cell: CELL, facing: FacingType): CELL => ((cell + AdjacentCell[facing]!) << 16) >> 16
 /** C++ `Adjacent_Cell(COORDINATE, FacingType)`: the center of the cell beside. For the one that takes a DirType, pass `Dir_Facing(dir)`. */
-export const Adjacent_Coord = (coord: COORDINATE, facing: number): COORDINATE => Coord_Snap(Coord_Add(AdjacentCoord[facing & 0x07]!, coord))
+export const Adjacent_Coord = (coord: COORDINATE, facing: FacingType): COORDINATE => Coord_Snap(Coord_Add(AdjacentCoord[facing & 0x07]!, coord))
 
 /** C++ `Distance(int, int, int, int)`: the longer side and half of the shorter. */
 export function Distance_XY(x1: number, y1: number, x2: number, y2: number): number {
@@ -251,7 +257,7 @@ export function Coord_Spillage_List_Rect(
 	return _spillagelist
 }
 
-/** The sine of a direction is the cosine a quarter further on. South and west reach 126, not 127. */
+/** How far east a direction goes, in 127ths. How far north is the entry a quarter turn further on, so the C++ SinTable is not here. */
 const CosTable = Int8Array.of(
 	0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45,
 	48, 51, 54, 57, 59, 62, 65, 67, 70, 73, 75, 78, 80, 82, 85, 87,
@@ -279,19 +285,19 @@ const CosTable = Int8Array.of(
  */
 export function Coord_Move(start: COORDINATE, dir: DirType, distance: number): COORDINATE {
 	distance = (distance << 16) >> 16
-	return XY_Coord(start + ((CosTable[dir & 0xFF]! * distance) >> 7), (start >> 16) - ((CosTable[(dir + DIR_E) & 0xFF]! * distance) >> 7))
+	return XY_Coord(start + ((CosTable[dir & 0xFF]! * distance) >> 7), (start >> 16) - ((CosTable[(dir + 64) & 0xFF]! * distance) >> 7))
 }
 
 /** C++ `Normal_Move_Point`: `Coord_Move` as it looks from the tilted view, with half the way up and down. */
 export function Normal_Move_Point(point: COORDINATE, dir: DirType, distance: number): COORDINATE {
 	distance = (distance << 16) >> 16
-	const sin = (CosTable[(dir + DIR_E) & 0xFF]! / 2) | 0
-	return XY_Coord(point + ((CosTable[dir & 0xFF]! * distance) >> 7), (point >> 16) - ((sin * distance) >> 7))
+	const north = (CosTable[(dir + 64) & 0xFF]! / 2) | 0
+	return XY_Coord(point + ((CosTable[dir & 0xFF]! * distance) >> 7), (point >> 16) - ((north * distance) >> 7))
 }
 
 /** A coordinate `distance` leptons away in a random direction, or the same one if that lies off the map. */
 export function Coord_Scatter(coord: COORDINATE, distance: number, lock = false): COORDINATE {
-	let newcoord = Coord_Move(coord, Random_Pick(DIR_N, DIR_MAX), distance)
+	let newcoord = Coord_Move(coord, Random_Pick(0, 255), distance)
 	if (newcoord & HIGH_COORD_MASK) newcoord = coord
 	if (lock) newcoord = Coord_Snap(newcoord)
 	return newcoord

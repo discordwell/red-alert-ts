@@ -26,6 +26,24 @@ export function Set_Frame(value: number): void {
 	Frame = value | 0
 }
 
+/** Counts up by one for each game tick: the C++ `TTimerClass<FrameTimerClass>`. The game never stops one. */
+export class TTimerClass {
+	Started: number
+
+	constructor(set = 0) {
+		this.Started = (Frame - set) | 0
+	}
+
+	/** C++ `timer = value`. */
+	Set(value: number): void {
+		this.Started = (Frame - value) | 0
+	}
+
+	Value(): number {
+		return (Frame - this.Started) >>> 0
+	}
+}
+
 /** The C++ value 0xFFFFFFFF, as a signed integer. */
 const STOPPED = -1
 
