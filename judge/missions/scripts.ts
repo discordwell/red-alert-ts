@@ -113,7 +113,7 @@ const BRIDGES: readonly [template: number, x: number, y: number][] = [
   ...Long(40, 41, [M, M, M, M]),
   ...Long(56, 41, [M, M + 1, M + 2, M + 1]),
   ...Long(70, 41, [M + 2, M + 2, M + 2, M + 2], A + 1, Z + 1),
-  ...Long(82, 42, [M]),
+  ...Long(82, 42, [M + 3, M]),
   ...Long(28, 42, [M + 1, M + 3], A, Z + 1),
   [ra.TEMPLATE_BRIDGE1, 12, 45], [ra.TEMPLATE_BRIDGE2, 18, 45], [ra.TEMPLATE_BRIDGE1H, 98, 45], [ra.TEMPLATE_BRIDGE2H, 103, 46],
 ]
@@ -137,7 +137,7 @@ function overlay(x: number, y: number): number {
   if (x >= 24 && x < 32 && y >= 24 && y < 30) return ra.OVERLAY_GOLD1 + ((x + y) % 4)
   if (x >= 84 && x < 92 && y >= 62 && y < 68) return ra.OVERLAY_GEMS1 + ((x * y) % 4)
   if (y >= 35 && y <= 37 && x >= 30 && x < 90) return x % 10 < 7 && (y === 36 || x % 3 === 0) ? WALLS[Math.floor(x / 10) - 3]! : -1
-  if (x === 64 && y >= 28 && y <= 33) return y % 2 ? ra.OVERLAY_WOOD_CRATE : ra.OVERLAY_STEEL_CRATE
+  if ((x === 63 || x === 64) && y >= 28 && y <= 33) return x === 63 ? ra.OVERLAY_WOOD_CRATE : ra.OVERLAY_STEEL_CRATE
   if (y === 92 && x % 12 === 6) return ra.OVERLAY_WATER_CRATE
   return -1
 }
@@ -145,7 +145,7 @@ function overlay(x: number, y: number): number {
 /** By number. 11 is left out, so it is nowhere. */
 const PLACES: Record<number, readonly [x: number, y: number]> = {
   0: [16, 16], 1: [36, 32], 2: [66, 30], 3: [36, 58], 4: [90, 58], 5: [60, 92], 6: [20, 92], 7: [79, 69], 8: [48, 84], 9: [38, 44], 10: [3, 30], 12: [40, 36],
-  13: [94, 46], 14: [98, 74], 15: [20, 72], 16: [58, 72], 17: [100, 12], 18: [111, 60], 20: [83, 69], 21: [24, 80], 22: [30, 92], 23: [68, 56], 98: [22, 18], 99: [44, 26],
+  13: [94, 46], 14: [98, 74], 15: [20, 72], 16: [58, 72], 17: [100, 12], 18: [111, 60], 19: [81, 85], 20: [83, 69], 21: [24, 80], 22: [30, 92], 23: [68, 56], 24: [30, 15], 98: [22, 18], 99: [44, 26],
 }
 const Place = (number: number): number => Cell(...PLACES[number]!)
 
@@ -251,11 +251,11 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
   triggers.set('clear', { ...one(e.TEVENT_GLOBAL_CLEAR, 3), persistent: 0 })
   triggers.set('set', { events: [[e.TEVENT_GLOBAL_SET, 4], [e.TEVENT_TIME, 3]], actions: [[e.TACTION_CLEAR_GLOBAL, 4], [e.TACTION_SET_GLOBAL, 5]], persistent: 2 })
   triggers.set('late', { events: [[e.TEVENT_TIME, 4], [e.TEVENT_GLOBAL_SET, 5]], actions: [[e.TACTION_CLEAR_GLOBAL, 5], [e.TACTION_SET_GLOBAL, 99]], persistent: 2 })
-  triggers.set('over', { events: [[e.TEVENT_MISSION_TIMER_EXPIRED]], actions: [[e.TACTION_SET_GLOBAL, 4]] })
   // Those that wait until each of the two cells that hold them has counted
   for (const [name, event] of [['twice', [e.TEVENT_GLOBAL_CLEAR, 9]], ['timed', [e.TEVENT_MISSION_TIMER_EXPIRED]]] as const) {
     triggers.set(name, { events: [[...event]], actions: [[e.TACTION_TEXT_TRIGGER, 1]], persistent: 1 })
   }
+  triggers.set('over', { events: [[e.TEVENT_MISSION_TIMER_EXPIRED]], actions: [[e.TACTION_SET_GLOBAL, 4]] })
   triggers.set('last', { ...one(e.TEVENT_PLAYER_ENTERED, USSR), persistent: 1 })
   // What is forced below
   triggers.set('fall', { events: [[e.TEVENT_NONE]], actions: [[e.TACTION_DESTROY_OBJECT]], persistent: 2 })
@@ -283,7 +283,7 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
 
   const stand = (name: string, ...cells: number[]): Record<string, string> => Object.fromEntries(cells.map((cell) => [cell, name]))
   return World(format, script, {
-    General, Greece: { ...HOUSES.Greece, ...Greece },
+    General, Greece: { ...HOUSES.Greece, ...Greece }, Recharge: { ParaBomb: 1, SpyPlane: 1 },
     CellTriggers: {
       ...stand('enter', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(60, y))), ...stand('zone', Cell(64, 12)), ...stand('across', Cell(70, 31)), ...stand('down', Cell(56, 14)),
       ...stand('twice', Cell(12, 30), Cell(13, 30)), ...stand('timed', Cell(12, 31), Cell(13, 31)), ...stand('last', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(58, y))),
@@ -326,15 +326,16 @@ function Teams(format: number): Mission {
   let made = 0
   const come = (house: number, members: string, missions: Team['missions'], more: Partial<Team> = {}): void =>
     void teams.set(`t${made++}`, { house, members, missions, ...(house === USSR ? { origin: 4, flags: 4, max: 1 } : { origin: 1 }), ...more })
-  // Each formation, there and back
-  const dance = (one: number, other: number): Team['missions'] => [
-    ...[3, 0, 4, 5, 6, 7, 8, 1, 2].flatMap((formation, i): [number, number][] => [[e.TMISSION_FORMATION, formation], [move, i % 2 ? one : other]]), [loop, 0],
+  // Each formation, there and back, beginning with the one at `first`
+  const formations = [3, 0, 4, 5, 6, 7, 8, 1, 2]
+  const dance = (one: number, other: number, first = 0): Team['missions'] => [
+    ...[...formations.slice(first), ...formations.slice(0, first)].flatMap((formation, i): [number, number][] => [[e.TMISSION_FORMATION, formation], [move, i % 2 ? one : other]]), [loop, 0],
   ]
   come(GREECE, 'JEEP:2,2TNK:3', dance(1, 2))
-  come(USSR, '3TNK:3,E1:4', dance(4, 14))
-  come(UKRAINE, 'SS:3,DD:2', dance(5, 6), { origin: 5 })
-  come(GREECE, 'HELI:3', dance(1, 2))
-  come(USSR, 'E1:5,DOG:2', dance(3, 4), { origin: 3 })
+  come(USSR, '3TNK:3,E1:4', dance(4, 14, 4))
+  come(UKRAINE, 'SS:3,DD:2', dance(5, 6, 3), { origin: 5 })
+  come(GREECE, 'HELI:3', dance(1, 2, 5))
+  come(USSR, 'E1:5,DOG:2', dance(3, 16, 6), { origin: 3 })
   // Those who follow, and whom they follow
   come(TURKEY, 'PT:2', [[e.TMISSION_HOUND_DOG, 0]], { origin: 6 })
   come(UKRAINE, 'SS:1', [[move, 6], [move, 5], [loop, 0]], { origin: 5 })
@@ -355,12 +356,14 @@ function Teams(format: number): Mission {
   come(GREECE, 'TRAN:1,E7:1,E1:3', [[move, 1], [e.TMISSION_UNLOAD, 0]])
   come(GREECE, 'TRAN:1', [[move, 2], [guard, 5], [e.TMISSION_LOAD, 0]])
   come(GREECE, 'MNLY:1', [[move, 2], [e.TMISSION_DEPLOY, 0], [move, 1], [e.TMISSION_UNLOAD, 0], [e.TMISSION_LOAD, 0]])
-  come(USSR, 'E4:3', [[move, 23], [e.TMISSION_ATTACKTARCOM, (e.RTTI_TERRAIN << 24) | 8], [e.TMISSION_ATTACKTARCOM, (e.RTTI_TERRAIN << 24) | 9]])
+  come(USSR, 'E4:6', [[move, 23], [e.TMISSION_ATTACKTARCOM, (e.RTTI_TERRAIN << 24) | 8], [e.TMISSION_ATTACKTARCOM, (e.RTTI_TERRAIN << 24) | 9]])
   come(BAD, 'MCV:1', [[move, 15], [e.TMISSION_DEPLOY, 0]], { origin: 15 })
   // From where: out of a building that lets men out, out of one that does not, out of a transport, from a side that is none
   come(GREECE, 'E1:3', [[e.TMISSION_DO, e.MISSION_HUNT]], { origin: 20 })
   come(USSR, 'E1:3', [[e.TMISSION_ATTACK, e.QUARRY_THREAT]], { origin: 7 })
+  come(USSR, 'E1:3', [[guard, 5]], { origin: 19 })
   come(GREECE, 'E1:3', [[guard, 5]], { origin: 21 })
+  come(BAD, 'E1:0', [[guard, 5]])
   come(FRANCE, '1TNK:2,E1:6', [[move, 1]], { origin: -1 })
   come(GERMANY, '1TNK:2,E1:6', [[move, 1]], { origin: -1 })
   come(USSR, 'E1:2', [], { origin: 4 })
@@ -372,8 +375,8 @@ function Teams(format: number): Mission {
   come(USSR, 'E1:2,E1:3', [[move, 3], [e.TMISSION_DO, e.MISSION_HUNT]])
   come(USSR, 'E1:0,E1:3', [[move, 3]])
   come(BAD, '', [[move, 3]])
-  // As many steps as there can be
-  come(GREECE, 'HELI:1', Array.from({ length: 20 }, (_, i): [number, number] => [move, i % 2 ? 1 : 9]), { origin: -1 })
+  // As many steps as there can be, and at once to the last one
+  come(GREECE, 'HELI:1', [[loop, 19], ...Array.from({ length: 19 }, (_, i): [number, number] => [move, i % 2 ? 9 : 1])], { origin: -1 })
   const reinforcements = made
   // Those who are recruited: a transport brings its passengers along
   come(GREECE, 'APC:1', [[move, 2]], { priority: 15, max: 1 })
@@ -397,27 +400,26 @@ function Teams(format: number): Mission {
   })
 }
 
-/** The only trigger springs while the last team ends, since the player's house takes back the global that the other team sets just before. */
+/**
+ * The only trigger springs while the second team ends, and leaves the list empty: it waits until this team has left the map and the first one has set a global. That one does so in the
+ * same tick, just before (with the usual seed). The steps in between take a tick each.
+ */
 function Corner(): Mission {
   const script = new Script(3)
   const e = ra
-  script.Teams.set('flag', { house: USSR, members: 'E1:1', missions: [[e.TMISSION_SET_GLOBAL, 7], [e.TMISSION_LOOP, 0]], origin: 0 })
+  script.Teams.set('flag', { house: USSR, members: 'JEEP:1', missions: [[e.TMISSION_GUARD, 3], ...Array.from({ length: 11 }, (): [number, number] => [e.TMISSION_SET_GLOBAL, 20]), [e.TMISSION_SET_GLOBAL, 7], [e.TMISSION_GUARD, 99]], origin: 1 })
   script.Teams.set('off', { house: USSR, members: 'JEEP:1', missions: [[e.TMISSION_MOVE, 1], [e.TMISSION_MOVE, 2]], origin: 1 })
-  script.Triggers.set('come', { ...Always(USSR), actions: [[e.TACTION_REINFORCEMENTS, 0, 'flag'], [e.TACTION_REINFORCEMENTS, 0, 'off']] })
-  script.Triggers.set('back', { ...Always(GREECE), persistent: 2, actions: [[e.TACTION_CLEAR_GLOBAL, 7]] })
-  script.Triggers.set('gone', { events: [[e.TEVENT_GLOBAL_SET, 7]], actions: [[e.TACTION_REVEAL_ALL]] })
+  script.Triggers.set('come', { house: USSR, events: [[e.TEVENT_CREDITS, -1]], actions: [[e.TACTION_REINFORCEMENTS, 0, 'flag'], [e.TACTION_REINFORCEMENTS, 0, 'off']] })
+  script.Triggers.set('gone', { events: [[e.TEVENT_LEAVES_MAP, 0, 'off'], [e.TEVENT_GLOBAL_SET, 7]], actions: [[e.TACTION_REVEAL_ALL]] })
   return {
     ground: (x, y) => (x > 30 || y > 30 ? [ra.TEMPLATE_WATER, 0] : null),
     sections: {
       Basic: { Name: 'Made up', Player: 'Greece' }, Map: { Theater: 'SNOW', X: 1, Y: 1, Width: 40, Height: 36 },
-      Waypoints: { 0: Cell(8, 8), 1: Cell(12, 12), 2: Cell(0, 12), 98: Cell(10, 10) },
+      Waypoints: { 0: Cell(8, 8), 1: Cell(8, 12), 2: Cell(0, 13), 98: Cell(10, 10) },
       ...HOUSES, ...script.sections(), UNITS: Line('USSR', 6, 6, 'JEEP'), INFANTRY: Line('Greece', 20, 20, 'E1*3', true), STRUCTURES: Row('Greece', 24, 12, 'POWR'),
     },
   }
 }
-/** An event of a house that has always happened. */
-const Always = (house: number): Pick<Trigger, 'house' | 'events'> => ({ house, events: [[ra.TEVENT_CREDITS, -1]] })
-
 /** Units that came with the expansions. */
 function Expansion(): Mission {
   const script = new Script(3)
@@ -425,7 +427,7 @@ function Expansion(): Mission {
   const [move, guard] = [e.TMISSION_MOVE, e.TMISSION_GUARD]
   const teams: [house: number, members: string, missions: Team['missions'], origin: number][] = [
     [GREECE, 'CTNK:2', [[move, 1], [e.TMISSION_SPY, 4], [guard, 20], [e.TMISSION_SPY, 7], [e.TMISSION_DO, e.MISSION_HUNT]], 1],
-    [GREECE, 'E1:1,CTNK:1', [[e.TMISSION_SPY, 3], [guard, 5], [move, 1]], 1], [USSR, 'QTNK:1', [[move, 2], [e.TMISSION_UNLOAD, 0]], 2], [USSR, 'QTNK:2,SHOK:3', [[move, 1], [e.TMISSION_UNLOAD, 0]], 1],
+    [GREECE, 'E1:1,CTNK:1', [[e.TMISSION_SPY, 3], [guard, 5], [move, 1]], 1], [GREECE, 'QTNK:1', [[move, 24], [e.TMISSION_UNLOAD, 0]], 24], [USSR, 'QTNK:2,SHOK:3', [[move, 1], [e.TMISSION_UNLOAD, 0]], 1],
     [USSR, 'TTNK:2', [[e.TMISSION_ATTACK, 1]], 4], [USSR, 'DTRK:2', [[e.TMISSION_ATT_WAYPT, 0]], 2], [GREECE, 'STNK:1,E1:1', [[e.TMISSION_LOAD, 0], [move, 4], [e.TMISSION_UNLOAD, 0]], 1],
     [UKRAINE, 'MSUB:2', [[e.TMISSION_ATT_WAYPT, 0], [move, 6]], 5], [GREECE, 'MECH:2,2TNK:2', [[e.TMISSION_ATTACK, 5]], 1], [TURKEY, 'CARR:1', [[move, 6], [e.TMISSION_ATTACK, 1]], 6],
   ]
@@ -476,14 +478,17 @@ const MAPS: Record<string, Mission> = {
   },
 }
 
-/** What the player does in the first mission: he has one of each thing built whose trigger waits for it, walls too, and sends what the trigger gives him. */
-const { RTTI_BUILDING: BUILDING, RTTI_BUILDINGTYPE: BUILDINGS } = ra
-const PLAY = Object.entries({
-  100: `SPECIAL_PLACE ${ra.SPC_PARA_BOMB} ${Place(4)} 0 0`, 110: `SPECIAL_PLACE ${ra.SPC_SPY_MISSION} ${Place(4)} 0 0`,
-  200: `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`, 220: `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`,
-  230: `PRODUCE ${BUILDINGS} ${ra.STRUCT_SANDBAG_WALL}`, 600: `PLACE ${BUILDING} ${Cell(14, 17)}`, 610: `PRODUCE ${BUILDINGS} ${ra.STRUCT_POWER}`, 1800: `PLACE ${BUILDING} ${Cell(22, 16)}`,
-  1000: `PRODUCE ${ra.RTTI_AIRCRAFTTYPE} ${ra.AIRCRAFT_LONGBOW}`, 1810: `PRODUCE ${BUILDINGS} ${ra.STRUCT_BRICK_WALL}`, 2400: `PLACE ${BUILDING} ${Cell(18, 18)}`,
-})
+/** What the player does in the first mission: he has one of each thing built whose trigger waits for it, walls too, sends his aircraft, and his thief into a silo. */
+function Play({ sections }: Mission): readonly [string, string][] {
+  const { RTTI_BUILDING: BUILDING, RTTI_BUILDINGTYPE: BUILDINGS } = ra
+  const [thief, silo] = [[sections.INFANTRY, 'Greece,THF'], [sections.STRUCTURES, 'BadGuy,SILO']].map(([list, who]) => (list as string[]).findLastIndex((line) => line.startsWith(who as string)))
+  return Object.entries({
+    50: `MEGAMISSION INFANTRY:${thief} ${ra.MISSION_CAPTURE} 0 BUILDING:${silo}`, 200: `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`, 220: `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`,
+    230: `PRODUCE ${BUILDINGS} ${ra.STRUCT_SANDBAG_WALL}`, 600: `PLACE ${BUILDING} ${Cell(14, 17)}`, 610: `PRODUCE ${BUILDINGS} ${ra.STRUCT_POWER}`,
+    1000: `PRODUCE ${ra.RTTI_AIRCRAFTTYPE} ${ra.AIRCRAFT_LONGBOW}`, 1200: `SPECIAL_PLACE ${ra.SPC_PARA_BOMB} ${Place(4)} 0 0`, 1210: `SPECIAL_PLACE ${ra.SPC_SPY_MISSION} ${Place(4)} 0 0`,
+    1800: `PLACE ${BUILDING} ${Cell(22, 16)}`, 1810: `PRODUCE ${BUILDINGS} ${ra.STRUCT_BRICK_WALL}`, 2400: `PLACE ${BUILDING} ${Cell(18, 18)}`,
+  })
+}
 
 const folder = process.argv[2]
 const missions: Record<string, Mission> = {
@@ -492,7 +497,7 @@ const missions: Record<string, Mission> = {
   SCG78EA: Expansion(), ...MAPS,
 }
 const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
-  SCG71EA: [14000, PLAY], SCG74EA: [14000, PLAY], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+  SCG71EA: [14000, Play(missions.SCG71EA!)], SCG74EA: [14000, Play(missions.SCG74EA!)], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
 }
 for (const [name, mission] of Object.entries(missions)) {
   const [ticks, orders] = plays[name] ?? []
