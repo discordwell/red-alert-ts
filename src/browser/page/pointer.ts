@@ -10,6 +10,13 @@ export class PointerClass {
   private IsSmall = false
   /** When the pointer got this shape, in sixtieths of a second. */
   private Since = 0
+  private X = 0
+  private Y = 0
+
+  /** Whether the mouse is no longer where it was drawn. */
+  get HasMoved(): boolean {
+    return Keyboard.Mouse_X() !== this.X || Keyboard.Mouse_Y() !== this.Y
+  }
 
   private Shape(frame: number): ShapeType | null {
     let shape = this.Shapes.get(frame)
@@ -24,6 +31,8 @@ export class PointerClass {
 
   /** What Override_Mouse_Shape and AI of MouseClass do in the original: they start a shape anew and let its frames follow each other. */
   Draw(page: GraphicViewPortClass, tick: number): void {
+    this.X = Keyboard.Mouse_X()
+    this.Y = Keyboard.Mouse_Y()
     if (GameMap.CurrentMouseShape !== this.Mouse || GameMap.IsSmall !== this.IsSmall) {
       this.Mouse = GameMap.CurrentMouseShape
       this.IsSmall = GameMap.IsSmall
@@ -34,8 +43,8 @@ export class PointerClass {
     const shape = this.Shape((this.IsSmall && small !== -1 ? small : start) + frame)
     if (shape === null) return
 
-    const left = Keyboard.Mouse_X() - hotx
-    const top = Keyboard.Mouse_Y() - hoty
+    const left = this.X - hotx
+    const top = this.Y - hoty
     for (let y = Math.max(0, -top); y < shape.Height && top + y < page.Height; y++) {
       for (let x = Math.max(0, -left); x < shape.Width && left + x < page.Width; x++) {
         const pixel = shape.Pixels[y * shape.Width + x]!

@@ -50,7 +50,8 @@ async function Main(): Promise<void> {
 
   const view = new ViewClass(canvas)
   const Picture = (now: number): void => {
-    if (loop.Advance(now)) view.Show(loop.TickCount, loop.IsPointing)
+    // Many screens show more than 60 pictures a second, and the pointer follows the hand in each.
+    if (loop.Advance(now) || (loop.IsPointing && view.Pointer.HasMoved)) view.Show(loop.TickCount, loop.IsPointing)
     requestAnimationFrame(Picture) // Last, so that an error ends it.
   }
   requestAnimationFrame(Picture)

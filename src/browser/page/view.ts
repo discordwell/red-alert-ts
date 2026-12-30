@@ -12,7 +12,7 @@ const HEIGHT = 400
 export class ViewClass {
   private readonly Screen: ScreenClass
   private readonly Page = new GraphicBufferClass(WIDTH, HEIGHT)
-  private readonly Pointer = new PointerClass()
+  readonly Pointer = new PointerClass()
 
   constructor(canvas: HTMLCanvasElement) {
     this.Screen = new ScreenClass(canvas, WIDTH, HEIGHT)
