@@ -3216,10 +3216,6 @@ export class BuildingClass extends TechnoClass {
     return this.Direction_Target(this.TarCom)
   }
 
-  override Remap_Table(): unknown {
-    return Houses.Raw_Ptr(this.House).Remap_Table(this.Flasher.IsBlushing, BuildingTypes.Raw_Ptr(this.Class).Remap)
-  }
-
   /** The weapon's factory lets a vehicle out: it opens its door, clears the way, and closes the door again. */
   override Mission_Unload(): number {
     const Class = BuildingTypes.Raw_Ptr(this.Class)
