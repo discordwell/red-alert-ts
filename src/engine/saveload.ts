@@ -27,7 +27,7 @@
 
 import { MixFileClass } from '../formats/mixfile.ts'
 import * as Engine from './all.ts'
-import { Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, Set_System_Ticks, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
+import { ChronalVortex, Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, Set_System_Ticks, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
 
 /** What does not belong to a game, by its place. Loading leaves it as it is. */
 export const LEFT_OUT: Readonly<Record<string, string>> = {
@@ -119,6 +119,9 @@ function Find(value: unknown, path: string): void {
     return
   }
   Start.set(path, '')
+  // A Map, a Set or an object of a class that is not exported keeps something that its fields do not show.
+  const prototype: object | null = typeof value === 'function' || Array.isArray(value) || ArrayBuffer.isView(value) ? null : Object.getPrototypeOf(value)
+  if (prototype !== null && prototype !== Object.prototype && !Names.has(prototype)) throw new Error(`A saved game cannot hold ${path}: all.ts does not export its class. If it is no state of a game, say so in LEFT_OUT of saveload.ts`)
   if (ArrayBuffer.isView(value)) {
     Places.set(value.buffer, `${path}.buffer`)
     At.set(`${path}.buffer`, value.buffer)
@@ -364,6 +367,9 @@ export function Load_Game(text: string): void {
   Clear_Scenario()
   G.LastTheater = THEATER_NONE
   TheMap.Init_Theater(game.Theater)
+  // The original keeps the colours of the vortex in the saved game. Here they belong to the drawing, which makes them for another theater than the last.
+  ChronalVortex.Theater = THEATER_NONE
+  ChronalVortex.Setup_Remap_Tables(game.Theater)
   for (const [name, size] of Object.entries(game.Files)) {
     if (Mix_File(name)?.DataSize !== size) throw new Error(`This game was saved with another ${name}`)
   }

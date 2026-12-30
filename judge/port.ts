@@ -131,6 +131,7 @@ const player = clicks === undefined ? undefined : new (await import('./clicks-po
 const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
 const saves = new Set(saved.split(' ').filter(Boolean).map(Number))
+if (saves.size > 0 && ![...saves].some((tick) => tick >= 0 && tick < run.ticks)) throw new Error(`-saved ${saved}: the run has no such tick, so nothing would be saved`)
 let next = 0
 for (let tick = 0; tick < run.ticks; tick++) {
   if (saves.has(tick)) {

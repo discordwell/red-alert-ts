@@ -41,11 +41,12 @@ export class Clicks {
     // Where the original's build has the pointer at the start
     Keyboard.MouseX = 240
     Keyboard.MouseY = 200
-    // The original writes behind the input and before the picture
-    const Render = Map.Render
-    Map.Render = () => {
-      this.input()
-      Render.call(Map)
+    // The original writes behind the input and before the picture. The class gets it, since a saved game holds the fields of Map.
+    const { Render } = ra.GScreenClass.prototype
+    const input = () => this.input()
+    ra.GScreenClass.prototype.Render = function (this: ra.GScreenClass): void {
+      input()
+      Render.call(this)
     }
   }
 

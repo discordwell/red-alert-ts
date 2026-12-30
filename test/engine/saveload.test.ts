@@ -6,7 +6,9 @@ import { test } from 'node:test'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import ts from 'typescript'
 import { parseOrders } from '../../judge/format.ts'
-import { Init_Game, Load_Game, Map as TheMap, Save_Game, Scen } from '../../src/engine/all.ts'
+import '../../src/browser/draw/all.ts'
+import { SeenBuff } from '../../src/browser/draw/shared.ts'
+import { ChronalVortex, Coord_Add, Init_Game, Keyboard, Load_Game, Map as TheMap, Save_Game, Scen, XY_Coord } from '../../src/engine/all.ts'
 import { Give_Order, Main_Loop, Open_Folder, Start_Mission } from '../../src/engine/index.ts'
 import { LEFT_OUT, VARIABLES } from '../../src/engine/saveload.ts'
 
@@ -50,7 +52,7 @@ function Hidden(file: ts.SourceFile, checker: ts.TypeChecker): string[] {
 
   const Visit = (node: ts.Node): void => {
     if (ts.isPrivateIdentifier(node)) found.add(node.text)
-    if (ts.isIdentifier(node) && consts.has(checker.getSymbolAtLocation(node)!) && !ts.isVariableDeclaration(node.parent) && Is_Written(node, checker)) found.add(node.text)
+    if (ts.isIdentifier(node) && consts.has(checker.getSymbolAtLocation(node)!) && !(ts.isVariableDeclaration(node.parent) && node.parent.name === node) && Is_Written(node, checker)) found.add(node.text)
     ts.forEachChild(node, Visit)
   }
   Visit(file)
@@ -90,6 +92,7 @@ test('no file of the engine keeps from Save_Game what may be state of a game', {
 })
 
 const data = process.env.RA_DATA ?? 'data'
+Object.assign(Keyboard, { MouseX: 240, MouseY: 200 }) // At the edge it would scroll the view into the dark.
 
 function Play(from: number, to: number): void {
   const orders = parseOrders(readFileSync(join(import.meta.dirname, '../../judge/orders/SCU02EA-build.txt'), 'utf8'))
@@ -98,31 +101,36 @@ function Play(from: number, to: number): void {
   }
 }
 
-/** Loads a game and plays on. Returns the whole state 1000 ticks later. */
-function Go_On(game: string): string {
-  Load_Game(game)
-  Play(1500, 2500)
-  return Save_Game()
+/** Plays on. Returns what the player sees after 20 ticks, and the whole state after 1000. */
+function Go_On(): string {
+  Play(1500, 1520)
+  const page = Buffer.alloc(640 * 400)
+  SeenBuff.To_Buffer(0, 0, 640, 400, page)
+  Play(1520, 2500)
+  return page.toString('base64') + Save_Game()
 }
 
 // The second test starts this file again as a program that has not played yet.
 if (!isMainThread) {
   Init_Game(Open_Folder(data))
-  parentPort!.postMessage(Go_On(workerData as string))
+  Load_Game(workerData as string)
+  parentPort!.postMessage(Go_On())
 }
 
 test('a loaded game goes on like the one that was saved', { skip: !isMainThread || (!existsSync(data) && 'no data') }, async () => {
   Start_Mission('SCU02EA', 1, 1, data)
   Play(0, 1500)
+  ChronalVortex.Appear(Coord_Add(TheMap.TacticalCoord, XY_Coord(0x900, 0x900))) // Its colours are kept by the drawing.
   const game = Save_Game()
   TheMap.Flag_To_Redraw(true) // As Load_Game does
-  Play(1500, 2500)
-  const end = Save_Game()
+  const end = Go_On()
 
-  assert.ok(Go_On(game) === end, 'at once')
+  Load_Game(game)
+  assert.ok(Go_On() === end, 'at once')
   Start_Mission('SCG05EA', 2, 2, data)
   Play(0, 100)
-  assert.ok(Go_On(game) === end, 'after another mission')
+  Load_Game(game)
+  assert.ok(Go_On() === end, 'after another mission')
   const [fresh] = await once(new Worker(new URL(import.meta.url), { workerData: game }), 'message')
   assert.ok(fresh === end, 'in a program that has just started')
 
