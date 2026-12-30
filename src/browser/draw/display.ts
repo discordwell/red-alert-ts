@@ -16,7 +16,7 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: the drawing half of DISPLAY.CPP, and Adjust_Palette and Fixup_Palette of OPTIONS.CPP.
+// Translated to TypeScript and changed: the drawing half of DISPLAY.CPP, and what OPTIONS.CPP does with the palette.
 
 import {
   BLACK, CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Cell_Coord, Cell_X, Cell_Y, ChronalVortex, Coord_Add, Coord_Cell, Coord_Whole,
@@ -110,6 +110,15 @@ OptionsClass.prototype.Adjust_Palette = function (
 OptionsClass.prototype.Fixup_Palette = function (this: OptionsClass): void {
   this.Adjust_Palette(OriginalPalette, GamePalette, this.Brightness, this.Saturation, this.Tint, this.Contrast)
   CCPalette.Assign(GamePalette)
+}
+
+for (const name of ['Set_Brightness', 'Set_Saturation', 'Set_Contrast', 'Set_Tint'] as const) {
+  const Set = OptionsClass.prototype[name]
+  OptionsClass.prototype[name] = function (this: OptionsClass, value: fixed): void {
+    Set.call(this, value)
+    this.Adjust_Palette(OriginalPalette, GamePalette, this.Brightness, this.Saturation, this.Tint, this.Contrast)
+    GamePalette.Set()
+  }
 }
 
 /** Which cells a help text covers, as offsets from the cell at the upper left corner of the field. */

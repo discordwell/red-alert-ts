@@ -358,9 +358,8 @@ export function Format_Window_String(string: string, maxlinelen: number): Format
       /*
       **	Back up to an appropriate location to break.
       */
-      while (text[at] !== ' ' && text[at] !== '\r' && text[at] !== '@' && at >= 0) {
-        // The character behind the end of the text counts too.
-        linelen -= Char_Pixel_Width((text[at--] ?? '\0').charCodeAt(0))
+      while (text[at] && text[at] !== ' ' && text[at] !== '\r' && text[at] !== '@') {
+        linelen -= Char_Pixel_Width(text[at--]!.charCodeAt(0))
       }
     }
 
