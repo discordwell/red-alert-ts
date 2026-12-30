@@ -27,3 +27,14 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
 - Bit fields of one bit are booleans. A `COORDINATE` is unsigned wherever the C++ compares it.
 - The original writes past the end of some arrays and works with what lies behind them. `HouseClass::BQuantity` is three places too short, for example. Keep the effect, and say so in a comment.
 - The C++ leaves open in which order the arguments of a call are evaluated. Where two of them draw a random number, follow what the judge's build does.
+- `DirType` is an unsigned 8-bit number: a direction wraps at 256 wherever it is stored.
+
+## Files and names
+
+- Every engine file imports from `src/engine/all.ts` and from nowhere else in the engine. `all.ts` lists each class behind its base, since the classes refer to each other in circles.
+- A function without a translation throws `Untranslated` with its C++ name. Translating means replacing that line.
+- A C++ name with several signatures has the types of its parameters as an ending: `What_Action_Object`, `What_Action_Cell`.
+- A parameter that the C++ takes by reference and writes to is a `Ref`: `damage.Value`.
+- Where a class has several bases, the first is the base and the others are members: `Flasher`, `Stage`, `Cargo`, `Door`, `Fly`, `Fuse`.
+- A field that hides one of the base class has the class as an ending: `IsToRedraw_Radar`.
+- Saving, loading and the debug dumps copy raw memory in the C++ and have no function in the classes. Saved games have one mechanism for all of them.
