@@ -3,7 +3,7 @@
 //   node judge/missions/SCU90EA.ts ../made            copies the data (RA_DATA) into the folder `../made`, if there is none, and writes the mission beside it
 //   RA_DATA=../made node judge/run.ts SCU90EA --clicker 0
 //
-// The names are those that the original lists as missions (SCG, SCU or SCA, two digits, EA) or, for a skirmish, those of its maps, which a file replaces.
+// The names are those that the original looks for: SCG, SCU or SCA, two digits, EA. A map for a skirmish is SCM, and MADE.PKT names it to the game.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -63,5 +63,8 @@ export function Write(script: string, mission: Mission, folder = process.argv[2]
     mkdirSync(folder, { recursive: true })
     for (const name of readdirSync(data)) copyFileSync(join(data, name), join(folder, name))
   }
-  writeFileSync(join(folder, `${basename(script, '.ts')}.INI`), Mission_File(mission))
+  const name = `${basename(script, '.ts')}.INI`
+  writeFileSync(join(folder, name), Mission_File(mission))
+  const maps = readdirSync(folder).filter((one) => /^SCM.*\.INI$/.test(one)).map((one) => `${one}=${one}\r\n`)
+  if (name.startsWith('SCM')) writeFileSync(join(folder, 'MADE.PKT'), `[Missions]\r\n${maps.join('')}`)
 }
