@@ -96,6 +96,8 @@ export function Sound_Effect_Coord(sound: SoundClass, game: SoundGame, voc: numb
 export function Sound_Effect(
   sound: SoundClass, game: SoundGame, voc: number, volume = fixed(1), variation = 1, pan_value = 0, house = HOUSE_NONE,
 ): number {
+  // Triggers of some missions hold a number with rubbish above it. A VocType has 16 bits in the original, so it never sees that. (The SDL port crashes there.)
+  voc = (voc << 16) >> 16
   if (game.Volume === 0 || voc === VOC_NONE) return -1
   volume = Fixed_Times(volume, game.Volume)
 
