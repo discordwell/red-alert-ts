@@ -904,6 +904,19 @@ index c58e60c..0764c4e 100644
  	return (((char*)data) + ptr[string]);
  }
 \ No newline at end of file
+diff --git a/SDLLIB/file.cpp b/SDLLIB/file.cpp
+index 7e3cdd9..78c815b 100644
+--- a/SDLLIB/file.cpp
++++ b/SDLLIB/file.cpp
+@@ -256,6 +256,6 @@ uint64_t Disk_Space_Available()
+     if(statvfs(path, &fsbuf) < 0)
+         return 0;
+ 
+-    return fsbuf.f_bavail * fsbuf.f_bsize;
++    return (uint64_t)fsbuf.f_bavail * fsbuf.f_bsize;	// cut to 32 bits, it now and then left less than the 8 MB that the game asks for
+ }
+ #endif
+\ No newline at end of file
 diff --git a/SDLLIB/keyboard.cpp b/SDLLIB/keyboard.cpp
 index 331f47d..3d8655c 100644
 --- a/SDLLIB/keyboard.cpp
