@@ -411,7 +411,7 @@ index 23806ab..2ba2eec 100644
  
  /***************************************************************************
 diff --git a/RA/house.cpp b/RA/house.cpp
-index d56c47b..4a2d0cc 100644
+index d56c47b..9d7d149 100644
 --- a/RA/house.cpp
 +++ b/RA/house.cpp
 @@ -134,6 +134,7 @@
@@ -430,7 +430,15 @@ index d56c47b..4a2d0cc 100644
  	delete fptr;
  	return(PROD_CANT);
  }
-@@ -7705,25 +7707,25 @@ CELL HouseClass::Random_Cell_In_Zone(ZoneType zone) const
+@@ -3157,6 +3159,7 @@ void HouseClass::Clobber_All(void)
+ 	}
+ 	for (i = 0; i < Triggers.Count(); i++) {
+ 		if (Triggers.Ptr(i)->Class->House == Class->House) {
++			Detach_This_From_All(Triggers.Ptr(i)->As_Target(), true);		// or a cell still has it
+ 			delete Triggers.Ptr(i);
+ 			i--;
+ 		}
+@@ -7705,25 +7708,25 @@ CELL HouseClass::Random_Cell_In_Zone(ZoneType zone) const
  		case ZONE_NORTH:
  			maxdist = min(Radius*3, (Coord_Y(Center) - Cell_To_Lepton(Map.MapCellY)) - CELL_LEPTON_H);
  			if (maxdist < 0) break;

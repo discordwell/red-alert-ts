@@ -48,6 +48,7 @@ building(ME, 'APWR', 20, 6), building(ME, 'APWR', 24, 6), building(ME, 'APWR', 2
 building(ME, 'PDOX', 32, 6, 'chronosphere')
 building(ME, 'SILO', 36, 6, 'silo'), building(ME, 'KENN', 38, 6, 'kennel'), building(ME, 'SILO', 40, 6, 'silo2'), building(ME, 'KENN', 42, 6, 'kennel2')
 building(ME, 'HPAD', 20, 12, 'pad'), building(ME, 'FIX', 26, 12, 'bay')
+order(5, 'SUSPEND', ra.RTTI_BUILDINGTYPE) // what he does not build
 order(20, 'ARCHIVE', structures.names.yard!, cell(12, 14))
 order(21, 'SELL', structures.names.yard!)
 order(30, 'SELL', structures.names.silo!)
@@ -156,7 +157,7 @@ const mission: Mission = {
     [ME]: { Credits: 200, TechLevel: 15, Allies: ME },
     [FOE]: { Credits: 200, TechLevel: 15, Allies: FOE },
     England: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('Germany') },
-    Germany: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('England') },
+    Germany: { Credits: 200, TechLevel: 15, IQ: 5, MaxBuilding: 1, MaxUnit: 1, MaxInfantry: 1, MaxVessel: 1, Allies: but('England') },
     France: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
     Ukraine: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
     Spain: { Credits: 200, TechLevel: 15, IQ: 5, MaxVessel: 0, Allies: but('GoodGuy') },

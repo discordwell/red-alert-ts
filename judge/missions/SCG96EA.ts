@@ -24,7 +24,7 @@ const mission: Mission = {
     STRUCTURES: [
       building(ME, 'FACT', 3, 3), building(ME, 'APWR', 8, 3), building(ME, 'APWR', 12, 3), building(ME, 'APWR', 16, 3), building(ME, 'IRON', 5, 8),
       building(ME, 'HPAD', 2, 9), building(ME, 'POWR', 8, 10), building(ME, 'SILO', 12, 10),
-      building(FOE, 'SAM', 30, 30), building(FOE, 'HPAD', 50, 50), building(FOE, 'DOME', 54, 50),
+      building(FOE, 'SAM', 30, 30), building(FOE, 'HPAD', 50, 50), building(FOE, 'DOME', 54, 50), building(FOE, 'MSLO', 58, 50),
     ],
     UNITS: [unit(ME, '3TNK', 7, 7), unit(ME, 'JEEP', 30, 56), unit(ME, 'JEEP', 34, 56), unit(ME, 'TRUK', 38, 56)],
     Trigs: { prod: `0,2,0,0,13,-1,1,${NONE},3,-1,-1,1,0,-1,-1,-1` },

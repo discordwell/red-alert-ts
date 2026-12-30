@@ -2259,6 +2259,7 @@ export class HouseClass {
     }
     for (let i = 0; i < Triggers.Count(); i++) {
       if (TriggerTypes.Raw_Ptr(Triggers.Ptr(i).Class).House === this.As_HousesType()) {
+        Detach_This_From_All(Triggers.Ptr(i).As_Target(), true) // The original leaves it to the cells, and crashes when somebody enters one.
         Triggers.Ptr(i).Delete()
         i--
       }
