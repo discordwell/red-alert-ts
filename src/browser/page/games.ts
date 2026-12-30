@@ -72,30 +72,35 @@ const UNSEEN = 50
 /** While somebody plays. On a slow computer nothing is saved then. */
 export const Keep_In_Play = (): void => void (cost < UNSEEN && Keep_By_Itself())
 
-/** Saves the game without being asked, in place of what this tab saved so before. The page may go away at once after it: then the game is there all the same. */
-export async function Keep_By_Itself(): Promise<void> {
+/**
+ * Saves the game without being asked, in place of what this tab saved so before. When the page `is_leaving` it may be gone at once after this, and the game is
+ * there all the same.
+ */
+export async function Keep_By_Itself(is_leaving = false): Promise<void> {
   // A tab that closes tells it twice.
   if (!G.GameActive || (automatic !== null && Date.now() - automatic < 1000)) return
   try {
-    const store = Store_Now('games')
-    if (store === undefined) return
     const start = performance.now()
     const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Current_Game() }
     cost = performance.now() - start
     const time = Now()
     const replaced = automatic
-    automatic = time
-    Put(store, game, time, replaced)
-    store.transaction.commit()
+    const now = is_leaving ? Store_Now('games') : undefined
+    if (now !== undefined) {
+      Put(now, game, time, replaced)
+      now.transaction.commit()
+      automatic = time
+    }
 
     const packed = { ...game, Game: await Pack(game.Game) }
-    if (automatic !== time) return
-    const again = await Store('games', 'readwrite')
-    again.put(packed, time)
-    if (replaced !== null) again.delete(replaced) // The first time there may have been no room.
-    const [times, games] = await Promise.all([Finished(again.getAllKeys()), Finished<SavedGame[]>(again.getAll())])
-    for (const old of times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC)) again.delete(old)
-    await Written(again)
+    const store = await Store('games', 'readwrite')
+    if (automatic !== time && automatic !== replaced) return // Meanwhile a later one has come.
+    store.put(packed, time)
+    if (replaced !== null) store.delete(replaced) // Before, there may have been no room.
+    const [times, games] = await Promise.all([Finished(store.getAllKeys()), Finished<SavedGame[]>(store.getAll())])
+    for (const old of times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC)) store.delete(old)
+    await Written(store)
+    automatic = time
   } catch (error) {
     console.warn('The game is not kept:', error)
   }

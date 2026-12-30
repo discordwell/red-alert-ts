@@ -59,9 +59,9 @@ async function Main(): Promise<void> {
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => {
     sound.Hold(document.hidden)
-    if (document.hidden && !failed) void Keep_By_Itself() // The tab may be about to close.
+    if (document.hidden && !failed) void Keep_By_Itself(true)
   })
-  addEventListener('pagehide', () => void (failed || Keep_By_Itself())) // One that was hidden closes. Others may have thrown away what it saved then.
+  addEventListener('pagehide', () => void (failed || Keep_By_Itself(true))) // One that was hidden closes. Others may have thrown away what it saved then.
   // Held down, as browsers ask for to leave the full screen, Escape would open and close the options all the time. So would the space key.
   addEventListener('keydown', (event) => {
     if (!event.repeat || (event.key !== 'Escape' && !(event.key === ' ' && event.target instanceof HTMLButtonElement))) return
