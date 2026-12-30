@@ -52,6 +52,8 @@ export class SpeechClass {
   }
 
   Speak(voice: number): void {
+    // Triggers hold numbers with rubbish above them. A VoxType has 8 bits.
+    voice = (voice << 24) >> 24
     if (this.Game.Volume === 0 || voice === VOX_NONE || voice === this.CurrentVoice || this.SpeakQueue !== VOX_NONE) return
     this.SpeakQueue = voice
     this.Speak_AI()
