@@ -19,10 +19,11 @@
 // Translated to TypeScript and changed: the first three classes of TYPE.H, whose functions are in ABSTRACT.CPP, OBJECT.CPP and TECHNO.CPP.
 
 import {
-  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
+  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride,
+  ObjectClass, Rect_Is_Valid, Retrieve, Rule, Session, Shape_Dimensions, WeaponTypeClass, fixed,
   ARMOR_NONE, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, MISSION_DECONSTRUCTION, MPH_IMMOBILE, MZONE_DESTROYER, MZONE_NORMAL, MZONE_WATER, REFRESH_EOL,
   RTTI_AIRCRAFTTYPE, RTTI_BUILDINGTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_VESSELTYPE, SPEED_FLOAT, STRUCTF_NONE, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_KENNEL, TARGET_MANTISSA, TICKS_PER_MINUTE, WEAPON_NONE,
-  type Ref,
+  type Rect, type Ref,
 } from './all.ts'
 
 /** What strncpy and a closing zero leave of a text in a field of `size` bytes. */
@@ -95,7 +96,8 @@ export abstract class ObjectTypeClass extends AbstractTypeClass {
   Armor: number = 0
   MaxStrength: number = 0 // unsigned short
   ImageData: unknown = null // const void *
-  DimensionData: unknown = null // Rect *
+  /** By the frame: the rectangle that its pixels fill, seen from the middle of the picture. For animations the engine makes the list, else drawing does. */
+  DimensionData: (Rect | undefined)[] | null = null
   RadarIcon: unknown = null // const void *
 
   static SelectShapes: unknown = null // const void *
@@ -224,6 +226,13 @@ export abstract class ObjectTypeClass extends AbstractTypeClass {
 
   Get_Radar_Data(): unknown {
     return this.RadarIcon
+  }
+
+  /** What DimensionData holds for this frame, measured if it was not yet. The C++ has these lines at each use. */
+  Frame_Dimensions(shapefile: unknown, shapenum: number): Rect {
+    const known = this.DimensionData![shapenum]
+    if (Rect_Is_Valid(known)) return known
+    return (this.DimensionData![shapenum] = Shape_Dimensions(shapefile, shapenum))
   }
 }
 

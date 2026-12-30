@@ -1604,8 +1604,8 @@ export abstract class TechnoClass extends RadioClass {
   }
 
   /**
-   * A bolt of lightning. The original draws it straight to the screen here, by numbers from NonCriticalRandomNumber, and
-   * returns whether it did. That part has no translation, so this returns false.
+   * A bolt of lightning, drawn straight to the screen by numbers from NonCriticalRandomNumber. src/browser/draw/techno.ts does that. Without it
+   * nothing is drawn, so this returns false.
    */
   Electric_Zap(_target: number, _which: number, _source_coord: number = 0, _remap: unknown = null): boolean {
     if (this.What_Am_I() === RTTI_BUILDING) {

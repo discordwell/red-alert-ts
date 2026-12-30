@@ -20,9 +20,10 @@
 
 import {
   ANIM_ATOM_BLAST, ANIM_CORPSE1, ANIM_CORPSE3, ANIM_COUNT, ANIM_FIRE_MED, ANIM_FIRE_MED2, ANIM_FIRE_SMALL, ANIM_FIRST, ANIM_LZ_SMOKE, ANIM_MOVE_FLASH, ANIM_NAPALM1, ANIM_NAPALM2, ANIM_NAPALM3,
-  ANIM_NONE, AnimTypeClass, AnimTypes, Anims, As_Object, BuildingClass, BuildingTypes, CELL_LEPTON_W, Cell_Coord, Coord_Add, Coord_Cell, Coord_Scatter, Coord_Spillage_List, Coord_Sub, FLIGHT_LEVEL,
+  ANIM_NONE, AnimTypeClass, AnimTypes, Anims, As_Object, BuildingClass, BuildingTypes, CELL_LEPTON_W, Cell_Coord, Coord_Add, Coord_Cell, Coord_Scatter, Coord_Spillage_List,
+  Coord_Spillage_List_Rect, Coord_Sub, FLIGHT_LEVEL,
   Fixed_Minus, Fixed_Plus, Fixed_To_Int, G, GAME_NORMAL, HOUSE_NONE, LAYER_AIR, LAYER_GROUND, LAYER_SURFACE, Logic, MAP_CELL_W, MARK_CHANGE, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, Map,
-  ObjectClass, ObjectTypeClass, Options, Percent_Chance, REFRESH_EOL, RESULT_DESTROYED, RTTI_ANIM, RTTI_BUILDING, Random_Pick, Rule, SMUDGE_CRATER1, SMUDGE_SCORCH1, SMUDGE_SCORCH6, STRUCT_MSLO,
+  ObjectClass, ObjectTypeClass, Options, Percent_Chance, REFRESH_EOL, Rect_Is_Valid, RESULT_DESTROYED, RTTI_ANIM, RTTI_BUILDING, Random_Pick, Rule, SMUDGE_CRATER1, SMUDGE_SCORCH1, SMUDGE_SCORCH6, STRUCT_MSLO,
   Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect_Coordinate, StageClass, TARGET_NONE, Target_Legal, TechnoClass, Untranslated, WARHEAD_FIRE, Wide_Area_Damage, XYP_Coord, fixed, type CCPtr,
   type LayerClass, type LogicClass,
 } from './all.ts'
@@ -128,10 +129,7 @@ export class AnimClass extends ObjectClass {
     return false
   }
 
-  /**
-   * The cells to draw again. The C++ measures the frame when it is asked for it the first time, and takes the size of the
-   * type every other time. The list serves Refresh_Cells alone, so the port always takes the size of the type.
-   */
+  /** The cells to draw again: what the frame covers when it is shown for the first time, and what the size of the type says every other time. */
   Overlap_List_Void(): readonly number[] {
     if (this.IsToDelete) {
       return NO_CELLS
@@ -142,6 +140,14 @@ export class AnimClass extends ObjectClass {
       return OverlapAtom
     }
 
+    const image = Class.Get_Image_Data() as Uint8Array | null
+    if (image !== null) {
+      const shapenum = Math.min(Class.Start + this.Stage.Fetch_Stage(), Get_Build_Frame_Count(image) - 1)
+      Class.DimensionData ??= []
+      if (!Rect_Is_Valid(Class.DimensionData[shapenum])) {
+        return Coord_Spillage_List_Rect(this.Center_Coord(), Class.Frame_Dimensions(image, shapenum))
+      }
+    }
     return Coord_Spillage_List(this.Center_Coord(), Class.Size)
   }
 

@@ -37,11 +37,11 @@ import {
   UNIT_NONE, UNIT_PHASE, UNIT_TRUCK, UNIT_V2_LAUNCHER, VESSEL_CARRIER, VOC_MAD_CHARGE, VOC_MAD_EXPLODE, VOC_MINELAY1, VOC_PLACE_BUILDING_DOWN,
   VOC_SANDBAG, VOC_SQUISH, VOC_WALLKILL2, VOX_DEPLOY, VOX_MADTANK_DEPLOYED, VOX_NEED_MO_CAPACITY, WARHEAD_AP, WARHEAD_HE, ZONE_NONE,
   Adjacent_Cell, Adjacent_Coord, AnimClass, As_Building, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingClass, BuildingTypeClass,
-  BuildingTypes, BulletClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List,
+  BuildingTypes, BulletClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect,
   Dir_Facing, Dir_To_32, DriveClass, FacingClass, Facing_Dir, Find_Or_Make, Fixed_To_Cardinal, FootClass, Frame, G, Ground, HouseClass, HouseTypeClass,
   HouseTypes, Houses, Infantry, InfantryClass, InfantryTypes, Int_Times_Fixed, Map, MissionClass, MissionControl, ObjectClass, Options, OverlayClass,
   OverlayTypeClass, Percent_Chance, RadioClass, Random_Pick, Rule, Scen, Session, Shake_The_Screen, SmudgeTypeClass, Sound_Effect_Coordinate, Speak,
-  Target_Legal, Teams, TechnoClass, TriggerTypeClass, Triggers, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated, VesselClass, VesselTypes,
+  Target_Legal, Teams, TechnoClass, TriggerTypeClass, Triggers, Union, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated, VesselClass, VesselTypes,
   Wide_Area_Damage, XYP_Coord, XY_Cell, fixed, type Ref, type CCPtr,
 } from './all.ts'
 
@@ -2128,13 +2128,25 @@ export class UnitClass extends DriveClass {
    * The cells that the unit touches beside its own. With `redraw` the C++ measures the picture instead, when it has one. That list
    * only says what to draw again, so it is not here.
    */
+  /** With `redraw` it is what the picture covers, and only decides what is drawn again. */
   override Overlap_List_Bool(redraw = false): readonly number[] {
+    const Class = this.Class_Of()
+    if (this.Height === 0 && redraw && Class.DimensionData !== null) {
+      let rect = Class.Frame_Dimensions(this.Get_Image_Data(), this.Shape_Number())
+
+      if (this.IsSelected || Class.IsTurretEquipped || Class.IsRadarEquipped) {
+        rect = Union(rect, { X: -15, Y: -15, Width: 30, Height: 30 })
+      }
+
+      return Coord_Spillage_List_Rect(this.Coord, rect, true)
+    }
+
     let size = ICON_PIXEL_W
 
     if (redraw && (this.IsSelected || this.IsFiring)) {
       size += 24
     }
-    if (this.Class_Of().IsGigundo || this.IsAnimAttached) {
+    if (Class.IsGigundo || this.IsAnimAttached) {
       size = ICON_PIXEL_W * 2
     }
 

@@ -28,8 +28,8 @@ import {
   RADIO_PREPARED, RADIO_ROGER, RADIO_RUN_AWAY, RADIO_STATIC, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNTETHER, RADIO_YEA_NOW_WHAT, REFRESH_EOL, RESULT_DESTROYED, RESULT_NONE,
   RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_VESSEL, SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STRUCT_HELIPAD, STRUCT_REPAIR, TARGET_NONE, THREAT_NORMAL,
   THREAT_TIBERIUM, TICKS_PER_SECOND, VESSEL_CARRIER, VOC_ACKNOWL, VOC_AFFIRM, VOC_AWAIT, VOC_CHUTE1, VOC_REPORT, VOC_VEHIC, VOC_YESSIR, WARHEAD_AP, WAYPT_REINF,
-  Adjacent_Cell, Cell_Coord, Coord_Add, Coord_Cell, Coord_Move, Direction, Distance, Facing_Dir, Int_Over_Fixed, Int_Times_Fixed, Percent_Chance, Pixel_To_Lepton,
-  Random_Pick, Sim_Random_Pick, fixed,
+  Adjacent_Cell, Cell_Coord, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List_Rect, Dir_To_16, Dir_To_32, Dir_To_8, Direction, Distance, Facing_Dir, Int_Over_Fixed,
+  Int_Times_Fixed, Lepton_To_Pixel, Percent_Chance, Pixel_To_Lepton, Random_Pick, Sim_Random_Pick, Union, fixed,
   As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Target_Coordinate, As_Techno, As_Vessel, Is_Target_Building, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel,
   Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Coordinate, Sound_Effect, Target_Legal,
   AircraftTypeClass, AnimClass, BuildingClass, BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, HouseTypeClass, InfantryClass, ObjectClass,
@@ -38,6 +38,7 @@ import {
   VesselTypes,
   type CCPtr, type Ref,
 } from './all.ts'
+import { Get_Build_Frame_Count } from '../formats/keyframe.ts'
 
 /** C++ `to = from` for two facings: the current and the desired one. */
 function Assign_Facing(to: FacingClass, from: FacingClass): void {
@@ -225,8 +226,38 @@ export class AircraftClass extends FootClass {
     return false
   }
 
+  /** The frame of the picture for the body. */
   Shape_Number(): number {
-    throw new Untranslated('AircraftClass::Shape_Number')
+    const Class = AircraftTypes.Raw_Ptr(this.Class)
+    const facing = this.SecondaryFacing.Current()
+    let shapenum = 0
+
+    switch (Class.Rotation) {
+      case 32:
+        shapenum = TechnoClass.BodyShape[Dir_To_32(facing)]!
+        break
+
+      case 16:
+        shapenum = TechnoClass.BodyShape[Dir_To_16(facing) * 2]! >> 1
+        break
+
+      case 8:
+        shapenum = TechnoClass.BodyShape[Dir_To_8(facing) * 4]! >> 2
+        break
+
+      default:
+        break
+    }
+
+    /*
+    **	If there is a door on this aircraft (Chinook), then adjust the
+    **	shape number to match the door open state.
+    */
+    if (!this.Door.Is_Door_Closed()) {
+      shapenum = Class.Rotation + this.Door.Door_Stage()
+    }
+
+    return shapenum
   }
 
   override Draw_It(_x: number, _y: number, _window: number): void {
@@ -519,14 +550,23 @@ export class AircraftClass extends FootClass {
     this.Edge_Of_World_AI()
   }
 
-  /**
-   * The C++ cuts the list to the size of the picture for fixed wing aircraft in the air (PARTIAL). Only drawing uses that: such an aircraft is in
-   * the top layer, and the map takes the list for the ground layer alone. The size (DimensionData) is there only once the picture was drawn.
-   */
   override Overlap_List_Bool(redraw = false): readonly number[] {
     const Class = AircraftTypes.Raw_Ptr(this.Class)
 
     if (redraw || this.Height !== 0) {
+      if (!this.IsSelected && Class.DimensionData !== null && Class.IsFixedWing) {
+        const image = Class.Get_Image_Data()
+        const shape = Class.Frame_Dimensions(image, Math.min(this.Shape_Number(), Get_Build_Frame_Count(image as Uint8Array) - 1))
+
+        /*
+        **	Increase the rectangle for the aircraft since the aircraft could
+        **	have its shape algorithmically rotated.
+        */
+        const rect = { X: shape.X - 5, Y: shape.Y - 5, Width: shape.Width + 10, Height: shape.Height + 10 }
+
+        return Coord_Spillage_List_Rect(this.Coord, Union(rect, { ...rect, Y: rect.Y - Lepton_To_Pixel(this.Height) }), true)
+      }
+
       if (Class.Type === AIRCRAFT_BADGER) {
         return _listbadger
       } else {

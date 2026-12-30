@@ -951,9 +951,9 @@ export class InfantryClass extends FootClass {
     return retval
   }
 
-  /** The C++ measures the picture when `redraw` is true. That only spares drawing, and no place in a cell depends on it. */
-  override Overlap_List_Bool(_redraw = false): readonly number[] {
-    if (InfantryTypes.Raw_Ptr(this.Class).IsDog) {
+  override Overlap_List_Bool(redraw = false): readonly number[] {
+    const Class = InfantryTypes.Raw_Ptr(this.Class)
+    if (Class.IsDog) {
       return Coord_Spillage_List(this.Coord, 24 + (this.Doing === DO_DOG_MAUL ? 40 : 0) + (this.Doing >= DO_GUN_DEATH && this.Doing <= DO_FIRE_DEATH ? 40 : 0))
     }
 
@@ -961,7 +961,19 @@ export class InfantryClass extends FootClass {
     **	The default infantry rectangle will be as large as the largest shape the infantry
     **	can be.
     */
-    return Coord_Spillage_List_Rect(this.Coord, { X: -16, Y: -24, Width: 32, Height: 36 }, true)
+    let rect = { X: -16, Y: -24, Width: 32, Height: 36 }
+
+    /*
+    **	If this is for a visual change redraw, then the overlap list will be based
+    **	on the actual dimensions of the shape data. If the dimensions have already
+    **	been calculated then use them, otherwise, use the default large rectangle
+    **	previously created.
+    */
+    if (this.Height === 0 && !this.IsSelected && redraw && Class.DimensionData !== null) {
+      const shape = Class.Frame_Dimensions(this.Get_Image_Data(), this.Shape_Number())
+      rect = { ...shape, X: shape.X - 2, Y: shape.Y + 4 }
+    }
+    return Coord_Spillage_List_Rect(this.Coord, rect, true)
   }
 
   override Can_Fire(target: number, which = 0): number {

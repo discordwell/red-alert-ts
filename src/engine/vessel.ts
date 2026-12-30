@@ -30,8 +30,8 @@ import {
   VESSEL_CA, VESSEL_CARRIER, VESSEL_MISSILESUB, VESSEL_NONE, VESSEL_PT, VESSEL_SS, VESSEL_TRANSPORT, VISUAL_HIDDEN, VISUAL_NORMAL, VOX_REPAIRING, VOX_UNIT_REPAIRED,
   Adjacent_Cell, Adjacent_Coord, AnimClass, As_Building, As_Object, As_Target_Cell, As_Vessel, BuildingClass, BuildingTypes, BulletClass, CCINIClass, CDTimerClass, CELL_LEPTON_W,
   Cell_Coord, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect, Dir_Facing, Dir_To_16, Distance, DriveClass, FacingClass, Facing_Dir, Find_Or_Make, Frame, G, Ground, HouseTypeClass, Houses,
-  Int_Times_Fixed, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel, Map, MissionClass, MissionControl, ObjectClass, ObjectTypeClass, RadioClass, Rule, Session, Shake_The_Screen, Shape_Dimensions, Speak,
-  Target_Legal, TeamTypes, Teams, TechnoClass, TriggerTypeClass, UnitClass, Untranslated, VesselTypeClass, VesselTypes, Vessels, XYP_Coord, fixed,
+  Int_Times_Fixed, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel, Map, MissionClass, MissionControl, ObjectClass, ObjectTypeClass, RadioClass, Rule, Session, Shake_The_Screen, Speak,
+  Target_Legal, TeamTypes, Teams, TechnoClass, TriggerTypeClass, Union, UnitClass, Untranslated, VesselTypeClass, VesselTypes, Vessels, XYP_Coord, fixed,
   type CCPtr, type Ref,
 } from './all.ts'
 
@@ -53,37 +53,6 @@ const TRAVEL = 1
 
 /** By the facing of the best cell to load from: how the transport turns. */
 const _desired_to_actual = [DIR_S, DIR_SW, DIR_NW, DIR_NW, DIR_NE, DIR_NE, DIR_NE, DIR_SE]
-
-interface Rect {
-  X: number
-  Y: number
-  Width: number
-  Height: number
-}
-
-const Is_Valid = (rect: Rect): boolean => rect.Width > 0 && rect.Height > 0
-
-/** C++ `Union(Rect const &, Rect const &)`. Where it grows to the right or down, it is one too large. */
-function Union(rect1: Rect, rect2: Rect): Rect {
-  if (!Is_Valid(rect1)) return rect2
-  if (!Is_Valid(rect2)) return rect1
-  const result = { ...rect1 }
-  if (result.X > rect2.X) {
-    result.Width += result.X - rect2.X
-    result.X = rect2.X
-  }
-  if (result.Y > rect2.Y) {
-    result.Height += result.Y - rect2.Y
-    result.Y = rect2.Y
-  }
-  if (result.X + result.Width < rect2.X + rect2.Width) {
-    result.Width = rect2.X + rect2.Width - result.X + 1
-  }
-  if (result.Y + result.Height < rect2.Y + rect2.Height) {
-    result.Height = rect2.Y + rect2.Height - result.Y + 1
-  }
-  return result
-}
 
 /** C++ `strtok` over one text: each call takes the next piece up to one of `delimiters`. '' when none is left. */
 function Tokens(text: string): (delimiters: string) => string {
@@ -510,15 +479,9 @@ export class VesselClass extends DriveClass {
 
   /** With `redraw` it is what the picture covers, and only decides what is drawn again. */
   override Overlap_List_Bool(redraw = false): readonly number[] {
-    const dimensions = this.Type_Class().DimensionData as Rect[] | null
-    if (this.Height === 0 && redraw && dimensions !== null) {
-      const shapenum = this.Shape_Number()
-      let rect: Rect
-      if (Is_Valid(dimensions[shapenum]!)) {
-        rect = dimensions[shapenum]!
-      } else {
-        rect = dimensions[shapenum] = Shape_Dimensions(this.Get_Image_Data(), shapenum) as Rect
-      }
+    const Class = this.Type_Class()
+    if (this.Height === 0 && redraw && Class.DimensionData !== null) {
+      let rect = Class.Frame_Dimensions(this.Get_Image_Data(), this.Shape_Number())
 
       if (this.IsSelected) {
         rect = Union(rect, { X: -32, Y: 32, Width: 64, Height: 64 })
