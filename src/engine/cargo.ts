@@ -28,7 +28,7 @@ export class CargoClass {
   Quantity: number = 0
   CargoHold: FootClass | null = null
 
-  CargoClass_Destructor(): void {
+  Destruct_Cargo(): void {
     this.CargoHold = null
   }
 

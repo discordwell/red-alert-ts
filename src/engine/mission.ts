@@ -40,8 +40,8 @@ export class MissionClass extends ObjectClass {
   /** The mission is processed again when this has counted down to zero. */
   Timer: CDTimerClass = new CDTimerClass()
 
-  MissionClass_Constructor(rtti: number, id: number): void {
-    this.ObjectClass_Constructor(rtti, id)
+  Construct_Mission(rtti: number, id: number): void {
+    this.Construct_Object(rtti, id)
     this.Mission = MISSION_NONE
     this.SuspendedMission = MISSION_NONE
     this.MissionQueue = MISSION_NONE
@@ -49,8 +49,8 @@ export class MissionClass extends ObjectClass {
     this.Timer.Set(0)
   }
 
-  MissionClass_Destructor(): void {
-    this.ObjectClass_Destructor()
+  Destruct_Mission(): void {
+    this.Destruct_Object()
   }
 
   Shorten_Mission_Timer(): void {
@@ -253,14 +253,6 @@ export class MissionClass extends ObjectClass {
       return true
     }
     return MissionControl[mission]!.IsRecruitable
-  }
-
-  Construct_Mission(_rtti: number, _id: number): void {
-    throw new Untranslated('MissionClass::MissionClass')
-  }
-
-  Destruct_Mission(): void {
-    throw new Untranslated('MissionClass::~MissionClass')
   }
 }
 

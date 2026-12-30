@@ -45,14 +45,14 @@ export class RadioClass extends MissionClass {
   /** The object that radio communication has been established with. */
   Radio: RadioClass | null = null
 
-  RadioClass_Constructor(rtti: number, id: number): void {
-    this.MissionClass_Constructor(rtti, id)
+  Construct_Radio(rtti: number, id: number): void {
+    this.Construct_Mission(rtti, id)
     this.Radio = null
   }
 
-  RadioClass_Destructor(): void {
+  Destruct_Radio(): void {
     this.Radio = null
-    this.MissionClass_Destructor()
+    this.Destruct_Mission()
   }
 
   In_Radio_Contact(): boolean {
@@ -154,13 +154,5 @@ export class RadioClass extends MissionClass {
       this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
     }
     return super.Limbo()
-  }
-
-  Construct_Radio(_rtti: number, _id: number): void {
-    throw new Untranslated('RadioClass::RadioClass')
-  }
-
-  Destruct_Radio(): void {
-    throw new Untranslated('RadioClass::~RadioClass')
   }
 }
