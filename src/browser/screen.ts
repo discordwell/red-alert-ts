@@ -174,16 +174,17 @@ export class GraphicBufferClass extends GraphicViewPortClass {
 
 /** What the drawing keeps beside the pages. */
 export const Draw = {
-  /** Where most of the game draws to. */
-  LogicPage: null as GraphicViewPortClass | null,
   /** The engine's Frame, for the shimmer of cloaked units. */
   Frame: 0,
 }
 
+/** Where most of the game draws to. Set_Logic_Page has to be called before the first drawing. */
+export let LogicPage!: GraphicViewPortClass
+
 /** Returns the page before. */
-export function Set_Logic_Page(page: GraphicViewPortClass | null): GraphicViewPortClass | null {
-  const old = Draw.LogicPage
-  Draw.LogicPage = page
+export function Set_Logic_Page(page: GraphicViewPortClass): GraphicViewPortClass {
+  const old = LogicPage
+  LogicPage = page
   return old
 }
 
@@ -232,9 +233,8 @@ export function CC_Draw_Shape(
   if (!buffer) return
   let width = shapefile.Width
   let height = shapefile.Height
-  const page = Draw.LogicPage!
   const [wx, wy, ww, wh] = WindowList[window]
-  const draw_window = new GraphicViewPortClass(page.GraphicBuff, wx + page.XPos, wy + page.YPos, ww, wh)
+  const draw_window = new GraphicViewPortClass(LogicPage.GraphicBuff, wx + LogicPage.XPos, wy + LogicPage.YPos, ww, wh)
 
   Shapes.UseOldShapeDraw = false
   if (rotation !== DIR_N || scale !== 0x0100) {
