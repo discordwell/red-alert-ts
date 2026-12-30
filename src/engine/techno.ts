@@ -23,7 +23,7 @@ import {
   ANIM_GUN_N, ANIM_NONE, ANIM_SAM_N, ARMOR_ALUMINUM, ARMOR_NONE, ARMOR_STEEL, ARMOR_WOOD, CLOAKED, CLOAKING, DIR_E, DIR_N, DIR_W,
   FACING_NONE, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL, GRAYFADETIME,
   HOUSE_NEUTRAL, HOUSE_NONE, INFANTRY_C1, INFANTRY_C7, INFANTRY_C9, INFANTRY_E1, INFANTRY_MECHANIC, INFANTRY_NONE, INFANTRY_SPY, INFANTRY_TANYA,
-  LAND_WATER, LAYER_GROUND, MAP_CELL_TOTAL, MARK_CHANGE, MARK_CHANGE_REDRAW,
+  KN_RMOUSE, LAND_WATER, LAYER_GROUND, MAP_CELL_TOTAL, MARK_CHANGE, MARK_CHANGE_REDRAW,
   MISSION_AMBUSH, MISSION_ATTACK, MISSION_GUARD_AREA, MISSION_HUNT, MISSION_MOVE, MISSION_NONE, MISSION_QMOVE, MISSION_RESCUE,
   MOVE_CLOAK, MZONE_NORMAL, MZONE_WATER, OVERLAY_FLAG_SPOT, OVERLAY_NONE, PCP_END,
   RADIO_ALL_DONE, RADIO_ATTACK_THIS, RADIO_BACKUP_NOW, RADIO_CANT, RADIO_CAN_LOAD, RADIO_HOLD_STILL, RADIO_NEGATIVE, RADIO_OVER_OUT, RADIO_REDRAW, RADIO_RELOAD, RADIO_REPAIR, RADIO_ROGER, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNLOADED, RADIO_UNTETHER,
@@ -35,15 +35,12 @@ import {
   THREAT_AIR, THREAT_AREA, THREAT_BASE_DEFENSE, THREAT_BOATS, THREAT_BUILDINGS, THREAT_CAPTURE, THREAT_CIVILIANS, THREAT_FACTORIES, THREAT_FAKES, THREAT_INFANTRY, THREAT_NORMAL, THREAT_POWER, THREAT_RANGE, THREAT_TIBERIUM, THREAT_VEHICLES,
   TICKS_PER_MINUTE, UNCLOAKED, UNCLOAKING, UNIT_MINELAYER, UNIT_MRJ, VESSEL_MISSILESUB, VESSEL_SS,
   VISUAL_DARKEN, VISUAL_HIDDEN, VISUAL_INDISTINCT, VISUAL_NORMAL, VISUAL_RIPPLE, VISUAL_SHADOWY, VOC_IRON1, VOC_SUBSHOW, WARHEAD_HE, ZONE_NONE,
-  Aircraft, AnimClass, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Buildings, BulletClass, CDTimerClass, CargoClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Cell, Coord_Move, CrewClass, CurrentObject, Dir_Facing, Direction, DisplayClass, Distance, DoorClass, FacingClass, Fixed_Over_Int, Fixed_Times, FlasherClass, Frame, G, HouseClass, HouseTypes, Houses, ICON_LEPTON_W, Infantry, Int_Times_Fixed, Inverse, Is_Target_Aircraft, Is_Target_Cell, Is_Target_Object, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, OverlayTypeClass, Percent_Chance, Queue_Mission_Target_Missiontype_Target_Target, Queue_Mission_Target_Missiontype_Target_Target_Speedtype_Mphtype, RadioClass, Random_Pick, Rule, Scen, Session, Sound_Effect_Voctype_Coordinate_Int_Housestype, StageClass, Target_Legal, TeamClass, TeamTypes, Teams, Triggers, Units, Untranslated, Wide_Area_Damage, XY_Cell, _1_2, _3_4, fixed,
+  Aircraft, AnimClass, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Buildings, BulletClass, CDTimerClass, CargoClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Cell, Coord_Move, CrewClass, CurrentObject, Dir_Facing, Direction, DisplayClass, Distance, DoorClass, FacingClass, Fixed_Over_Int, Fixed_Times, FlasherClass, Frame, G, HouseClass, HouseTypes, Houses, ICON_LEPTON_W, Infantry, Int_Times_Fixed, Inverse, Is_Target_Aircraft, Is_Target_Cell, Is_Target_Object, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, OverlayTypeClass, Percent_Chance, Queue_Mission_Target_Missiontype_Target_Target, Queue_Mission_Target_Missiontype_Target_Target_Speedtype_Mphtype, RadioClass, Random_Pick, Rule, Scen, Session, Sound_Effect_Coordinate, StageClass, Target_Legal, TeamClass, TeamTypes, Teams, Triggers, Units, Untranslated, Wide_Area_Damage, XY_Cell, _1_2, _3_4, fixed,
   type AircraftClass, type AircraftTypeClass, type BuildingClass, type BuildingTypeClass, type CCPtr, type FootClass, type InfantryTypeClass, type ObjectClass, type Ref, type TechnoTypeClass, type UnitClass, type UnitTypeClass, type VesselTypeClass,
 } from './all.ts'
 
 /** How many stages a cloak needs. */
 const MAX_UNCLOAK_STAGE = 38
-
-/** KEY.H: the right button of the mouse. */
-const KN_RMOUSE = 2
 
 /** Narrows to the 16 bits with a sign that `ObjectClass::Strength` has. */
 const Short = (value: number): number => (value << 16) >> 16
@@ -55,6 +52,9 @@ const Short = (value: number): number => (value << 16) >> 16
  * likewise for the other classes.
  */
 export abstract class TechnoClass extends RadioClass {
+  /** Which picture to use, by a facing of 32. */
+  static readonly BodyShape = [0, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+
   Flasher = new FlasherClass()
   Stage = new StageClass()
   Cargo = new CargoClass()
@@ -1716,7 +1716,7 @@ export abstract class TechnoClass extends RadioClass {
       /*
       **	Play any sound effect tied to this weapon type.
       */
-      Sound_Effect_Voctype_Coordinate_Int_Housestype(weapon.Sound, this.Fire_Coord(which))
+      Sound_Effect_Coordinate(weapon.Sound, this.Fire_Coord(which))
 
       /*
       **	If there is a special firing animation, then create and attach it
@@ -2262,9 +2262,9 @@ export abstract class TechnoClass extends RadioClass {
       this.CloakingDevice.Set_Stage(0)
       this.CloakingDevice.Set_Rate(1)
       if (this.What_Am_I() === RTTI_VESSEL) {
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_SUBSHOW, this.Coord)
+        Sound_Effect_Coordinate(VOC_SUBSHOW, this.Coord)
       } else {
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_IRON1, this.Coord)
+        Sound_Effect_Coordinate(VOC_IRON1, this.Coord)
       }
     }
   }
@@ -2281,9 +2281,9 @@ export abstract class TechnoClass extends RadioClass {
       this.CloakingDevice.Set_Stage(0)
       this.CloakingDevice.Set_Rate(1)
       if (this.What_Am_I() === RTTI_VESSEL) {
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_SUBSHOW, this.Coord)
+        Sound_Effect_Coordinate(VOC_SUBSHOW, this.Coord)
       } else {
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_IRON1, this.Coord)
+        Sound_Effect_Coordinate(VOC_IRON1, this.Coord)
       }
     }
   }

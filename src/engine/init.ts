@@ -51,3 +51,6 @@ export function Determine_If_Using_DVD(): boolean {
 export function Using_DVD(): boolean {
   throw new Untranslated('Using_DVD')
 }
+
+/** The texts of the triggers by number, read from the game's data. */
+export const TutorialText: (string | null)[] = Array.from({ length: 225 }, () => null)
