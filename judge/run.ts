@@ -17,7 +17,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compare, report, writtenBy, type Difference } from './compare.ts'
-import { log, missions, program, run } from './original.ts'
+import { log, missions, program, run, type Entry } from './original.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -75,31 +75,37 @@ async function judge(mission: string): Promise<void> {
   rmSync(ours, { force: true })
   rmSync(theirs, { force: true })
 
+  const lines = [report(mission, result)]
   const first = result.differences[0]
-  const seen = first && result.tick !== null && result.tick >= 0 ? await wroteIt(mission, result.tick, first) : []
-  console.log(report(mission, result))
-  if (seen.length > 0) console.log(`    in this tick the original changes it in:\n${seen.map((stack) => `      ${stack}`).join('\n')}`)
+  let writer: string | undefined
+  if (first && result.tick !== null && result.tick >= 0) {
+    const entries = await log(mission, options, String(result.tick), first.kind === 'CELL' ? first.id : -1)
+    // The first field that differs, and the draws, which often are the cause
+    for (const difference of new Set([first, result.differences.find(({ kind }) => kind === 'RANDOM') ?? first])) {
+      const stacks = entries.filter((entry) => isAbout(entry, difference)).map(({ stack }) => stack)
+      writer ??= stacks[0]?.[0]
+      const what = difference.kind === 'RANDOM' ? 'draws' : 'changes it'
+      if (stacks.length > 0) lines.push(`    in this tick the original ${what} in`)
+      for (const stack of stacks.slice(0, 12)) lines.push(`      ${stack.slice(0, 6).join(' < ')}`)
+      if (stacks.length > 12) lines.push(`      and ${stacks.length - 12} more: node judge/detail.ts ${mission} ${result.tick}`)
+    }
+  }
+  console.log(lines.join('\n'))
   results[mission] = {
     agrees: result.agrees,
     of: result.of,
     failure: result.failure,
     field: first ? `${first.kind}.${first.field}` : null,
-    function: first ? (seen[0]?.split(' < ')[0] ?? writtenBy(first)[0] ?? null) : null,
+    function: first ? (writer ?? writtenBy(first)[0] ?? null) : null,
   }
 }
 
-/** Where the original writes this field, or draws, in this tick. */
-async function wroteIt(mission: string, tick: number, { kind, id, field }: Difference): Promise<string[]> {
-  const entries = await log(mission, options, String(tick), kind === 'CELL' ? id : -1)
-  return entries
-    .filter(({ type, words }) => {
-      if (kind === 'RANDOM') return type === 'draw'
-      if (kind === 'EVENT') return type === 'spring'
-      if (words[0] !== kind || words[1] !== String(id)) return false
-      return field === 'order' ? type === 'new' || type === 'gone' : type === 'write' && words[2] === field
-    })
-    .slice(0, 20)
-    .map(({ stack }) => stack.slice(0, 6).join(' < '))
+/** Whether a line of the original's log writes the field that differs, or draws when the draws differ. */
+function isAbout({ type, words }: Entry, { kind, id, field }: Difference): boolean {
+  if (kind === 'RANDOM') return type === 'draw'
+  if (kind === 'EVENT') return type === 'spring'
+  if (words[0] !== kind || words[1] !== String(id)) return false
+  return field === 'order' ? type === 'new' || type === 'gone' : type === 'write' && words[2] === field
 }
 
 function text(path: string): string {

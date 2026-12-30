@@ -29,7 +29,8 @@ export function run(command: string[], args: string[], seconds = 600): Promise<O
   const started = performance.now()
   return new Promise((done) => {
     execFile(command[0]!, [...command.slice(1), ...args, '-data', DATA], { timeout: seconds * 1000, maxBuffer: 1 << 28 }, (error, _, stderr) => {
-      const words = stderr.trim().split('\n').at(-1) ?? ''
+      const lines = stderr.trim().split('\n')
+      const words = lines.find((line) => /^\w*Error\b/.test(line)) ?? lines.at(-1) ?? ''
       const how = error?.killed ? `no end within ${seconds} s` : error?.signal ? `it crashed (${error.signal})` : `it ended with code ${error?.code}`
       done({ error: error ? [how, words].filter(Boolean).join(': ') : '', seconds: (performance.now() - started) / 1000 })
     })
