@@ -31,8 +31,6 @@ import {
 } from './all.ts'
 
 // all.ts does not list const.ts, so its tables reach the other files through this one.
-export * from './const.ts'
-
 const stricmp = (a: string, b: string): number => (a.toLowerCase() === b.toLowerCase() ? 0 : 1)
 
 /** The parts that strtok finds: without the empty ones. */

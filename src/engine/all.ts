@@ -1,6 +1,7 @@
 // Every file of the engine takes what it needs from here, and nothing is loaded in another way. The order puts each class behind its base,
 // since the classes refer to each other in circles.
 export * from './defines.ts'
+export * from './const.ts'
 export * from './untranslated.ts'
 export * from './fixed.ts'
 export * from './random.ts'
