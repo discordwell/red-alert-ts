@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 /** The folder that tools/original/build.sh builds into, and the folder with the game's data. */
-export const BUILD = resolve(process.env.RA_ORIGINAL ?? 'original')
+export const BUILD = resolve(process.env.RA_ORIGINAL ?? 'build/original')
 export const DATA = resolve(process.env.RA_DATA ?? 'data')
 
 /** What to run for a name: a variant of the original, the port, or any other command line. */
@@ -86,7 +86,7 @@ function shorten(name: string): string {
 }
 
 /** The functions that hand a draw or a value on, not the ones that ask for it. */
-const PASSES_ON = /^(Write_Event$|operator|RandomClass::|Random_Pick$|Percent_Chance$|FacingClass::Set|CDTimerClass::|TTimerClass::|BasicTimerClass::|CCPtr::|Judge_)/
+const PASSES_ON = /::operator (new|delete)$|^(Write_Event$|operator|(Dynamic)?VectorClass::|T?FixedI?HeapClass::|RandomClass::|Random_Pick$|Percent_Chance$|FacingClass::Set|CDTimerClass::|TTimerClass::|BasicTimerClass::|CCPtr::|Judge_)/
 
 function read(text: string): Entry[] {
   const entries: Entry[] = []

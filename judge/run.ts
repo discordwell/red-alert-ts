@@ -10,13 +10,13 @@
 //     --out judge/results/port.json            writes the results for judge/table.ts
 //     --jobs 8
 //
-// It needs RA_DATA, the folder with the game's data, and RA_ORIGINAL, the folder that tools/original/build.sh built into.
+// It needs RA_DATA, the folder with the game's data. RA_ORIGINAL is the folder that tools/original/build.sh built into, build/original if not set.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { compare, report, writtenBy, type Comparison, type Difference } from './compare.ts'
+import { compare, report, writtenBy, type Difference } from './compare.ts'
 import { log, missions, program, run } from './original.ts'
 
 const { values, positionals } = parseArgs({
