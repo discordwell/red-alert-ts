@@ -129,7 +129,8 @@ export function Buffer_Print(vp: GraphicViewPortClass, string: string, x: number
     const rows = charheight ? maxheight : topblank
     for (let row = 0, line = startdraw; row < rows; row++, line += bufferwidth) {
       if (row < topblank || row >= topblank + charheight) {
-        if (ColorXlat[0]) page.fill(ColorXlat[0], line, line + width)
+        // Above the page there is nothing, and fill would count a negative place from the end.
+        if (ColorXlat[0]) page.fill(ColorXlat[0], Math.max(line, 0), Math.max(line + width, 0))
         continue
       }
       for (let column = 0; column < width; column++) {
