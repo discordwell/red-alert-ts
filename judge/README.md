@@ -140,6 +140,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   is found. The patch leaves it out.
 - A map for a skirmish can hold triggers of a house that does not play. The original removes them with the house, but not from the cells, and crashed when somebody entered one. The patch
   takes them from the cells too. So does the port.
+- The C++ that stands in for the assembly of `Confine_Rect` says that a view at the edge can still scroll to where it is, and pushes a view that is larger than the map back to 0. It does now as the assembly does.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
