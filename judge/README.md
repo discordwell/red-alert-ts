@@ -27,6 +27,7 @@ node judge/run.ts SCG01EA --ticks 500     # one
 node judge/run.ts SCU02EA --orders judge/orders/SCU02EA-build.txt
 node judge/run.ts --player 7 --ticks 12000     # orders by chance: the player with seed 7 plays each mission in the port, then both get his orders
 node judge/run.ts --player 7 --skirmish random # and a skirmish on each map, against 1 to 7 computers
+node judge/run.ts --player 7 --skirmish random --plan wild   # the player does what players rarely do, and looks for what stops the game
 node judge/run.ts --clicker 7 --ticks 2000     # a player with mouse and keyboard: what each click orders, selects and scrolls has to be the same too
 node judge/run.ts judge/clicks/SCM02EA-won.txt   # and a whole play with the mouse, made in a browser: here a skirmish, won against two computers
 node judge/run.ts --player 7 --saved "300 1000"  # the port saves before these ticks, plays another mission, and goes on with the saved game
@@ -64,7 +65,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `format.ts` | The record that both sides write once per tick, and the file of orders |
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
-| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
+| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `wild.ts` what players rarely do, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it, all of which a person could have given. The lost ones are battles that the general loses on hard, where a mission lasts long enough for one. The first line says which run it is. The order `NEXT 0` in the tick that wins a mission goes on to the next one with what is left, by the first spot on the map (`NEXT 1` by the second): the second ant mission has nothing without the first. `campaign-ways-*` go through both campaigns and the ant missions by every way of the map, and win each mission at once with `WIN` |
 | `mouse.ts` | What a person can do with the mouse in the original: whom he can select, and what a click on the field or on the radar map finds. The players click with it |
 | `possible.ts` | Whether a person could have given an order at that moment, with mouse, keys and sidebar. `port.ts` asks it with `-impossible FILE`, and `generate.ts -play` leaves out what nobody could order. How fast a hand is does not count |
