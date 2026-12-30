@@ -1209,11 +1209,6 @@ export class FootClass extends TechnoClass {
     }
   }
 
-  /** What one step of unloading ore brings. Harvesters have their own. */
-  Offload_Tiberium_Bail(): number {
-    return 0
-  }
-
   override Can_Enter_Cell(_cell: number, _from: number = FACING_NONE): number {
     return MOVE_OK
   }

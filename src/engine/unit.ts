@@ -2812,13 +2812,6 @@ export class UnitClass extends DriveClass {
     return 0
   }
 
-  override Offload_Tiberium_Bail(): number {
-    if (this.Tiberium !== 0) {
-      this.Tiberium--
-    }
-    return 0
-  }
-
   override Approach_Target(): void {
     /*
     **	Only if there is a legal target should the approach check occur.

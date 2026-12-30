@@ -29,7 +29,7 @@ import {
   INFANTRY_RENOVATOR, LAYER_GROUND, MAP_CELL_W, MARK_CHANGE, MARK_CHANGE_REDRAW, MARK_DOWN, MARK_UP, MISSION_ATTACK, MISSION_CONSTRUCTION,
   MISSION_DECONSTRUCTION, MISSION_ENTER, MISSION_GUARD, MISSION_GUARD_AREA, MISSION_HARVEST, MISSION_HUNT, MISSION_MOVE, MISSION_REPAIR,
   MISSION_SLEEP, MISSION_UNLOAD, MOVE_NO, MOVE_OK, MPH_MEDIUM_FAST, MPH_ROCKET, MPH_VERY_FAST, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL,
-  OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_WOOD_WALL, RADIO_ALL_DONE, RADIO_ARE_REFINERY, RADIO_BACKUP_NOW,
+  OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_WOOD_WALL, RADIO_ALL_DONE, RADIO_BACKUP_NOW,
   RADIO_BUILDING, RADIO_CANT, RADIO_CAN_LOAD, RADIO_COMPLETE, RADIO_DOCKING, RADIO_HELLO, RADIO_IM_IN, RADIO_MOVE_HERE, RADIO_NEED_REPAIR,
   RADIO_NEED_TO_MOVE, RADIO_NEGATIVE, RADIO_ON_DEPOT, RADIO_OVER_OUT, RADIO_PREPARED, RADIO_RELOAD, RADIO_REPAIR, RADIO_ROGER, RADIO_RUN_AWAY,
   RADIO_STATIC, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNLOADED, RADIO_YEA_NOW_WHAT, REFRESH_EOL, RESULT_DESTROYED, RESULT_HALF, RESULT_LIGHT,
@@ -48,7 +48,7 @@ import {
   CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Coord_Scatter, Coord_Snap, Dir_Facing, Dir_To_32, Direction, Distance,
   DriveClass_OUT_OF_WEAPON_FACTORY, EventClass_ARCHIVE, EventClass_PRIMARY, EventClass_SELL, EventClass_Target, EventClass_Target_Target, Factories,
   FactoryClass, Find_Or_Make, Fixed_Times, FootClass, Frame, HouseTypeClass, HouseTypes, Houses, InfantryClass, InfantryTypeClass, InfantryTypes,
-  Int_Times_Fixed, Inverse, Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayClass, OverlayTypeClass, Percent_Chance, Random_Pick,
+  Int_Times_Fixed, Inverse, Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayTypeClass, Percent_Chance, Random_Pick,
   Rule, Saturate, Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect, Sound_Effect_Coordinate, Speak, TargetClass_Cell, Target_Legal,
   TechnoClass, TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes,
   Vessels, XYP_Coord, XY_Cell, XY_Coord, fixed,
@@ -209,9 +209,7 @@ export class BuildingClass extends TechnoClass {
 
           case STRUCT_REFINERY:
             if (from.What_Am_I() === RTTI_UNIT &&
-              UnitTypes.Raw_Ptr((from as UnitClass).Class).Type === UNIT_HARVESTER &&
-              (G.ScenarioInit || !this.Cargo.Is_Something_Attached())) {
-
+              UnitTypes.Raw_Ptr((from as UnitClass).Class).Type === UNIT_HARVESTER) {
               return RADIO_ROGER
             }
             break
@@ -328,18 +326,6 @@ export class BuildingClass extends TechnoClass {
               from.Scatter(0, true, true)
             }
           }
-        }
-        return RADIO_ROGER
-
-      /*
-      **	If a transport or harvester is requesting permission to head toward, dock
-      **	and load/unload, check to make sure that this is allowed given the current
-      **	state of the building.
-      */
-      case RADIO_ARE_REFINERY:
-        if (this.Cargo.Is_Something_Attached() || this.In_Radio_Contact() || this.IsInLimbo ||
-          HouseTypes.Raw_Ptr(House.Class).House !== from.Owner() || Class.Type !== STRUCT_REFINERY) {
-          return RADIO_NEGATIVE
         }
         return RADIO_ROGER
 
@@ -537,58 +523,20 @@ export class BuildingClass extends TechnoClass {
           break
 
         case MARK_DOWN:
-          /*
-          **	Special wall logic is handled here. A building that is really a wall
-          **	gets converted into an overlay wall type when it is placed down. The
-          **	actual building object itself is destroyed.
-          */
-          if (Class.IsWall) {
-            const owner = HouseTypes.Raw_Ptr(House.Class).House
-            switch (Class.Type) {
-              case STRUCT_BRICK_WALL:
-                OverlayClass.New(OVERLAY_BRICK_WALL, cell.Value, owner)
-                break
-
-              case STRUCT_BARBWIRE_WALL:
-                OverlayClass.New(OVERLAY_BARBWIRE_WALL, cell.Value, owner)
-                break
-
-              case STRUCT_SANDBAG_WALL:
-                OverlayClass.New(OVERLAY_SANDBAG_WALL, cell.Value, owner)
-                break
-
-              case STRUCT_WOOD_WALL:
-                OverlayClass.New(OVERLAY_WOOD_WALL, cell.Value, owner)
-                break
-
-              case STRUCT_CYCLONE_WALL:
-                OverlayClass.New(OVERLAY_CYCLONE_WALL, cell.Value, owner)
-                break
-
-              case STRUCT_FENCE:
-                OverlayClass.New(OVERLAY_FENCE, cell.Value, owner)
-                break
-
-              default:
-                break
+          // The C++ makes a wall into its overlay here too. Unlimbo has done so before.
+          if (this.Can_Enter_Cell(cell.Value) === MOVE_OK) {
+            /*
+            **	Determine if a bib is required for this building. If one is, then
+            **	create and place it.
+            */
+            const newcell: Ref<number> = { Value: cell.Value }
+            if (Class.Bib_And_Offset(bib, newcell)) {
+              SmudgeClass.New(bib.Value, Cell_Coord(newcell.Value), Class.IsBase ? HouseTypes.Raw_Ptr(House.Class).House : HOUSE_NONE)
             }
-            this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
-            this.Delete()
+
+            Map.Place_Down(cell.Value, this)
           } else {
-            if (this.Can_Enter_Cell(cell.Value) === MOVE_OK) {
-              /*
-              **	Determine if a bib is required for this building. If one is, then
-              **	create and place it.
-              */
-              const newcell: Ref<number> = { Value: cell.Value }
-              if (Class.Bib_And_Offset(bib, newcell)) {
-                SmudgeClass.New(bib.Value, Cell_Coord(newcell.Value), Class.IsBase ? HouseTypes.Raw_Ptr(House.Class).House : HOUSE_NONE)
-              }
-
-              Map.Place_Down(cell.Value, this)
-            } else {
-              return false
-            }
+            return false
           }
           break
 
@@ -945,16 +893,6 @@ export class BuildingClass extends TechnoClass {
           }
 
           /*
-          **	Destroy all attached objects.
-          */
-          while (this.Cargo.Attached_Object() !== null) {
-            const obj = this.Cargo.Detach_Object()
-
-            this.Detach_All(true)
-            obj?.Delete()
-          }
-
-          /*
           ** If we were in contact with a landed plane, blow the plane up too.
           */
           if (tech !== null && tech.IsActive && tech.What_Am_I() === RTTI_AIRCRAFT && AircraftTypes.Raw_Ptr((tech as AircraftClass).Class).IsFixedWing && tech.In_Which_Layer() === LAYER_GROUND) {
@@ -1002,14 +940,6 @@ export class BuildingClass extends TechnoClass {
             this.Stage.Set_Rate(0)
           } else {
             this.CountDown.Set(8)
-          }
-
-          /*
-          **	If it is in radio contact and the object seems to be attached, then tell
-          **	it to run away.
-          */
-          if (this.In_Radio_Contact() && this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_NEED_TO_MOVE) === RADIO_ROGER) {
-            this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_RUN_AWAY)
           }
 
           /*
@@ -2153,17 +2083,11 @@ export class BuildingClass extends TechnoClass {
       const booty = House.Adjust_Capacity(-Class.Capacity, true)
 
       /*
-      **	If there is something loaded, then it gets captured as well.
-      */
-      let tech: TechnoClass | null = this.Cargo.Attached_Object()
-      if (tech !== null) tech.Captured(newowner)
-
-      /*
       **	If something isn't technically attached, but is sitting on this
       **	building for another reason (e.g., helicopter on helipad), then it
       **	gets captured as well.
       */
-      tech = this.Contact_With_Whom()
+      const tech = this.Contact_With_Whom()
       if (tech !== null) {
         if (this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_NEED_TO_MOVE) === RADIO_ROGER && (Distance(tech.Center_Coord(), this.Docking_Coord()) < 0x0040 ||
           (tech.What_Am_I() === RTTI_AIRCRAFT && AircraftTypes.Raw_Ptr((tech as AircraftClass).Class).IsFixedWing && tech.In_Which_Layer() === LAYER_GROUND))) {
@@ -2202,9 +2126,6 @@ export class BuildingClass extends TechnoClass {
       oldowner.ToCapture = tocap
       oldowner.Recalc_Center()
       House.Recalc_Center()
-      if (House.ToCapture === this.As_Target()) {
-        House.ToCapture = TARGET_NONE
-      }
 
       const bib: Ref<number> = { Value: SMUDGE_NONE }
       const cell: Ref<number> = { Value: Coord_Cell(this.Coord) }
@@ -2240,13 +2161,6 @@ export class BuildingClass extends TechnoClass {
       */
       if (House === G.PlayerPtr) {
         this.Look(false)
-      }
-      /*
-      ** If it was spied upon by the player who just captured it, clear the
-      ** spiedby flag for that house.
-      */
-      if (this.SpiedBy & (1 << newhouse)) {
-        this.SpiedBy &= ~(1 << newhouse)
       }
 
       /*
@@ -2305,7 +2219,6 @@ export class BuildingClass extends TechnoClass {
     if (Class.IsUnsellable) return false
 
     if (Class.Get_Buildup_Data() !== null && this.BState !== BSTATE_CONSTRUCTION && this.Mission !== MISSION_DECONSTRUCTION && this.Mission !== MISSION_CONSTRUCTION) {
-      if (Class.Type === STRUCT_REFINERY && this.Cargo.Is_Something_Attached()) return false
       return true
     }
     return false
@@ -2724,63 +2637,6 @@ export class BuildingClass extends TechnoClass {
         break
     }
     this.PrimaryFacing.Set_Desired(this.Direction_Target(this.TarCom))
-    return 1
-  }
-
-  /** The refinery unloads the harvester. */
-  override Mission_Harvest(): number {
-    const INITIAL = 0 // Dock the Tiberium cannister.
-    const WAIT_FOR_DOCK = 1 // Waiting for docking to complete.
-    const MIDDLE = 2 // Offload "bails" of tiberium.
-    const WAIT_FOR_UNDOCK = 3 // Waiting for undocking to complete.
-    switch (this.Status) {
-      case INITIAL:
-        this.Status = WAIT_FOR_DOCK
-        break
-
-      case WAIT_FOR_DOCK:
-        if (this.IsReadyToCommence) {
-          this.IsReadyToCommence = false
-          this.Status = MIDDLE
-        }
-        break
-
-      case MIDDLE:
-        if (this.IsReadyToCommence) {
-          this.IsReadyToCommence = false
-
-          /*
-          **	Force any bib squatters to scatter.
-          */
-          Map.Array[Adjacent_Cell(Coord_Cell(this.Center_Coord()), Dir_Facing(DIR_S))]!.Incoming(0, true, true)
-
-          const techno = this.Cargo.Attached_Object()
-          if (techno !== null) {
-            const bail = techno.Offload_Tiberium_Bail()
-
-            if (bail) {
-              Houses.Raw_Ptr(this.House).Harvested(bail)
-              if (techno.Tiberium_Load() > fixed(0)) {
-                return 1
-              }
-            }
-          }
-          this.Status = WAIT_FOR_UNDOCK
-        }
-        break
-
-      case WAIT_FOR_UNDOCK:
-        if (this.IsReadyToCommence) {
-          /*
-          **	Detach harvester and go back into idle state.
-          */
-          this.Assign_Mission(MISSION_GUARD)
-        }
-        break
-
-      default:
-        break
-    }
     return 1
   }
 

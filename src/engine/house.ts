@@ -20,7 +20,7 @@
 
 import {
   AIRCRAFT_BADGER, AIRCRAFT_COUNT, AIRCRAFT_HIND, AIRCRAFT_LONGBOW, AIRCRAFT_MIG, AIRCRAFT_NONE, AIRCRAFT_U2, AIRCRAFT_YAK, BULLET_NUKE_DOWN,
-  CELL_LEPTON_H, CELL_LEPTON_W, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, GAME_NORMAL,
+  CELL_LEPTON_H, CELL_LEPTON_W, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, GAME_NORMAL,
   HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NEUTRAL, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR, INFANTRYF_DOG, INFANTRY_COUNT, INFANTRY_DOG,
   INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_FIRST, INFANTRY_NONE, INFANTRY_RA_COUNT, INFANTRY_RENOVATOR, INFANTRY_TANYA,
   MAP_CELL_TOTAL, MAP_CELL_W, MAP_REGION_WIDTH, MAP_TOTAL_REGIONS, MARK_CHANGE, MARK_DOWN, MARK_UP, MISSION_DECONSTRUCTION, MISSION_GUARD_AREA,
@@ -29,9 +29,8 @@ import {
   QUARRY_ANYTHING, RADIO_HELLO, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_HOUSE, RTTI_INFANTRY,
   RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SOURCE_NORTH, SPC_CHRONO2, SPC_CHRONOSPHERE,
   SPC_COUNT, SPC_FIRST, SPC_GPS, SPC_IRON_CURTAIN, SPC_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_PARA_INFANTRY, SPC_SONAR_PULSE, SPC_SPY_MISSION,
-  SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STATE_BROKE, STATE_BUILDUP, STATE_ENDGAME, STATE_THREATENED, STRATEGY_ATTACK, STRATEGY_BUILD_DEFENSE,
-  STRATEGY_BUILD_ENGINEER, STRATEGY_BUILD_INCOME, STRATEGY_BUILD_OFFENSE, STRATEGY_BUILD_POWER, STRATEGY_COUNT, STRATEGY_FIRE_SALE, STRATEGY_FIRST,
-  STRATEGY_LOWER_POWER, STRATEGY_RAISE_MONEY, STRATEGY_RAISE_POWER, STRUCTF_ADVANCED_POWER, STRUCTF_ADVANCED_TECH, STRUCTF_AIRSTRIP,
+  SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STATE_BROKE, STATE_BUILDUP, STATE_ENDGAME,
+  STRUCTF_ADVANCED_POWER, STRUCTF_ADVANCED_TECH, STRUCTF_AIRSTRIP,
   STRUCTF_BARRACKS, STRUCTF_CHRONOSPHERE, STRUCTF_CONST, STRUCTF_HELIPAD, STRUCTF_IRON_CURTAIN, STRUCTF_MSLO, STRUCTF_POWER, STRUCTF_RADAR,
   STRUCTF_REFINERY, STRUCTF_SOVIET_TECH, STRUCTF_TENT, STRUCTF_WEAP, STRUCT_AAGUN, STRUCT_ADVANCED_POWER, STRUCT_ADVANCED_TECH, STRUCT_AIRSTRIP,
   STRUCT_BARBWIRE_WALL, STRUCT_BARRACKS, STRUCT_BRICK_WALL, STRUCT_CAMOPILLBOX, STRUCT_CHRONOSPHERE, STRUCT_CONST, STRUCT_COUNT,
@@ -45,7 +44,7 @@ import {
   VOC_PLACE_BUILDING_DOWN, VOC_SONAR, VOX_ABOMB_PREPPING, VOX_ABOMB_READY, VOX_BASE_UNDER_ATTACK, VOX_CHRONO_CHARGING, VOX_CHRONO_READY, VOX_DEPLOY,
   VOX_INSUFFICIENT_POWER, VOX_IRON_CHARGING, VOX_IRON_READY, VOX_LOW_POWER, VOX_NEED_MO_CAPACITY, VOX_NEED_MO_MONEY, VOX_NONE, VOX_SONAR_AVAILABLE,
   VOX_SPY_PLANE, WARHEAD_AP, WARHEAD_FIRE, WARHEAD_HE, WARHEAD_NUKE, WARHEAD_SA, WAYPT_SPECIAL, ZONE_CORE, ZONE_COUNT, ZONE_EAST, ZONE_FIRST,
-  ZONE_NONE, ZONE_NORTH, ZONE_SOUTH, ZONE_WEST, _3_4,
+  ZONE_NONE, ZONE_NORTH, ZONE_SOUTH, ZONE_WEST,
   Aircraft, AircraftTypeClass, AircraftTypes, As_Cell, As_Object, As_Target_Cell, As_Techno, As_Trigger, As_Unit, Base, BuildingTypeClass,
   BuildingTypes, Buildings, BulletClass, CDTimerClass, Cell_Coord, Cell_To_Lepton, Cell_X, Cell_Y, ChronalVortex, Coord_Cell, Coord_Move,
   Coord_Scatter, Coord_X, Coord_Y, Create_Air_Reinforcement, CurrentObject, Detach_This_From_All, Direction, Distance, Do_Reinforcements, Factories,
@@ -57,7 +56,7 @@ import {
   type AircraftClass, type AircraftType, type BuildingClass, type CCINIClass, type CCPtr, type CELL, type COORDINATE, type DiffType,
   type DriveClass, type FootClass, type HousesType, type InfantryClass, type InfantryType, type ObjectClass, type ObjectTypeClass,
   type PlayerColorType, type ProdFailType, type QuarryType, type RTTIType, type SourceType, type SpecialWeaponType, type StateType,
-  type StrategyType, type StructType, type TechnoClass, type TechnoTypeClass, type UnitClass, type UnitType, type UrgencyType, type VesselClass,
+  type StructType, type TechnoClass, type TechnoTypeClass, type UnitClass, type UnitType, type UrgencyType, type VesselClass,
   type VesselType, type ZoneType,
 } from './all.ts'
 
@@ -566,7 +565,6 @@ export class HouseClass {
     **	Set the time of the first AI attack.
     */
     this.Attack.Set(Int_Times_Fixed(Random_Pick(TICKS_PER_MINUTE / 2, TICKS_PER_MINUTE * 2), Rule.AttackDelay))
-
   }
 
   Destruct_House(): void {
@@ -2244,18 +2242,6 @@ export class HouseClass {
     }
   }
 
-  Does_Enemy_Building_Exist(btype: StructType): boolean {
-    const bflag = 1 << btype
-    for (let index: HousesType = HOUSE_FIRST; index < HOUSE_COUNT; index++) {
-      const house = HouseClass.As_Pointer(index)
-
-      if (house !== null && !this.Is_Ally_House(house) && (house.ActiveBScan & bflag) !== 0) {
-        return true
-      }
-    }
-    return false
-  }
-
   /** What the computer wants to build next in a factory of this kind. Dogs come out of a kennel and nothing else does. */
   Suggest_New_Object(objecttype: RTTIType, kennel = false): TechnoTypeClass | null {
     switch (objecttype) {
@@ -2864,13 +2850,6 @@ export class HouseClass {
     }
   }
 
-  Suggest_New_Building(): BuildingTypeClass | null {
-    if (this.BuildStructure !== STRUCT_NONE) {
-      return BuildingTypeClass.As_Reference(this.BuildStructure)
-    }
-    return null
-  }
-
   Find_Building(type: StructType, zone: ZoneType = ZONE_NONE): BuildingClass | null {
     /*
     **	Only scan if we KNOW there is at least one building of the type
@@ -3233,59 +3212,9 @@ export class HouseClass {
     }
 
     /*
-    **	Records the urgency of all actions possible.
+    **	Records the urgency of all actions possible. The C++ also asks whether to build power, a defense, an income, an engineer or an offense, and does nothing then.
     */
-    const urgency = new Int32Array(STRATEGY_COUNT)
-
-    for (let strat: StrategyType = STRATEGY_FIRST; strat < STRATEGY_COUNT; strat++) {
-      urgency[strat] = URGENCY_NONE
-
-      switch (strat) {
-        case STRATEGY_BUILD_POWER:
-          urgency[strat] = this.Check_Build_Power()
-          break
-
-        case STRATEGY_BUILD_DEFENSE:
-          urgency[strat] = this.Check_Build_Defense()
-          break
-
-        case STRATEGY_BUILD_INCOME:
-          urgency[strat] = this.Check_Build_Income()
-          break
-
-        case STRATEGY_FIRE_SALE:
-          urgency[strat] = this.Check_Fire_Sale()
-          break
-
-        case STRATEGY_BUILD_ENGINEER:
-          urgency[strat] = this.Check_Build_Engineer()
-          break
-
-        case STRATEGY_BUILD_OFFENSE:
-          urgency[strat] = this.Check_Build_Offense()
-          break
-
-        case STRATEGY_RAISE_MONEY:
-          urgency[strat] = this.Check_Raise_Money()
-          break
-
-        case STRATEGY_RAISE_POWER:
-          urgency[strat] = this.Check_Raise_Power()
-          break
-
-        case STRATEGY_LOWER_POWER:
-          urgency[strat] = this.Check_Lower_Power()
-          break
-
-        case STRATEGY_ATTACK:
-          urgency[strat] = this.Check_Attack()
-          break
-
-        default:
-          urgency[strat] = URGENCY_NONE
-          break
-      }
-    }
+    const [sale, money, power, less, attack] = [this.Check_Fire_Sale(), this.Check_Raise_Money(), this.Check_Raise_Power(), this.Check_Lower_Power(), this.Check_Attack()]
 
     /*
     **	Performs the action required for each of the strategies that share
@@ -3293,91 +3222,14 @@ export class HouseClass {
     **	the highest urgency was done. It does not: it goes on through all urgencies.
     */
     for (let u: UrgencyType = URGENCY_CRITICAL; u >= URGENCY_LOW; u--) {
-      for (let strat: StrategyType = STRATEGY_FIRST; strat < STRATEGY_COUNT; strat++) {
-        if (urgency[strat] === u) {
-          switch (strat) {
-            case STRATEGY_BUILD_POWER:
-              this.AI_Build_Power(u)
-              break
-
-            case STRATEGY_BUILD_DEFENSE:
-              this.AI_Build_Defense(u)
-              break
-
-            case STRATEGY_BUILD_INCOME:
-              this.AI_Build_Income(u)
-              break
-
-            case STRATEGY_FIRE_SALE:
-              this.AI_Fire_Sale(u)
-              break
-
-            case STRATEGY_BUILD_ENGINEER:
-              this.AI_Build_Engineer(u)
-              break
-
-            case STRATEGY_BUILD_OFFENSE:
-              this.AI_Build_Offense(u)
-              break
-
-            case STRATEGY_RAISE_MONEY:
-              this.AI_Raise_Money(u)
-              break
-
-            case STRATEGY_RAISE_POWER:
-              this.AI_Raise_Power(u)
-              break
-
-            case STRATEGY_LOWER_POWER:
-              this.AI_Lower_Power(u)
-              break
-
-            case STRATEGY_ATTACK:
-              this.AI_Attack(u)
-              break
-
-            default:
-              break
-          }
-        }
-      }
+      if (sale === u) this.AI_Fire_Sale(u)
+      if (money === u) this.AI_Raise_Money(u)
+      if (power === u) this.AI_Raise_Power(u)
+      if (less === u) this.AI_Lower_Power(u)
+      if (attack === u) this.AI_Attack(u)
     }
 
     return TICKS_PER_SECOND * 5 + Random_Pick(1, (TICKS_PER_SECOND / 2) | 0)
-  }
-
-  Check_Build_Power(): UrgencyType {
-    const frac = this.Power_Fraction()
-    let urgency: UrgencyType = URGENCY_NONE
-
-    if (frac < fixed(1) && this.Can_Make_Money()) {
-      urgency = URGENCY_LOW
-
-      /*
-      **	Very low power condition is considered a higher priority.
-      */
-      if (frac < _3_4) urgency = URGENCY_MEDIUM
-
-      /*
-      **	When under attack and there is a need for power in defense,
-      **	then consider power building a higher priority.
-      */
-      if (this.State === STATE_THREATENED || this.State === STATE_ATTACKED) {
-        // An error of the original: `|` in place of `&`, so this is always so.
-        if (this.BScan | STRUCTF_CHRONOSPHERE) {
-          urgency = URGENCY_HIGH
-        }
-      }
-    }
-    return urgency
-  }
-
-  Check_Build_Defense(): UrgencyType {
-    return URGENCY_NONE
-  }
-
-  Check_Build_Offense(): UrgencyType {
-    return URGENCY_NONE
   }
 
   Check_Attack(): UrgencyType {
@@ -3387,10 +3239,6 @@ export class HouseClass {
       }
       return URGENCY_CRITICAL
     }
-    return URGENCY_NONE
-  }
-
-  Check_Build_Income(): UrgencyType {
     return URGENCY_NONE
   }
 
@@ -3405,10 +3253,6 @@ export class HouseClass {
     ) {
       return URGENCY_CRITICAL
     }
-    return URGENCY_NONE
-  }
-
-  Check_Build_Engineer(): UrgencyType {
     return URGENCY_NONE
   }
 
@@ -3497,32 +3341,12 @@ export class HouseClass {
     return true
   }
 
-  AI_Build_Power(_urgency: UrgencyType): boolean {
-    return false
-  }
-
-  AI_Build_Defense(_urgency: UrgencyType): boolean {
-    return false
-  }
-
-  AI_Build_Offense(_urgency: UrgencyType): boolean {
-    return false
-  }
-
-  AI_Build_Income(_urgency: UrgencyType): boolean {
-    return false
-  }
-
   AI_Fire_Sale(urgency: UrgencyType): boolean {
     if (this.CurBuildings && urgency === URGENCY_CRITICAL) {
       this.Fire_Sale()
       this.Do_All_To_Hunt()
       return true
     }
-    return false
-  }
-
-  AI_Build_Engineer(_urgency: UrgencyType): boolean {
     return false
   }
 
@@ -4593,30 +4417,6 @@ export class HouseClass {
     }
   }
 
-  /** A cell in the middle of a part of the base. */
-  Zone_Cell(zone: ZoneType): CELL {
-    switch (zone) {
-      case ZONE_CORE:
-        return Coord_Cell(this.Center)
-
-      case ZONE_NORTH:
-        return Coord_Cell(Coord_Move(this.Center, DIR_N, this.Radius * 3))
-
-      case ZONE_EAST:
-        return Coord_Cell(Coord_Move(this.Center, DIR_E, this.Radius * 3))
-
-      case ZONE_WEST:
-        return Coord_Cell(Coord_Move(this.Center, DIR_W, this.Radius * 3))
-
-      case ZONE_SOUTH:
-        return Coord_Cell(Coord_Move(this.Center, DIR_S, this.Radius * 3))
-
-      default:
-        break
-    }
-    return 0
-  }
-
   /** Where a unit that guards the base goes: to one of its sides, or to the middle if it is not armed. */
   Where_To_Go(object: FootClass): CELL {
     let zone: ZoneType // The zone that the object should go to.
@@ -4656,10 +4456,6 @@ export class HouseClass {
       return best.As_Target()
     }
     return TARGET_NONE
-  }
-
-  Get_Quantity_Aircrafttype(aircraft: AircraftType): number {
-    return this.AQuantity[aircraft]!
   }
 
   /** What the house builds of this kind, or null. */
@@ -5136,14 +4932,6 @@ export class HouseClass {
 
   Name(): string {
     return HouseTypes.Raw_Ptr(this.Class).Name()
-  }
-
-  Make_Ally_Object(object: ObjectClass | null): void {
-    if (object !== null) this.Make_Ally_Housestype(object.Owner())
-  }
-
-  Make_Enemy_Object(object: ObjectClass | null): void {
-    if (object !== null) this.Make_Enemy_Housestype(object.Owner())
   }
 
   Begin_Production_Void(): void {

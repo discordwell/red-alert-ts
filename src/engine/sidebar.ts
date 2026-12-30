@@ -24,7 +24,7 @@ import {
   RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_VESSEL, SIDEBAR_WID, SPC_ANY, SPC_COUNT, SPC_FIRST,
   SPC_NONE, SPC_SONAR_PULSE, TXT_NONE, VOC_SCOLD, VOX_BUILDING, VOX_CANCELED, VOX_CONSTRUCTION, VOX_NEW_CONSTRUCT, VOX_NO_FACTORY, VOX_SELECT_TARGET, VOX_SUSPENDED,
   VOX_TRAINING, VOX_UNIT_READY, BuildType, ControlClass, Coord_Cell, Factories, Fetch_Techno_Type, GadgetClass, HouseTypes, Int_Times_Fixed, Map, OutList, PowerClass,
-  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
+  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponFile, SpecialWeaponHelp,
   Unselect_All, Untranslated, type BuildingClass, type ObjectTypeClass, type Ref,
 } from './all.ts'
 
@@ -307,7 +307,6 @@ export class StripClass {
   static ClockShapes: Uint8Array | null = null
   static SpecialShapes: (Uint8Array | null)[] = Array.from({ length: SPC_COUNT }, () => null)
 
-  Stage = new StageClass()
 
   /** The upper left corner of the strip, in pixels. */
   X: number = 0
@@ -323,9 +322,6 @@ export class StripClass {
 
   IsScrollingDown: boolean = false
   IsScrolling: boolean = false
-
-  /** The slot that flashes, or -1. */
-  Flasher: number = -1
 
   /** The slot that is shown at the top. */
   TopIndex: number = 0
@@ -357,18 +353,10 @@ export class StripClass {
     }
   }
 
-  Get_Special_Cameo(type: number): Uint8Array | null {
-    if (type >>> 0 < SPC_COUNT) {
-      return StripClass.SpecialShapes[type]!
-    }
-    return null
-  }
-
   Init_Clear(): void {
     this.IsScrollingDown = false
     this.IsScrolling = false
     this.IsBuilding = false
-    this.Flasher = -1
     this.TopIndex = 0
     this.Slid = 0
     this.BuildableCount = 0
@@ -575,21 +563,6 @@ export class StripClass {
     }
 
     /*
-    **	Handle any flashing logic. Flashing occurs when the player selects an object
-    **	and provides the visual feedback of a recognized and legal selection.
-    */
-    if (this.Flasher !== -1) {
-      if (this.Stage.Graphic_Logic()) {
-        redraw = true
-        if (this.Stage.Fetch_Stage() >= 7) {
-          this.Stage.Set_Rate(0)
-          this.Stage.Set_Stage(0)
-          this.Flasher = -1
-        }
-      }
-    }
-
-    /*
     **	Handle any building clock animation logic.
     */
     if (this.IsBuilding) {
@@ -770,8 +743,6 @@ export class SidebarClass extends PowerClass {
   IsSidebarActive: boolean = false
   IsToRedraw_Sidebar: boolean = true
   IsRepairActive: boolean = false
-  IsUpgradeActive: boolean = false
-  IsDemolishActive: boolean = false
 
   constructor() {
     super()
@@ -803,8 +774,6 @@ export class SidebarClass extends PowerClass {
 
     this.IsToRedraw_Sidebar = true
     this.IsRepairActive = false
-    this.IsUpgradeActive = false
-    this.IsDemolishActive = false
 
     this.Column[0]!.Init_Clear()
     this.Column[1]!.Init_Clear()
@@ -910,9 +879,6 @@ export class SidebarClass extends PowerClass {
   Activate_Repair(control: number): boolean {
     const old = this.IsRepairActive
 
-    if (control === -1) {
-      control = this.IsRepairActive ? 0 : 1
-    }
     this.IsRepairActive = control === 1
     if (old !== this.IsRepairActive) {
       this.Flag_To_Redraw(false)
@@ -920,41 +886,6 @@ export class SidebarClass extends PowerClass {
 
       if (!this.IsRepairActive) {
         this.Help_Text(TXT_NONE)
-        this.Set_Default_Mouse(MOUSE_NORMAL, false)
-      }
-    }
-    return old
-  }
-
-  /** `control` as for Activate_Repair. */
-  Activate_Upgrade(control: number): boolean {
-    const old = this.IsUpgradeActive
-    if (control === -1) {
-      control = this.IsUpgradeActive ? 0 : 1
-    }
-    this.IsUpgradeActive = control === 1
-    if (old !== this.IsUpgradeActive) {
-      this.Flag_To_Redraw(false)
-      this.IsToRedraw_Sidebar = true
-      if (!this.IsUpgradeActive) {
-        this.Set_Default_Mouse(MOUSE_NORMAL, false)
-      }
-    }
-    return old
-  }
-
-  /** `control` as for Activate_Repair. */
-  Activate_Demolish(control: number): boolean {
-    const old = this.IsDemolishActive
-
-    if (control === -1) {
-      control = this.IsDemolishActive ? 0 : 1
-    }
-    this.IsDemolishActive = control === 1
-    if (old !== this.IsDemolishActive) {
-      this.Flag_To_Redraw(false)
-      this.IsToRedraw_Sidebar = true
-      if (!this.IsDemolishActive) {
         this.Set_Default_Mouse(MOUSE_NORMAL, false)
       }
     }
@@ -1065,10 +996,6 @@ export class SidebarClass extends PowerClass {
     **	Determine the new state of the sidebar.
     */
     switch (control) {
-      case -1:
-        this.IsSidebarActive = !this.IsSidebarActive
-        break
-
       case 1:
         this.IsSidebarActive = true
         break

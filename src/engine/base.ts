@@ -76,26 +76,9 @@ export class BaseClass {
     return null
   }
 
-  Is_Node(obj: BuildingClass): boolean {
-    return this.Get_Node_Building(obj) !== null
-  }
-
   Get_Node_Building(obj: BuildingClass): BaseNodeClass | null {
     for (const node of this.Nodes) {
       if (BuildingTypes.Raw_Ptr(obj.Class).Type === node.Type && Coord_Cell(obj.Coord) === node.Cell) {
-        return node
-      }
-    }
-    return null
-  }
-
-  Get_Node_Int(index: number): BaseNodeClass {
-    return this.Nodes[index]!
-  }
-
-  Get_Node_Cell(cell: number): BaseNodeClass | null {
-    for (const node of this.Nodes) {
-      if (cell === node.Cell) {
         return node
       }
     }

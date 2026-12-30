@@ -152,17 +152,6 @@ export class SuperClass {
     }
   }
 
-  Forced_Charge(player = false): void {
-    if (this.IsPresent) {
-      this.IsReady = true
-      this.Control.Start()
-      this.Control.Set(0)
-      if (player) {
-        Speak(this.VoxRecharge)
-      }
-    }
-  }
-
   Is_Ready(): boolean {
     return this.IsReady
   }

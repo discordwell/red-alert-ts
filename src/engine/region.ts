@@ -22,10 +22,6 @@
 export class RegionClass {
   Threat = 0
 
-  Reset_Threat(): void {
-    this.Threat = 0
-  }
-
   Adjust_Threat(threat: number, neg: number): void {
     if (neg) this.Threat = (this.Threat - threat) | 0
     else this.Threat = (this.Threat + threat) | 0

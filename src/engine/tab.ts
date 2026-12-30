@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TAB.CPP and its header. The tabs are drawn on the browser's side, which clears IsToRedraw_Tab.
 
-import { KN_LMOUSE, KN_NONE, MOUSE_NORMAL, CDTimerClass, CreditClass, G, Map, Queue_Options, SidebarClass, Untranslated, type Ref } from './all.ts'
+import { KN_LMOUSE, KN_NONE, MOUSE_NORMAL, CDTimerClass, CreditClass, G, Queue_Options, SidebarClass, Untranslated, type Ref } from './all.ts'
 
 const EVA_WIDTH = 80
 const TAB_HEIGHT = 8
@@ -55,10 +55,8 @@ export class TabClass extends SidebarClass {
 
       if (ok) {
         if (input.Value === KN_LMOUSE) {
-          let sel = -1
-          if (x < EVA_WIDTH * RESFACTOR) sel = 0
-          if (sel >= 0) {
-            this.Set_Active(sel)
+          if (x < EVA_WIDTH * RESFACTOR) {
+            Queue_Options()
             input.Value = KN_NONE
           }
         }
@@ -75,22 +73,6 @@ export class TabClass extends SidebarClass {
     this.Credits.AI()
 
     super.AI(input, x, y)
-  }
-
-  /** 0 opens the options. 1 is the sidebar's tab, which only the small screen had. */
-  Set_Active(select: number): void {
-    switch (select) {
-      case 0:
-        Queue_Options()
-        break
-
-      case 1:
-        Map.Activate(-1)
-        break
-
-      default:
-        break
-    }
   }
 
   override One_Time(): void {

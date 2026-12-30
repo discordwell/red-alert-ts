@@ -18,8 +18,6 @@
 
 // Translated to TypeScript and changed: SPECIAL.CPP and its header. PWEditClass, an edit box, is not here.
 
-import { Untranslated } from './all.ts'
-
 export class SpecialClass {
   /** If the shroud should regenerate, then this flag will be true. */
   IsShadowGrow = false
@@ -56,16 +54,4 @@ export class SpecialClass {
     this.IsTGrowth = true
     this.IsTSpread = true
   }
-}
-
-export function Special_Dialog(_simple = false): void {
-  throw new Untranslated('Special_Dialog')
-}
-
-export function Fetch_Password(_caption: number, _message: number, _btext?: number): string {
-  throw new Untranslated('Fetch_Password')
-}
-
-export function Fetch_Difficulty(_amath = false): number {
-  throw new Untranslated('Fetch_Difficulty')
 }

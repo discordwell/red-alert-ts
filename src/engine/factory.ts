@@ -174,18 +174,6 @@ export class FactoryClass {
     return this.Object !== null
   }
 
-  /** Fills the factory with an object that is already complete. */
-  Set_Techno(object: TechnoClass): void {
-    this.Abandon()
-    this.Object = object
-    this.House = Houses.Deref(this.Object.House)
-    this.Balance = 0
-    this.Stage.Set_Rate(0)
-    this.Stage.Set_Stage(FactoryClass.STEP_COUNT)
-    this.IsDifferent = true
-    this.IsSuspended = true
-  }
-
   Suspend(): boolean {
     if (!this.IsSuspended) {
       this.IsSuspended = true
@@ -318,14 +306,6 @@ export class FactoryClass {
       return true
     }
     return false
-  }
-
-  Get_House(): HouseClass | null {
-    return this.House
-  }
-
-  Name(): string {
-    return 'Factory'
   }
 }
 
