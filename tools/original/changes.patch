@@ -79,7 +79,7 @@ index ef353e3..ca68244 100644
  
  static short const ExitWeap[] = {
 diff --git a/RA/building.cpp b/RA/building.cpp
-index 7a0738e..b70e5bb 100644
+index 7a0738e..0dc64c0 100644
 --- a/RA/building.cpp
 +++ b/RA/building.cpp
 @@ -108,6 +108,7 @@
@@ -166,6 +166,15 @@ index 7a0738e..b70e5bb 100644
  						}
  					} else {
  						House->Refund_Money(Refund_Amount());
+@@ -4535,7 +4537,7 @@ int BuildingClass::Mission_Unload(void)
+ 			case OPEN:
+ 				if (Is_Door_Open()) {
+ 					unit = (UnitClass *)Contact_With_Whom();
+-					if (unit) {
++					if (unit && unit->What_Am_I() == RTTI_UNIT) {	// not the engineer who comes to capture it
+ 						unit->Assign_Mission(MISSION_MOVE);
+ 
+ 						if (House->IQ >= Rule.IQGuardArea) {
 diff --git a/RA/bullet.cpp b/RA/bullet.cpp
 index 77fdcda..6c786e4 100644
 --- a/RA/bullet.cpp

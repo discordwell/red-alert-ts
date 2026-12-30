@@ -3276,7 +3276,8 @@ export class BuildingClass extends TechnoClass {
         case OPEN:
           if (this.Door.Is_Door_Open()) {
             unit = this.Contact_With_Whom() as UnitClass | null
-            if (unit !== null) {
+            // When its vehicle left by itself, an engineer who comes to capture it can be on the radio. The original drives him out, and crashes.
+            if (unit !== null && unit.What_Am_I() === RTTI_UNIT) {
               unit.Assign_Mission(MISSION_MOVE)
 
               if (House.IQ >= Rule.IQGuardArea) {
