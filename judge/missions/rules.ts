@@ -5,6 +5,7 @@
 //   flags     capture the flag. The menu of a skirmish takes it from the rules and has no button for it
 //   crates    the map is full of crates, and most of them hold an earthquake
 //   small     there is so little room for everything that nothing more can be made
+//   installed the expansions are there, and the missions of the game do not know their units
 
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,6 +25,7 @@ const OTHERS: Record<string, Mission['sections']> = {
     },
   },
   small: { Maximums: { Unit: 18, Aircraft: 12, Infantry: 60, Building: 120, Vessel: 8, Factory: 10, Bullet: 10, Anim: 30, Team: 8 } },
+  installed: { Aftermath: { ...RULES.Aftermath, NewUnitsEnabled: 0 } },
 }
 
 const folder = Data_Folder(process.argv[2])

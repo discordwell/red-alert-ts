@@ -43,7 +43,7 @@ const [ME, FOE] = ['Greece', 'USSR']
 
 // The player's base, with a yard that packs up
 building(ME, 'FACT', 6, 6, 'yard')
-building(ME, 'FACT', 14, 6)
+building(ME, 'FACT', 14, 6, 'yard2')
 building(ME, 'APWR', 20, 6), building(ME, 'APWR', 24, 6), building(ME, 'APWR', 28, 6)
 building(ME, 'PDOX', 32, 6, 'chronosphere')
 building(ME, 'SILO', 36, 6, 'silo'), building(ME, 'KENN', 38, 6, 'kennel'), building(ME, 'SILO', 40, 6, 'silo2'), building(ME, 'KENN', 42, 6, 'kennel2')
@@ -51,6 +51,9 @@ building(ME, 'HPAD', 20, 12, 'pad'), building(ME, 'FIX', 26, 12, 'bay')
 order(5, 'SUSPEND', ra.RTTI_BUILDINGTYPE) // what he does not build
 order(20, 'ARCHIVE', structures.names.yard!, cell(12, 14))
 order(21, 'SELL', structures.names.yard!)
+// The other one too, when others have filled the place that rules.ts leaves for vehicles
+order(1890, 'ARCHIVE', structures.names.yard2!, cell(12, 14))
+order(1891, 'SELL', structures.names.yard2!)
 order(30, 'SELL', structures.names.silo!)
 order(30, 'SELL', structures.names.kennel!)
 order(40, 'SELL', structures.names.silo2!)
@@ -68,7 +71,7 @@ send(300, units.names.harvester!, MISSION_ENTER, 0, structures.names.bay!)
 // The other side
 building(FOE, 'APWR', 60, 6), building(FOE, 'APWR', 64, 6), building(FOE, 'APWR', 68, 6), building(FOE, 'POWR', 72, 6, 'power')
 building(FOE, 'DOME', 60, 12, 'dome', 50), building(FOE, 'DOME', 64, 12, 'dome2', 50), building(FOE, 'BARR', 68, 12, 'barracks', 50)
-building(FOE, 'GAP', 72, 12, 'gap', 50), building(FOE, 'HPAD', 76, 12, 'foepad', 40), building(FOE, 'AFLD', 36, 36, 'field', 50), building(FOE, 'FACF', 85, 12, 'fake', 50)
+building(FOE, 'GAP', 72, 12, 'gap', 50), building(FOE, 'HPAD', 76, 12, 'foepad', 40), building(FOE, 'FACF', 85, 12, 'fake', 50)
 building(FOE, 'PROC', 60, 20, 'refinery', 40), building(FOE, 'FIX', 66, 20, 'foebay')
 building(FOE, 'SAM', 84, 34), building(FOE, 'GUN', 110, 20, 'gun')
 unit(FOE, 'HARV', 72, 20, 'foeharvester', 'Harvest', 100)
@@ -80,10 +83,9 @@ spies.forEach((where, i) => {
 })
 order(200, 'SELECT', structures.names.barracks!)
 order(201, 'SELECT', structures.names.power!)
-;['dome', 'gap', 'foepad', 'field', 'fake', 'barracks'].forEach((where, i) => {
-  man(ME, 'E6', [60, 72, 76, 37, 85, 68][i]!, [17, 17, 14, 41, 17, 17][i]!, `engineer${i}`)
-  // The airfield in the moment in which the plane has landed, a little beside its place
-  send({ foepad: 2, barracks: 500, field: 677 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
+;['dome', 'gap', 'foepad', 'fake', 'barracks'].forEach((where, i) => {
+  man(ME, 'E6', [60, 72, 76, 85, 68][i]!, [17, 17, 14, 17, 17][i]!, `engineer${i}`)
+  send({ foepad: 2, barracks: 500 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
 })
 man(FOE, 'E6', 71, 17, 'revenge')
 send(900, infantry.names.revenge!, MISSION_CAPTURE, 0, structures.names.barracks!)
@@ -176,9 +178,9 @@ const mission: Mission = {
     JEEP: { Primary: 'RedEye' },
     Mandible: { Warhead: 'none' },
     Super: { Verses: '100%,90%' },
-    TeamTypes: { dog1: '7,24,7,0,0,-1,-1,1,DOG:5,0', heli: '6,24,7,0,1,-1,-1,1,HELI:2,1,5:100', yak: '2,0,7,0,0,-1,-1,1,YAK:1,1,5:100' },
+    TeamTypes: { dog1: '7,24,7,0,0,-1,-1,1,DOG:5,0', heli: '6,24,7,0,1,-1,-1,1,HELI:2,1,5:100' },
     Trigs: {
-      prod: at(1, '3,-1,-1,7'), sell: at(2, '9,-1,-1,7'), yakk: at(1, '7,2,-1,-1'), heli: at(3, '4,1,-1,-1'), fire: at(30, '9,-1,-1,6'),
+      prod: at(1, '3,-1,-1,7'), sell: at(2, '9,-1,-1,7'), heli: at(3, '4,1,-1,-1'), fire: at(30, '9,-1,-1,6'),
     },
     STRUCTURES: structures.lines,
     UNITS: units.lines,
