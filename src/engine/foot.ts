@@ -1198,13 +1198,16 @@ export class FootClass extends TechnoClass {
     }
 
     /*
-    **	Remove the target from the NavQueue list as well. With the target in the last two entries this never ends, in the C++ too.
+    **	Remove the target from the NavQueue list as well. The last entry stays what it was, unless it is the target too: the C++
+    **	then finds it there again and again, and never ends.
     */
-    for (let index = 0; index < this.NavQueue.length; index++) {
+    const last = this.NavQueue.length - 1
+    for (let index = 0; index <= last; index++) {
       if (this.NavQueue[index] === target) {
         this.NavQueue[index] = TARGET_NONE
-        if (index < this.NavQueue.length - 1) {
-          this.NavQueue.copyWithin(index, index + 1) // The last entry stays what it was.
+        if (index < last) {
+          this.NavQueue.copyWithin(index, index + 1)
+          if (this.NavQueue[last] === target) this.NavQueue[last] = TARGET_NONE
           index--
         }
       }

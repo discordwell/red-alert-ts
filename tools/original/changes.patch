@@ -283,6 +283,18 @@ index 58b7c9d..00b6968 100644
  extern bool FormMove;
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
+diff --git a/RA/foot.cpp b/RA/foot.cpp
+index 69b1376..c89c71f 100644
+--- a/RA/foot.cpp
++++ b/RA/foot.cpp
+@@ -1995,6 +1995,7 @@ void FootClass::Detach(TARGET target, bool all)
+ 			NavQueue[index] = TARGET_NONE;
+ 			if (index < ARRAY_SIZE(NavQueue)-1) {
+ 				memmove(&NavQueue[index], &NavQueue[index+1], ((ARRAY_SIZE(NavQueue)-index)-1) * sizeof(NavQueue[0]));
++				if (NavQueue[ARRAY_SIZE(NavQueue)-1] == target) NavQueue[ARRAY_SIZE(NavQueue)-1] = TARGET_NONE;	// or this loop never ends
+ 				index--;
+ 			}
+ 		}
 diff --git a/RA/globals.cpp b/RA/globals.cpp
 index 23806ab..2ba2eec 100644
 --- a/RA/globals.cpp

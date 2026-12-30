@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import * as ra from '../../src/engine/all.ts'
-import { Main_Loop, Start_Mission } from '../../src/engine/index.ts'
+import { Give_Order, Main_Loop, Start_Mission } from '../../src/engine/index.ts'
 
 const data = process.env.RA_DATA ?? 'data'
 
@@ -24,4 +24,20 @@ test('a tank forgets the building that stood in its way when it is sold, and dri
   Main_Loop(() => {}, () => {}) // Here the original crashes.
   assert.equal(tank.TarCom, 0)
   assert.equal(tank.NavCom, destination)
+})
+
+test('a full queue of moves that ends with the same building twice does not stop the game when that is sold', { skip: !existsSync(data) && 'no data' }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const man = ra.Infantry.ActivePointers.find((soldier) => soldier.IsOwnedByPlayer)!
+  const building = ra.Buildings.ActivePointers.find((object) => object.IsOwnedByPlayer && object.Class === ra.STRUCT_CONST)!
+  const cells = [45, 48, 45, 48, 45, 48, 45, 48, 45].map((y) => ra.As_Target_Cell(ra.XY_Cell(60, y)))
+  Main_Loop(() => {
+    for (const target of [...cells, building.As_Target(), building.As_Target()]) Give_Order('MEGAMISSION', [man.As_Target(), ra.MISSION_QMOVE, 0, target])
+  }, () => {})
+  assert.deepEqual([...man.NavQueue].slice(8), [building.As_Target(), building.As_Target()])
+
+  building.Sell_Back(1)
+  for (let tick = 0; tick < 200 && building.IsActive; tick++) Main_Loop(() => {}, () => {}) // Here the original never came back.
+  assert.ok(!building.IsActive)
+  assert.ok(!man.NavQueue.includes(building.As_Target()))
 })
