@@ -75,6 +75,9 @@ const Gain = (volume: number): number => (volume === 0 ? 0 : 10 ** (Convert_HMI_
  *
  * What plays is reckoned from the ticks alone: a sample ends when as many ticks have gone by as it is long. So each question has the same answer
  * in every run of a game, with or without an output, however fast the machine is.
+ *
+ * No rule of the game asks one. The original waits for a voice only when a mission is won, lost or left (Is_Speaking), and otherwise asks in menus,
+ * films and the choice of the next song, which draws from NonCriticalRandomNumber.
  */
 export class SoundClass {
   private readonly SampleTracker = Array.from({ length: MAX_SFX }, () => new SampleTrackerType())
@@ -99,7 +102,11 @@ export class SoundClass {
     this.Serviced = now
 
     this.SampleTracker.forEach((st, index) => {
-      if (st.Active && now >= st.End) this.Release(st)
+      if (st.Active && now >= st.End) {
+        // The output may lag behind the ticks. The end of a sound may still be heard, but not under the next song.
+        if (st.IsScore) this.Output.Stop(index)
+        this.Release(st)
+      }
       if (!st.Active || st.Reducer === 0) return
       st.Volume = Math.max(0, st.Volume - st.Reducer * ticks)
       if (st.Volume === 0) this.Stop_Sample(index)
