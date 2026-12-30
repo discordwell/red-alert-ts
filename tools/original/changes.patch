@@ -22,6 +22,19 @@ index 6395cb5..f404df2 100644
  	set(SHELL_FILE ${CMAKE_CURRENT_LIST_DIR}/emscripten-shell.html)
  	set_target_properties(rasdl PROPERTIES
  		SUFFIX ".html"
+diff --git a/RA/aircraft.cpp b/RA/aircraft.cpp
+index f884aab..4ccb8a4 100644
+--- a/RA/aircraft.cpp
++++ b/RA/aircraft.cpp
+@@ -3286,7 +3286,7 @@ int AircraftClass::Mission_Enter(void)
+ 					Status = STACK;
+ 				} else {
+ #ifdef FIXIT_CARRIER	//	checked - ajw 9/28/98
+-					if (tech->What_Am_I() != RTTI_VESSEL) {
++					if (!tech || tech->What_Am_I() != RTTI_VESSEL) {	// dies when NavCom is a cell
+ 						Assign_Destination(TARGET_NONE);
+ 						Enter_Idle_Mode();
+ 					}
 diff --git a/RA/anim.cpp b/RA/anim.cpp
 index 1354060..f6acc79 100644
 --- a/RA/anim.cpp

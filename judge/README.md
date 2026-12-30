@@ -84,6 +84,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - `ExitSub`, the cells where a submarine leaves its pen, has no end. What the search reads behind it is the next list, as in the original's own build.
 - The speed of a projectile was one byte wide.
 - A construction yard that packs up and finds no place for its vehicle pays its owner, whom its destructor had just cleared.
+- An aircraft that is sent back to its airfield while it takes off, and then on again, asks a missing object for its kind. The original dies there. Now it
+  goes home.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
 
 All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.

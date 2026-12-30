@@ -1943,8 +1943,9 @@ export class AircraftClass extends FootClass {
             this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_DOCKING)
             this.Status = STACK
           } else {
-            // The C++ does not check for a missing object here either, and stops with an error.
-            if (tech!.What_Am_I() !== RTTI_VESSEL) {
+            // Sent back to its airfield and on again while it takes off, an aircraft has a cell in NavCom. The original then asks a missing object for its
+            // kind, and dies.
+            if (tech === null || tech.What_Am_I() !== RTTI_VESSEL) {
               this.Assign_Destination(TARGET_NONE)
               this.Enter_Idle_Mode()
             }
