@@ -16,7 +16,10 @@ export const Comfort = {
   IsMouseHeld: false,
   /** The game stands still while another window has the keys. */
   IsPauseAway: false,
-  /** Each line of a film stands twice. The original leaves every second line of the screen black. */
+  /**
+   * Each line of a film stands twice. The original leaves every second line of the screen black.
+   * 2026-12-30: off by default at the owner's wish. Films keep their black lines unless the player switches this on.
+   */
   IsFilmFilled: false,
 }
 
