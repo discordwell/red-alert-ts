@@ -36,7 +36,7 @@ import {
   TICKS_PER_MINUTE, TICKS_PER_SECOND, TriggerClass, Triggers, TriggerTypeClass, TriggerTypes, TTimerClass, TXT_COMPUTER, UNIT_ANT1, UNIT_ANT2,
   UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP, UNIT_LTANK, UNIT_MCV, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_V2_LAUNCHER,
   UnitClass, Units, UnitTypeClass, Untranslated, VesselClass, Vessels, VOC_NONE, VOX_ACCOMPLISHED, VOX_FAIL, VQ_NONE, WAYPT_COUNT, WAYPT_HOME,
-  WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type Ref,
+  WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type LayerClass, type Ref,
 } from './all.ts'
 
 /** From the build level that is chosen for a game of several players to the technology level of its houses. */
@@ -478,7 +478,7 @@ export function Clear_Scenario(): void {
   */
   Map.Init_Clear()
   Score.Init()
-  Logic.Init()
+  ;(Logic as unknown as LayerClass<ObjectClass>).Init() // Plain Logic will do once LogicClass has its base on main.
 
   HouseClass.Init()
   ObjectClass.Init()
