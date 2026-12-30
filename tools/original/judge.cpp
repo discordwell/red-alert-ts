@@ -30,7 +30,8 @@
 static char const *Mission = "SCG01EA";
 static int Level = 1;						// 0 easy, 1 normal, 2 hard
 static int Ticks = 5000;
-static int DetailTick = -2;
+static int DetailTick = -2, DetailLast = -2;
+static int DetailCell = -1;				// the one cell that is watched: all 16384 at each call would take minutes
 static int FaultTick = -2;
 static std::vector<std::string> Fault;		// "draw", or KIND id field value
 static FILE *Record;
@@ -404,7 +405,6 @@ static void Write_Stack(void)
 static void Look(bool write)
 {
 	for (KindType &kind : Kinds) {
-		if (&kind == &Kinds[KIND_CELL]) continue;		// 16384 of them at each call would take minutes
 		int const count = kind.Field.size();
 		std::vector<int> now;
 		In_Use(kind, now);
@@ -415,7 +415,8 @@ static void Look(bool write)
 			}
 			kind.Order = now;
 		}
-		if (!kind.Heap) now.push_back(0);
+		if (&kind == &Kinds[KIND_CELL]) { if (DetailCell >= 0) now.push_back(DetailCell); }
+		else if (!kind.Heap) now.push_back(0);
 		for (int id : now) {
 			int value[MAX_FIELDS];
 			int *last = &kind.Last[id * count];
@@ -496,7 +497,8 @@ static TargetClass Target(std::string const &word)
 	size_t colon = word.find(':');
 	if (colon == std::string::npos) return(TargetClass((TARGET)Number(word)));
 	for (auto const &kind : _kinds) {
-		if (word.compare(0, colon, kind.Name) == 0) return(TargetClass(kind.Type, Number(word.substr(colon + 1))));
+		int id = Number(word.substr(colon + 1));
+		if (word.compare(0, colon, kind.Name) == 0) return(kind.Type == RTTI_CELL ? TargetClass(::As_Target((CELL)id)) : TargetClass(kind.Type, id));
 	}
 	Fail("an order has an unknown target", word.c_str());
 	return(TargetClass());
@@ -607,7 +609,8 @@ void Judge_Orders(void)
 		if (Orders[_next].Tick == Frame && !OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
 	}
 	if (Frame == FaultTick) Make_Fault();
-	if (Frame == DetailTick) {
+	if (Frame >= DetailTick && Frame <= DetailLast) {
+		fprintf(Detail, "tick %ld\n", Frame);
 		Look(false);			// timers that ran out with the new frame
 		Watching = true;
 	}
@@ -616,7 +619,7 @@ void Judge_Orders(void)
 void Judge_Tick(void)
 {
 	Watching = false;
-	if (Detail && Frame == DetailTick) Finish(0);
+	if (Detail && Frame >= DetailLast) Finish(0);
 	if (PlayerWins) Events += "event won\n";
 	if (PlayerLoses) Events += "event lost\n";
 	if (PlayerRestarts) Events += "event restarted\n";
@@ -670,7 +673,8 @@ void Judge_Select_Game(void)
 
 // ra list
 // ra <mission> [-seed n] [-difficulty 0..2] [-ticks n] [-orders file] [-data folder] -record file
-//    [-detail tick file] [-fault tick draw | -fault tick UNIT id]
+//    [-detail tick file | -detail first-last file] [-cell id]    the log of these ticks, and the cell to watch in it
+//    [-fault tick draw | -fault tick UNIT id]                     one draw too many, or one point of health lost
 void Judge_Command_Line(int argc, char *argv[])
 {
 	char const *data = getenv("RA_DATA");
@@ -688,10 +692,12 @@ void Judge_Command_Line(int argc, char *argv[])
 		else if (option == "-data") data = value;
 		else if (option == "-record") record = value;
 		else if (option == "-detail" && i + 1 < argc) {
-			DetailTick = atoi(value);
+			DetailTick = DetailLast = atoi(value);
+			if (strchr(value, '-')) DetailLast = atoi(strchr(value, '-') + 1);
 			Detail = fopen(argv[++i], "w");
 			if (!Detail) Fail("cannot write", argv[i]);
-		} else if (option == "-fault") {
+		} else if (option == "-cell") DetailCell = atoi(value);
+		else if (option == "-fault") {
 			FaultTick = atoi(value);
 			while (i + 1 < argc && argv[i + 1][0] != '-') Fault.push_back(argv[++i]);
 			if (Fault.empty()) Fail("a fault needs its kind", "");
