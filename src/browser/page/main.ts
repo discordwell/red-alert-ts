@@ -8,6 +8,7 @@ import {
 import { Manage_Messages } from '../draw/msglist.ts'
 import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
 import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
+import { Is_Paused } from '../comfort.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
@@ -52,13 +53,18 @@ async function Main(): Promise<void> {
 
   const view = new ViewClass(canvas)
   const Picture = (now: number): void => {
+    if (loop.IsPaused !== Is_Paused()) {
+      loop.IsPaused = !loop.IsPaused
+      document.body.classList.toggle('paused', loop.IsPaused)
+      sound.Hold(loop.IsPaused)
+    }
     // Many screens show more than 60 pictures a second, and the pointer follows the hand in each.
     if (loop.Advance(now) || (loop.IsPointing && view.Pointer.HasMoved)) view.Show(loop.TickCount, loop.IsPointing)
     requestAnimationFrame(Picture) // Last, so that an error ends it.
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => {
-    sound.Hold(document.hidden)
+    sound.Hold(document.hidden || Is_Paused())
     if (document.hidden && !failed) void Keep_By_Itself(true)
   })
   addEventListener('pagehide', () => void (failed || Keep_By_Itself(true))) // One that was hidden closes. Others may have thrown away what it saved then.

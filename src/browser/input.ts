@@ -20,6 +20,7 @@
 
 import * as KN from '../engine/keyboard.ts'
 import type { WWKeyboardClass } from '../engine/keyboard.ts'
+import { Comfort, Is_Arrow, Is_Paused, Scroll_Column, WheelClass } from './comfort.ts'
 
 /** KeyboardEvent.code to the code of the game, for all keys but the letters. Left and right shift, control and alt are one key each. */
 const Codes: Readonly<Record<string, number>> = {
@@ -46,12 +47,30 @@ const Buttons = [KN.KN_LMOUSE, KN.VK_MBUTTON, KN.KN_RMOUSE]
 let Seen: { clientX: number; clientY: number } | null = null
 for (const type of ['mousemove', 'mousedown'] as const) addEventListener(type, (event) => void (Seen = event), { capture: true })
 
+/** When the window got the keys. */
+let Returned = -Infinity
+addEventListener('focus', (event) => void (Returned = event.timeStamp))
+/** The click that brings the window back comes within so many milliseconds. */
+const RETURNING = 100
+
+/** Height of a place in the sidebar, in pixels of the game's screen. */
+const PLACE = 48
+/** How many pixels a line is that a wheel tells of. */
+const LINE = 16
+
 /**
  * Sends the keys and the mouse to the queue. `canvas` shows the game's screen: its width and height are those of the screen, whatever size it has on
  * the page. Events come between two ticks, never within one. Returns what ends it.
  */
 export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClass): () => void {
   const { Held, Written } = keyboard
+  /** Where the pointer is, with parts of a pixel. */
+  let X = canvas.width >> 1
+  let Y = canvas.height >> 1
+  let is_held = false
+  const wheel = new WheelClass()
+  const ended = new AbortController()
+  const { signal } = ended
 
   const Hold = (key: number, down: boolean): void => void (down ? Held.add(key) : Held.delete(key))
 
@@ -71,18 +90,21 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     const down = event.type === 'keydown'
     Hold(key, down)
     Modifiers(event)
+    if (Is_Arrow(key)) return Hold_Inside(X, Y) // Scroll_By_Arrows looks at what is held.
     if (event.key.length === 1 && event.key <= '\xff') Written.set(key | (event.shiftKey ? KN.KN_SHIFT_BIT : 0), event.key)
     keyboard.Put_Key_Message(key, !down)
   }
 
   /**
    * Beside the canvas the mouse stays at its edge, as the original holds it in the window. There the view scrolls. But it does not in a window that has lost
-   * the keys: the mouse is on its way to another one.
+   * the keys: the mouse is on its way to another one. Nor does it while an arrow key scrolls.
    */
   const Hold_Inside = (x: number, y: number): void => {
-    const rim = document.hasFocus() ? 0 : 1
-    keyboard.MouseX = Math.max(rim, Math.min(canvas.width - 1 - rim, Math.floor(x)))
-    keyboard.MouseY = Math.max(rim, Math.min(canvas.height - 1 - rim, Math.floor(y)))
+    const rim = document.hasFocus() && ![...Held].some(Is_Arrow) ? 0 : 1
+    X = Math.max(rim, Math.min(canvas.width - 1 - rim, x))
+    Y = Math.max(rim, Math.min(canvas.height - 1 - rim, y))
+    keyboard.MouseX = Math.floor(X)
+    keyboard.MouseY = Math.floor(Y)
   }
 
   const Point = (x: number, y: number): void => {
@@ -90,9 +112,28 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     Hold_Inside(((x - box.left) * canvas.width) / box.width, ((y - box.top) * canvas.height) / box.height)
   }
 
+  /** A mouse that is held tells only how far it went. */
   const Move = (event: MouseEvent): void => {
-    Point(event.clientX, event.clientY)
+    if (document.pointerLockElement !== canvas) Point(event.clientX, event.clientY)
+    else if (event.type === 'mousemove') {
+      const { width, height } = canvas.getBoundingClientRect()
+      Hold_Inside(X + (event.movementX * canvas.width) / width, Y + (event.movementY * canvas.height) / height)
+    }
     Modifiers(event)
+  }
+
+  /** Browsers may want a click or a key for this, so whoever clicks asks again. */
+  const Hold_Mouse = (): void => {
+    if (!Comfort.IsMouseHeld || document.pointerLockElement === canvas) return
+    // Older browsers return nothing. A dialog may have opened before the answer comes.
+    Promise.resolve(canvas.requestPointerLock()).then(() => signal.aborted && document.exitPointerLock(), () => {})
+  }
+
+  /** The browser takes the Escape key for itself when it lets go of the mouse. The game gets it all the same, and opens its options. */
+  const Mouse_Held = (): void => {
+    const was_held = is_held
+    is_held = document.pointerLockElement === canvas
+    if (was_held && !is_held && document.hasFocus()) keyboard.Put_Key_Message(KN.KN_ESC)
   }
 
   const Button = (event: MouseEvent): void => {
@@ -100,6 +141,9 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     const down = event.type === 'mousedown'
     if (key === undefined || (!down && !Held.has(key))) return
     event.preventDefault()
+    if (down) Hold_Mouse()
+    // This click only brought the game back that had paused.
+    if (down && Comfort.IsPauseAway && event.timeStamp - Returned < RETURNING) return
     Move(event)
     Hold(key, down)
     keyboard.Put_Mouse_Message(key, keyboard.MouseX, keyboard.MouseY, !down)
@@ -121,16 +165,22 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
 
   const Prevent = (event: Event): void => event.preventDefault()
 
+  const Wheel = (event: WheelEvent): void => {
+    event.preventDefault() // Two fingers on a trackpad would go back to the page before, or zoom this one.
+    if (!Comfort.IsWheelScroll || event.ctrlKey || Is_Paused()) return
+    const pixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * LINE
+    Scroll_Column(wheel.Turn(pixels, event.timeStamp, (PLACE * canvas.getBoundingClientRect().height) / canvas.height))
+  }
+
   // A mission begins with the mouse at rest. Taken to be at 0, 0, it would scroll the view into the corner of the map until it moves.
   if (Seen) {
     Point(Seen.clientX, Seen.clientY)
   } else {
-    keyboard.MouseX = canvas.width >> 1
-    keyboard.MouseY = canvas.height >> 1
+    keyboard.MouseX = X
+    keyboard.MouseY = Y
   }
+  Hold_Mouse()
 
-  const ended = new AbortController()
-  const { signal } = ended
   addEventListener('keydown', Key, { signal })
   addEventListener('keyup', Key, { signal })
   addEventListener('mousemove', Move, { signal })
@@ -140,7 +190,10 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   document.documentElement.addEventListener('mouseleave', Move, { signal })
   addEventListener('blur', Blur, { signal })
   addEventListener('contextmenu', Prevent, { signal })
-  // Two fingers on a trackpad would go back to the page before, or zoom this one.
-  addEventListener('wheel', Prevent, { signal, passive: false })
-  return () => ended.abort()
+  addEventListener('wheel', Wheel, { signal, passive: false })
+  document.addEventListener('pointerlockchange', Mouse_Held, { signal })
+  return () => {
+    ended.abort()
+    if (document.pointerLockElement === canvas) document.exitPointerLock()
+  }
 }

@@ -6,6 +6,7 @@ import {
   OptionsClass, OutList, Queue_Exit, SDLG_NONE, SDLG_SURRENDER, Scen, Session, THEME_COUNT, TXT_NONE, Theme, fixed,
 } from '../../engine/all.ts'
 import { FilePipe } from '../../formats/pipe.ts'
+import { Comfort, Set_Comfort } from '../comfort.ts'
 import type { PlayerFolder } from './files.ts'
 import { Load_Dialog, Save_Dialog } from './games.ts'
 import { Ask, Choice, Labelled, Make, Slider, Tell, type AnswerType } from './panel.ts'
@@ -103,6 +104,18 @@ export function Full_Screen_Control(): HTMLElement {
   return Labelled('Full screen', screen)
 }
 
+function Comfort_Controls(): HTMLElement {
+  const Switch = (name: keyof typeof Comfort, label: string, note: string): HTMLElement => {
+    const box = Make('input', { type: 'checkbox', checked: Comfort[name], onchange: () => Set_Comfort(name, box.checked) })
+    return Make('label', { className: 'switch' }, box, Make('span', {}, label, Make('small', {}, note)))
+  }
+  return Make('fieldset', {}, Make('legend', {}, 'Not in the game of 1996'),
+    Switch('IsArrowScroll', 'Arrow keys scroll the map', 'Up and down no longer move the sidebar.'),
+    Switch('IsWheelScroll', 'The wheel moves the sidebar', 'The column under the pointer.'),
+    Switch('IsMouseHeld', 'The mouse stays in the window', 'For playing beside a second screen. The browser says for a moment that Escape frees the mouse. It also opens these options.'),
+    Switch('IsPauseAway', 'Pause while another window is in use', 'The sound too. The click that brings you back gives no order.'))
+}
+
 const Sure = async (question: string, yes: string): Promise<boolean> =>
   (await Ask(question, [], [{ Value: 'yes', Label: yes }, { Value: 'no', Label: 'Cancel', IsEscape: true }])) === 'yes'
 
@@ -130,7 +143,7 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
     const speed = Slider(SPEEDS - Options.GameSpeed, SPEEDS)
     const scrolling = Slider(SCROLLS - Options.ScrollRate, SCROLLS)
     const answer = await Ask('Options', [
-      Labelled('Speed', speed), Labelled('Scrolling', scrolling), Full_Screen_Control(), ...Sound_Controls(), ...Visual_Controls(),
+      Labelled('Speed', speed), Labelled('Scrolling', scrolling), Full_Screen_Control(), ...Sound_Controls(), ...Visual_Controls(), Comfort_Controls(),
     ], answers)
     Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)

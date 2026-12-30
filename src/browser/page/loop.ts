@@ -1,6 +1,7 @@
 // The time of the game. The engine never sees the clock: it is told when a sixtieth of a second has gone by.
 
 import { FrameTimer, G, Process_Input, SDLG_NONE, Scen, Tick } from '../../engine/all.ts'
+import { Scroll_By_Arrows } from '../comfort.ts'
 
 /** Why the game stands still: the original waits here for the player, inside Main_Game, Do_Win, Do_Lose and Do_Restart. */
 export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over'
@@ -16,6 +17,8 @@ export class LoopClass {
   /** How a skirmish ended, or that the player left it. A mission says so by itself, with Scen.Waits. */
   IsWon = false
   IsLeft = false
+  /** No time goes by. */
+  IsPaused = false
 
   private readonly After: () => void
   private Stopped: ((why: StopType) => void) | null = null
@@ -67,6 +70,7 @@ export class LoopClass {
    * picture that comes almost on time is on time, or a screen of 60 pictures a second shows two steps in one of them and none in the next.
    */
   Advance(now: number): boolean {
+    if (this.IsPaused) this.Last = now
     this.Last ??= now
     const passed = ((now - this.Last) * 60) / 1000
     const near = Math.round(passed)
@@ -85,6 +89,7 @@ export class LoopClass {
   Step(): void {
     this.TickCount++
     if (this.IsRunning) {
+      Scroll_By_Arrows()
       if (--this.Left > 0) Process_Input()
       else this.Play()
     }
