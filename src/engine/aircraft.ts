@@ -34,13 +34,10 @@ import {
   Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Coordinate, Sound_Effect, Target_Legal,
   AircraftTypeClass, AnimClass, BuildingClass, BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, HouseTypeClass, InfantryClass, ObjectClass,
   ObjectTypeClass, RadioClass, TechnoClass, Untranslated, VesselClass,
-  Aircraft, AircraftTypes, Buildings, BuildingTypes, BulletTypes, G, Houses, HouseTypes, InfantryTypes, Map, MissionControl, Rule, Scen, Session, Teams, TeamTypes, Vessels,
+  Aircraft, AircraftTypes, Buildings, BuildingTypes, BulletTypes, FLIGHT_LEVEL, G, Houses, HouseTypes, InfantryTypes, Map, MissionControl, Rule, Scen, Session, Teams, TeamTypes, Vessels,
   VesselTypes,
   type CCPtr, type Ref,
 } from './all.ts'
-
-/** Of ObjectClass: the height of whatever flies. */
-const FLIGHT_LEVEL = 256
 
 /** C++ `to = from` for two facings: the current and the desired one. */
 function Assign_Facing(to: FacingClass, from: FacingClass): void {
