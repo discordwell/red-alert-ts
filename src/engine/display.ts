@@ -211,7 +211,7 @@ export class TacticalClass extends GadgetClass {
     const cell = Coord_Cell(coord)
     if (coord) {
       const player = G.PlayerPtr!
-      const shadow = !Map.Array[cell]!.IsMapped
+      const shadow = !Map.Array[cell]!.IsMapped && !G.Debug_Unshroud
       x -= Map.TacPixelX
       y -= Map.TacPixelY
 
