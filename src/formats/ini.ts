@@ -249,7 +249,7 @@ export class INIClass {
     if (value === undefined) return defvalue
     if (value.startsWith('$')) return Scan_Hex(value.slice(1), defvalue)
     if (/h$/i.test(value)) return Scan_Hex(value, defvalue)
-    return parseInt(value, 10) | 0
+    return atoi(value)
   }
 
   /** Format 0 writes a decimal number, 1 a hexadecimal one as `1Fh`, and 2 as `$1F`. */
@@ -350,9 +350,20 @@ export class INIClass {
   }
 }
 
+/** Keeps the lower 32 bits, as a signed number. */
+function To_Int(number: bigint): number {
+  return Number(BigInt.asIntN(32, number))
+}
+
+/** The atoi of the C library. Other than parseInt it takes only ASCII for white space. */
+function atoi(text: string): number {
+  return To_Int(BigInt(/^[ \t-\r]*([+-]?\d+)/.exec(text)?.[1] ?? 0))
+}
+
 /** The %x of the C library, which takes a lone `0x` for 0. */
 function Scan_Hex(text: string, defvalue: number): number {
   const [, sign, prefix, digits] = /^[ \t-\r]*([+-]?)(0x)?([0-9a-f]*)/i.exec(text)!
   if (!prefix && !digits) return defvalue
-  return parseInt(`${sign}0${digits}`, 16) | 0
+  const number = BigInt(`0x0${digits}`)
+  return To_Int(sign === '-' ? -number : number)
 }
