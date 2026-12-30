@@ -2,7 +2,7 @@
 //
 //   node judge/missions/scripts.ts ../made
 //   RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000
-//   RA_DATA=../made node judge/run.ts ../made/SCG71EA.txt ../made/SCG74EA.txt ../made/SCG77EA.txt     those with a play
+//   RA_DATA=../made node judge/run.ts ../made/SCG7[1479]EA.txt     those with a play
 //   RA_DATA=../made node judge/run.ts SCM71EA --skirmish "2 0 10000 1 5 3 1 1 10 0" --player 3 --plan wild --ticks 30000
 //
 // SCG71EA  each event springs a trigger, and each action follows one; crates with a time quake, a vortex and cloaking
@@ -12,6 +12,7 @@
 // SCG76EA  bridges of every kind come down piece by piece
 // SCG77EA  is won at once, and what is left goes on into SCG77EB
 // SCG78EA  teams with the units of the expansions
+// SCG79EA  a vortex among as many buildings as there can be
 // SCM71EA  crates that the usual rules never have, SCM72EA a sea without a shore, SCM73EA more crates than there is room for
 
 import * as ra from '../../src/engine/defines.ts'
@@ -193,7 +194,7 @@ function World(format: number, script: Script, changes: Partial<Mission['section
       Map: { Theater: 'TEMPERATE', X: 8, Y: 8, Width: 100, Height: 90 },
       Waypoints: Object.fromEntries(Object.entries(PLACES).map(([number, [x, y]]) => [number, Cell(x, y)])),
       // Trees, and some that do not grow in this theater
-      TERRAIN: Object.fromEntries([54, 34].flatMap((y) => [57, 60, 63, 66, 69, 72, 75].map((x, i) => [Cell(x, y), ['T08', 'T01', 'TC01', 'T08', 'ICE01', 'T10', 'BOXES01'][i]!]))),
+      TERRAIN: { [Cell(20, 28)]: 'T08', ...Object.fromEntries([54, 34].flatMap((y) => [57, 60, 63, 66, 69, 72, 75].map((x, i) => [Cell(x, y), ['T08', 'T01', 'TC01', 'T08', 'ICE01', 'T10', 'BOXES01'][i]!]))) },
       ...HOUSES, ...script.sections(), STRUCTURES: BASES, ...(changes as Mission['sections']),
     },
   }
@@ -256,6 +257,7 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
     triggers.set(name, { events: [[...event]], actions: [[e.TACTION_TEXT_TRIGGER, 1]], persistent: 1 })
   }
   triggers.set('over', { events: [[e.TEVENT_MISSION_TIMER_EXPIRED]], actions: [[e.TACTION_SET_GLOBAL, 4]] })
+  triggers.set('later', { events: [[e.TEVENT_MISSION_TIMER_EXPIRED]], actions: [[e.TACTION_TEXT_TRIGGER, 1]], persistent: 1 })
   triggers.set('last', { ...one(e.TEVENT_PLAYER_ENTERED, USSR), persistent: 1 })
   // What is forced below
   triggers.set('fall', { events: [[e.TEVENT_NONE]], actions: [[e.TACTION_DESTROY_OBJECT]], persistent: 2 })
@@ -286,13 +288,13 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
     General, Greece: { ...HOUSES.Greece, ...Greece }, Recharge: { ParaBomb: 1, SpyPlane: 1 },
     CellTriggers: {
       ...stand('enter', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(60, y))), ...stand('zone', Cell(64, 12)), ...stand('across', Cell(70, 31)), ...stand('down', Cell(56, 14)),
-      ...stand('twice', Cell(12, 30), Cell(13, 30)), ...stand('timed', Cell(12, 31), Cell(13, 31)), ...stand('last', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(58, y))),
+      ...stand('twice', Cell(12, 30), Cell(13, 30)), ...stand('timed', Cell(12, 31), Cell(13, 31)), ...stand('later', Cell(12, 32), Cell(13, 32)), ...stand('last', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(58, y))),
     },
     UNITS: [
       ...Line('Greece', 38, 30, '2TNK*3 JEEP:hit HARV'), ...Line('Greece', 70, 56, '2TNK*2/Hunt'), ...Line('USSR', 60, 60, '3TNK*3:hit 4TNK V2RL:fall'), ...Line('BadGuy', 24, 66, 'APC:dead HARV'),
     ],
     INFANTRY: [
-      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen', true),
+      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 16, 26, 'E4*8', true), ...Line('Greece', 16, 30, 'E4*8', true), ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen', true),
       ...Line('BadGuy', 22, 60, 'E1*5', true), ...Line('Neutral', 42, 18, 'C1/Area_Guard C2 EINSTEIN', true),
     ],
     SHIPS: [...Line('Greece', 20, 90, 'DD LST PT'), ...Line('USSR', 80, 92, 'SS*2')],
@@ -438,6 +440,16 @@ function Expansion(): Mission {
   return World(3, script, { ...RULES, UNITS: [...Line('Greece', 30, 20, 'CTNK*2 STNK QTNK TTNK DTRK'), ...Line('USSR', 80, 72, '3TNK*3')], INFANTRY: Line('Greece', 30, 22, 'SHOK*3 MECH*2 E1*5', true) })
 }
 
+/** 500 buildings, as many as there can be. A vortex borrows one for its lightning, so here it can only look for the next victim, again and again. */
+const FULL: Mission = {
+  overlay: (x, y) => (x === 24 && y === 24 ? ra.OVERLAY_WOOD_CRATE : -1),
+  sections: {
+    Basic: { Name: 'Made up', Player: 'Greece' }, Map: { Theater: 'TEMPERATE', X: 10, Y: 10, Width: 60, Height: 60 }, Waypoints: { 98: Cell(30, 30) }, ...HOUSES,
+    General: { WoodCrate: 'ChronalVortex' }, UNITS: Line('Greece', 20, 24, 'JEEP 2TNK 2TNK'), INFANTRY: Line('Greece', 26, 26, 'E1*8', true),
+    STRUCTURES: Array.from({ length: 500 }, (_, i) => `Neutral,V19,256,${Cell(14 + 2 * (i % 25), 28 + 2 * Math.floor(i / 25))},0,None,0,0`),
+  },
+}
+
 /** Won at once. What stands on the map comes along into the next mission, which is the second one again and again. */
 function Carried(variation: 'A' | 'B'): Mission {
   const script = new Script(3)
@@ -449,6 +461,15 @@ function Carried(variation: 'A' | 'B'): Mission {
   })
   Object.assign(world.sections.Basic!, { ToCarryOver: 'yes', ToInherit: only ? 'no' : 'yes', SkipMapSelect: 'yes', SkipScore: 'yes', CarryOverMoney: 1, CarryOverCap: -1 })
   return world
+}
+
+/** A team and a trigger of a house that has no player in a skirmish, so they go with it, and a trigger that stays. */
+function Left(): Script {
+  const script = new Script(1)
+  script.Teams.set('left', { house: ra.HOUSE_MULTI8, members: 'E1:1', missions: [[ra.TMISSION_GUARD, 1]], max: 1 })
+  script.Triggers.set('left', { house: ra.HOUSE_MULTI8, events: [[ra.TEVENT_TIME, 0]], actions: [[ra.TACTION_TEXT_TRIGGER, 1]] })
+  script.Triggers.set('stays', { events: [[ra.TEVENT_TIME, 9]], actions: [[ra.TACTION_REVEAL_ALL]] })
+  return script
 }
 
 /** Maps for a skirmish: what the crates of the usual rules never hold, a sea without a shore, and more crates than there is room for. */
@@ -464,40 +485,45 @@ const MAPS: Record<string, Mission> = {
   SCM72EA: {
     ground: () => [ra.TEMPLATE_WATER, 0],
     sections: {
-      Basic: { Name: 'Made up' }, Map: { Theater: 'SNOW', X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(24, 24), 1: Cell(70, 70), 2: Cell(24, 70), 3: Cell(70, 24) },
+      Basic: { Name: 'Made up' }, Map: { X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(24, 24), 1: Cell(70, 70), 2: Cell(24, 70), 3: Cell(70, 24) },
       General: { WaterCrateChance: '0%', OreGrows: 'no', OreSpreads: 'no' }, SHIPS: [...Line('Multi1', 24, 26, 'DD*2 PT*2'), ...Line('Multi2', 60, 60, 'SS*2')],
     },
   },
   SCM73EA: {
-    ground: (x, y) => ((x * y) % 7 === 3 ? [ra.TEMPLATE_WATER, 0] : null), overlay: (x, y) => ((x + y) % 11 === 5 ? ra.OVERLAY_GEMS1 : -1),
+    format: 1,
+    ground: (x, y) => ((x * y) % 7 === 3 ? [ra.TEMPLATE_WATER, 0] : null), overlay: (x, y) => ((x + y) % 11 === 5 ? ra.OVERLAY_GEMS1 : (x * y) % 97 === 1 ? ra.OVERLAY_WOOD_CRATE : -1),
     sections: {
       Basic: { Name: 'Made up', Official: 'yes' }, Map: { Theater: 'SNOW', X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(24, 24), 1: Cell(70, 70) },
-      TeamTypes: { left: '19,0,7,0,1,-1,-1,1,E1:1,1,5:1' }, Trigs: { left: '0,19,0,0,13,-1,0,0,-1,0,0,-1,-1,0,0,-1,-1,0', stays: '0,1,0,0,13,-1,9,0,-1,0,16,-1,-1,0,0,-1,-1,0' },
+...Left().sections(),
       General: { CrateMinimum: 300, CrateMaximum: 300, UnitCrateType: 'JEEP', OreGrows: 'no', OreSpreads: 'yes' }, Powerups: { Unit: '20,NONE', Money: '10,DOLLAR,2000' },
     },
   },
 }
 
-/** What the player does in the first mission: he has one of each thing built whose trigger waits for it, walls too, sends his aircraft, and his thief into a silo. */
+/** What the player does in the first mission: he has one of each thing built whose trigger waits for it, walls too, sends his aircraft, a thief into a silo and tanks over crates, and burns a tree. */
 function Play({ sections }: Mission): readonly [string, string][] {
   const { RTTI_BUILDING: BUILDING, RTTI_BUILDINGTYPE: BUILDINGS } = ra
   const [thief, silo] = [[sections.INFANTRY, 'Greece,THF'], [sections.STRUCTURES, 'BadGuy,SILO']].map(([list, who]) => (list as string[]).findLastIndex((line) => line.startsWith(who as string)))
-  return Object.entries({
+  const burner = (sections.INFANTRY as string[]).findIndex((line) => line.startsWith('Greece,E4'))
+  const orders = Object.entries({
     50: `MEGAMISSION INFANTRY:${thief} ${ra.MISSION_CAPTURE} 0 BUILDING:${silo}`, 200: `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`, 220: `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`,
     230: `PRODUCE ${BUILDINGS} ${ra.STRUCT_SANDBAG_WALL}`, 600: `PLACE ${BUILDING} ${Cell(14, 17)}`, 610: `PRODUCE ${BUILDINGS} ${ra.STRUCT_POWER}`,
     1000: `PRODUCE ${ra.RTTI_AIRCRAFTTYPE} ${ra.AIRCRAFT_LONGBOW}`, 1200: `SPECIAL_PLACE ${ra.SPC_PARA_BOMB} ${Place(4)} 0 0`, 1210: `SPECIAL_PLACE ${ra.SPC_SPY_MISSION} ${Place(4)} 0 0`,
     1800: `PLACE ${BUILDING} ${Cell(22, 16)}`, 1810: `PRODUCE ${BUILDINGS} ${ra.STRUCT_BRICK_WALL}`, 2400: `PLACE ${BUILDING} ${Cell(18, 18)}`,
   })
+  for (let i = 0; i < 16; i++) orders.push(['60', `MEGAMISSION INFANTRY:${burner + i} ${ra.MISSION_ATTACK} TERRAIN:0 0`])
+  for (let i = 0; i < 3; i++) orders.push(['70', `MEGAMISSION UNIT:${i} ${ra.MISSION_MOVE} 0 CELL:${Cell(70, 28 + 2 * i)}`])
+  return orders.sort((a, b) => Number(a[0]) - Number(b[0]))
 }
 
 const folder = process.argv[2]
 const missions: Record<string, Mission> = {
   SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
   SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
-  SCG78EA: Expansion(), ...MAPS,
+  SCG78EA: Expansion(), SCG79EA: FULL, ...MAPS,
 }
 const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
-  SCG71EA: [14000, Play(missions.SCG71EA!)], SCG74EA: [14000, Play(missions.SCG74EA!)], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+  SCG71EA: [14000, Play(missions.SCG71EA!)], SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
 }
 for (const [name, mission] of Object.entries(missions)) {
   const [ticks, orders] = plays[name] ?? []
