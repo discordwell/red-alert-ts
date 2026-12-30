@@ -155,7 +155,11 @@ export async function Keep_By_Itself(is_leaving = false): Promise<void> {
     const time = Now()
     const replaced = automatic
     if (is_leaving) {
-      Leave(text, name, time, replaced)
+      try {
+        Leave(text, name, time, replaced)
+      } catch (error) {
+        console.warn('There is no room to leave the game:', error) // A tab that is only hidden has the time to save it below.
+      }
       automatic = time
     }
 

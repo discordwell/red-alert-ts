@@ -10,6 +10,7 @@ const All: readonly BrowserName[] = ['chromium', 'firefox', 'webkit']
 
 const playwright = await import('playwright').catch(() => null)
 const wanted = process.env.BROWSERS?.split(',')
+for (const name of wanted ?? []) if (!All.some((known) => known === name)) throw new Error(`BROWSERS names ${name}, which is none of ${All.join(', ')}`)
 const names = playwright === null ? [] : All.filter((name) => wanted?.includes(name) ?? existsSync(playwright[name].executablePath()))
 const browsers = new Map<BrowserName, Browser>()
 

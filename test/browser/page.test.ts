@@ -230,6 +230,23 @@ Test('a closed tab has saved its game by itself', skip, async (browser) => {
   await context.close()
 })
 
+Test('a tab that is hidden saves its game, also where localStorage is full', skip, async (browser) => {
+  const page = await Start(browser, 'SCG01EA')
+  await page.evaluate(`for (let size = 1 << 20; size > 100; ) try { localStorage[Object.keys(localStorage).length] = 'x'.repeat(size) } catch { size >>= 1 }`)
+  await page.waitForTimeout(1000) // It saves once a second at most.
+  await page.evaluate(`while (Engine.Frame < 200) loop.Step()
+    Object.defineProperty(document, 'hidden', { value: true })
+    document.dispatchEvent(new Event('visibilitychange'))`)
+  await page.waitForTimeout(1000)
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.reload()
+  await page.click('button:text-is("Load")')
+  await page.click('dialog:has-text("Load a game") >> button:text-is("Load")')
+  await page.waitForSelector('.playing')
+  assert.ok((await page.evaluate<number>('Engine.Frame')) >= 200)
+  await page.close()
+})
+
 Test('a browser without room says that the game is not saved', skip, async (browser, name, context) => {
   if (name !== 'chromium') return context.skip('Only Chromium can be told how much room there is')
   const page = await browser.newPage()
