@@ -3205,7 +3205,7 @@ export class UnitClass extends DriveClass {
 
     /*
     **	Certain missions prevent scattering regardless of whether it would be
-    **	a good idea or not. (A new unit has MISSION_NONE, for which the C++ reads what lies before the table.)
+    **	a good idea or not. (A new unit has MISSION_NONE. For it the C++ reads the place before the table, which holds zeros.)
     */
     if (!forced && !MissionControl[this.Mission]?.IsScatter) return
 
