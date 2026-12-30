@@ -22,6 +22,7 @@ These are places where a straightforward translation goes wrong. Each was checke
 8. **Timers are not counted down.** `CDTimerClass<FrameTimerClass>` stores the frame at which it was set and compares it with `Frame`. All timers move together at `Frame++`, near the end of `Main_Loop`.
 9. **A draw is not always one step.** `RandomClass::operator()(min, max)` draws again while the value is too large for the range, and does not draw at all when `min == max`.
 10. **Fields that a constructor leaves out are 0.** `FixedIHeapClass::Allocate` clears the slot first. Slots are reused, lowest free number first, while the active list keeps the order of creation.
+11. **`long` is 64 bits in the native original** and 32 in the WASM one and in the first release. It shows where bit 31 counts: `HouseClass::Can_Build` puts `Prerequisite` into an `int`, so a type that needs a tesla coil (`1L << STRUCT_TESLA`, bit 31) can never be built in the native original. RULES.INI and the missions name no such type; the rules of Aftermath may. The sets of units per house are safe: 22 vehicles, 26 infantry, 7 aircraft, 7 ships, and `Recalc_Attributes` leaves out buildings from number 32 on.
 
 ## One tick
 
@@ -354,35 +355,35 @@ There is no floating point in the engine.
 
 | File | Holds | Goes to | Lines | Functions | Needs | Needed by |
 |---|---|---|---|---|---|---|
-| `RA/defines` | Every enum, flag and limit; the `FIXIT_` switches, all on: this is version 3 with Counterstrike and Aftermath | engine | 2557 | 20 | - | init, dialog, drive, egos, score, findpath, colrlist, target +24 |
+| `RA/defines` | Every enum, flag and limit; the `FIXIT_` switches, all on: this is version 3 with Counterstrike and Aftermath | engine | 2557 | 20 | fixed | init, dialog, drive, egos, score, findpath, colrlist, target +24 |
 | `RA/const` | Tables: `Ground` (speed and buildability per land), `AdjacentCell`, `Facing8/16/32`, theaters, colours, names of sounds | engine | 644 | 0 | - | cell, idata, ccini, conquer, rules, init, inline, infantry +16 |
 | `RA/externs` | Declarations of the globals | engine | 377 | 0 | - | - |
 | `RA/globals` | The globals: heaps, `Map`, `Logic`, `Scen`, `Rule`, `Frame`, `PlayerPtr`, the INI databases | engine | 335 | 0 | heap, fixed, palette, SDLLIB/drawbuff, dynavec, ftimer, defines, ccini +18 | nulldlg, conquer, house, scenario +100 |
 | `RA/function` | Prototypes and the include order | engine | 580 | 2 | - | aircraft, unit, foot, infantry, team, building, techno, drive +10 |
-| `RA/type` | The type classes (`TechnoTypeClass` and heirs), with the static data of each object type | engine | 764 | 81 | defines, sdata | cdata, techno, bdata, building, house, unit, infantry, aircraft +49 |
+| `RA/type` | The type classes (`TechnoTypeClass` and heirs), with the static data of each object type | engine | 764 | 81 | fixed, defines, sdata | cdata, techno, bdata, building, house, unit, infantry, aircraft +49 |
 | `RA/inline` | Coordinates, cells and leptons; `Random_Pick`, `Percent_Chance` and their `Sim_` forms | engine | 221 | 42 | const, face, random, scenario, SDLLIB/dipthong | display, building, bdata, house, drive, vortex, techno, nulldlg +55 |
-| `RA/fixed` | `fixed`: 8.8 fixed point, rounded, saturated | engine | 183 | 79 | - | rules, adata, house, techno, options, building, visudlg, infantry +44 |
-| `RA/random` | `RandomClass`: the generator. Draws again until the value fits the mask, so a draw can use several steps | engine | 70 | 5 | - | init, inline, score, queue, globals, rndstraw |
+| `RA/fixed` | `fixed`: 8.8 fixed point, rounded, saturated | engine | 183 | 79 | - | rules, adata, house, options, techno, building, visudlg, infantry +46 |
+| `RA/random` | `RandomClass`: the generator. Draws again until the value fits the mask, so a draw can use several steps | engine | 70 | 5 | - | init, inline, score, queue, rndstraw, globals, scenario |
 | `RA/rand` | An older generator. Not compiled | dropped | 78 | not compiled | - | - |
 | `RA/coord` | `Distance`, `Coord_Move`, `Coord_Scatter` (draws), spillage lists. Partly assembly in the first release (`coorda.asm`) | engine | 335 | 13 | inline, rect, target, const | building, unit, aircraft, house, infantry, vessel, foot, bullet +30 |
-| `RA/facing` | `FacingClass`: current and desired facing, rotation | engine | 69 | 17 | face, inline, SDLLIB/wwstd | unit, aircraft, vessel, building, queue, drive, infantry, bullet +1 |
+| `RA/facing` | `FacingClass`: current and desired facing, rotation | engine | 69 | 17 | face, inline, SDLLIB/wwstd | unit, aircraft, vessel, building, queue, drive, bullet, infantry +1 |
 | `RA/face` | Direction between two points in 8, 16 and 256 steps | engine | 101 | 6 | - | unit, vessel, inline, infantry, techno, drive, facing, aircraft +6 |
-| `RA/ftimer` | Timers over a clock that is passed in: game frames or wall clock | engine | 216 | 30 | - | nulldlg, house, mission, scenario, score, queue, conquer, unit +32 |
+| `RA/ftimer` | Timers over a clock that is passed in: game frames or wall clock | engine | 216 | 30 | - | nulldlg, house, scenario, mission, score, queue, building, unit +32 |
 | `RA/rect` | Rectangles | engine | 85 | 8 | - | conquer, aircraft, unit, vessel, infantry, coord, anim, techno |
 | `RA/number` | Greatest common divisor. Not compiled | dropped | 47 | not compiled | - | - |
-| `RA/vector` | `VectorClass`, `DynamicVectorClass`, bit vectors | engine | 324 | 35 | - | nulldlg, display, session, conquer, saveload, list, map, base +26 |
-| `RA/dynavec` | The part of `DynamicVectorClass` that adds and deletes; `Delete` keeps the order | engine | 103 | 6 | vector | nulldlg, session, globals, heap, object, saveload, colrlist, egos +11 |
-| `RA/heap` | `TFixedIHeapClass`: numbered slots, the first free one is reused; the active list keeps the order of creation; a new slot is filled with zeros | engine | 303 | 44 | vector, dynavec, pipe, straw | house, saveload, conquer, session, target, ccptr, globals, init +44 |
-| `RA/link` | Doubly linked list, used by carried-over objects and by gadgets | engine | 123 | 14 | - | nulldlg, list, drop, scenario, sidebar, sounddlg, visudlg, menus +14 |
-| `RA/ccptr` | `CCPtr`: a pointer kept as a heap number, for types, houses, teams, triggers and factories | engine | 87 | 43 | heap | building, unit, aircraft, infantry, techno, house, vessel, team +39 |
+| `RA/vector` | `VectorClass`, `DynamicVectorClass`, bit vectors | engine | 324 | 35 | ccptr | nulldlg, display, session, conquer, dynavec, saveload, list, map +26 |
+| `RA/dynavec` | The part of `DynamicVectorClass` that adds and deletes; `Delete` keeps the order | engine | 103 | 6 | vector, ccptr | session, nulldlg, heap, colrlist, globals, list, object, saveload +11 |
+| `RA/heap` | `TFixedIHeapClass`: numbered slots, the first free one is reused; the active list keeps the order of creation; a new slot is filled with zeros | engine | 303 | 44 | vector, dynavec | house, saveload, conquer, session, target, ccptr, globals, init +44 |
+| `RA/link` | Doubly linked list, used by carried-over objects and by gadgets | engine | 123 | 14 | - | nulldlg, list, drop, scenario, gadget, sidebar, sounddlg, visudlg +14 |
+| `RA/ccptr` | `CCPtr`: a pointer kept as a heap number, for types, houses, teams, triggers and factories | engine | 87 | 43 | heap | building, unit, aircraft, infantry, techno, house, team, vessel +41 |
 | `RA/target` | `TARGET`: kind and number in one integer, and back to object, cell or coordinate | engine | 415 | 74 | heap, inline, defines, abstract, object, aadata, bdata, function +12 | aircraft, event, building, team, techno, infantry, foot, unit +23 |
 | `RA/region` | Threat per region of 4 by 4 cells | engine | 17 | 9 | - | house, map |
 | `RA/crc` | `CRCEngine`, the checksum behind names of files in a MIX and behind INI entries | engine | 66 | 8 | - | ini, ccini, init |
-| `RA/jshell` | Bit operations, `Bound`, `SmartPtr`. Fading and translucency tables and picture loading go to the browser side | both | 593 | 58 | palette, SDLLIB/keyboard, rgb, SDLLIB/buffer, SDLLIB/mouse, SDLLIB/timer, ccfile, SDLLIB/iff +1 | nulldlg, techno, drive, team +91 |
+| `RA/jshell` | Bit operations, `Bound`, `SmartPtr`. Fading and translucency tables and picture loading go to the browser side | both | 593 | 58 | palette, SDLLIB/keyboard, rgb, SDLLIB/buffer, SDLLIB/mouse, SDLLIB/timer, ccfile, SDLLIB/iff +1 | nulldlg, techno, team, drive +91 |
 | `RA/compat` | Header of an icon set (`IconsetClass`): the land type per icon comes from here | engine | 131 | 21 | - | cdata, radar |
 | `SDLLIB/wwstd` | `MIN`, `MAX`, `ABS` and the like | engine | 70 | 8 | - | drive, unit, display, map, radar, audio, queue, rotbmp +14 |
 | `SDLLIB/mem` | Allocation; `Mem_Copy` is a copy of an array | dropped | 37 | 6 | - | 2keyfram, findpath, SDLLIB/wsa, SDLLIB/audio, foot, egos, jshell, map +1 |
-| `SDLLIB/memflag` | Allocation flags | dropped | 38 | 3 | - | score, init, house, nulldlg, 2keyfram, conquer, session, SDLLIB/wsa +31 |
+| `SDLLIB/memflag` | Allocation flags | dropped | 38 | 3 | - | score, init, house, nulldlg, 2keyfram, conquer, session, SDLLIB/wsa +30 |
 | `RA/wwalloc` | Allocation | dropped | 34 | not compiled | - | - |
 | `RA/alloc` | DOS memory. Not compiled | dropped | 261 | not compiled | - | - |
 | `RA/lint` | Settings for a source checker | dropped | 0 | not compiled | - | - |
@@ -399,7 +400,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 |---|---|---|---|---|---|---|
 | `RA/ini` | `INIClass`: sections, entries, order of entries, text blocks | formats | 517 | 39 | listnode, search, pipe, crc, pk, readline, fixed, b64pipe +5 | rules, options, session, ccini, bbdata, scenario, techno, display +21 |
 | `RA/ccini` | `CCINIClass`: values that name game types; the digest | formats | 443 | 50 | ini, type, const, fixed, conquer, warhead, weapon, audio +14 | rules, scenario, techno, weapon, display, house, nulldlg, saveload +5 |
-| `RA/mixfile` | `MixFileClass`: index and cache of MIX files, plain and encrypted | formats | 261 | 16 | straw, pkstraw, listnode, ccfile, conquer, init, shastraw, xstraw | nulldlg, init, score, sidebar, ccfile, bdata, dialog, mapsel +26 |
+| `RA/mixfile` | `MixFileClass`: index and cache of MIX files, plain and encrypted | formats | 261 | 16 | listnode, straw, ccfile, pkstraw, xstraw, buff, conquer, shastraw +1 | nulldlg, init, score, sidebar, ccfile, bdata, dialog, mapsel +26 |
 | `RA/ccfile` | A file on disk or in a MIX | formats | 287 | 25 | mixfile, buff, conquer | init, conquer, session, SDLLIB/wsa, SDLLIB/audio, nondosstub, score, nulldlg +13 |
 | `RA/cdfile` | Search paths and CD drives | dropped | 315 | 17 | conquer | ccfile, conquer, init, saveload, scenario, expand, nulldlg, session |
 | `RA/bfiofile` | Buffered files | dropped | 550 | 16 | - | ccfile, saveload, conquer |
@@ -407,14 +408,14 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/wwfile` | Base class of files | dropped | 39 | 5 | - | ramfile |
 | `RA/file` | Not compiled | dropped | 0 | not compiled | - | - |
 | `RA/ramfile` | A file in memory | formats | 191 | 19 | - | init |
-| `RA/straw` | `Straw`: a source to pull bytes from, chained | formats | 55 | 5 | - | pkstraw, session, saveload, mixfile, iomap, base, lcwstraw, lzostraw +13 |
-| `RA/pipe` | `Pipe`: a sink to push bytes to, chained | formats | 65 | 7 | - | saveload, session, lcwpipe, lzopipe, ini, b64pipe, blowpipe, iomap +8 |
-| `RA/xstraw` | Straws from a file or a buffer | formats | 74 | 10 | buff, straw | saveload, ini, mixfile, ccini, display, overlay, readline |
-| `RA/xpipe` | Pipes to a file or a buffer | formats | 82 | 11 | buff, pipe | saveload, ini, ccini, display, overlay |
+| `RA/straw` | `Straw`: a source to pull bytes from, chained | formats | 55 | 5 | - | pkstraw, session, saveload, mixfile, xstraw, iomap, lcwstraw, lzostraw +12 |
+| `RA/pipe` | `Pipe`: a sink to push bytes to, chained | formats | 65 | 7 | - | saveload, session, lcwpipe, lzopipe, ini, b64pipe, blowpipe, xpipe +7 |
+| `RA/xstraw` | Straws from a file or a buffer | formats | 74 | 10 | buff, straw | saveload, mixfile, ini, ccini, display, overlay, readline |
+| `RA/xpipe` | Pipes to a file or a buffer | formats | 82 | 11 | pipe, buff | saveload, ini, ccini, display, overlay |
 | `RA/cstraw` | Not compiled | dropped | 43 | not compiled | - | - |
-| `RA/buff` | A pointer with a size | formats | 84 | 13 | - | statbtn, ccfile, xpipe, xstraw, init |
+| `RA/buff` | A pointer with a size | formats | 84 | 13 | - | statbtn, ccfile, xpipe, xstraw, mixfile, init |
 | `RA/b64pipe` | Base64 | formats | 96 | 4 | pipe, base64 | ini |
-| `RA/b64straw` | Base64; map packs and overlay packs in INI files | formats | 62 | 3 | base64, straw | ini |
+| `RA/b64straw` | Base64; map packs and overlay packs in INI files | formats | 62 | 3 | straw, base64 | ini |
 | `RA/base64` | Base64 | formats | 155 | 3 | - | b64pipe, b64straw |
 | `RA/crcpipe` | Checksum on the way; nobody uses it | dropped | 27 | 4 | crc, pipe | - |
 | `RA/crcstraw` | Checksum on the way; nobody uses it | dropped | 31 | 4 | crc, straw | - |
@@ -435,7 +436,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/lzwstraw` | LZW; nobody uses it | dropped | 91 | 4 | straw, buff | - |
 | `RA/lzwotraw` | Not compiled | dropped | 66 | not compiled | - | - |
 | `RA/blowfish` | Cipher of the MIX index | formats | 320 | 8 | int | blowpipe, blwstraw |
-| `RA/blowpipe` | Cipher of saved games and INI keys | formats | 90 | 5 | blowfish, pipe | saveload |
+| `RA/blowpipe` | Cipher of saved games and INI keys | formats | 90 | 5 | pipe, blowfish | saveload |
 | `RA/blwstraw` | Cipher of the MIX index | formats | 72 | 4 | blowfish, straw | pkstraw, saveload |
 | `RA/pk` | Public key that hides the cipher's key | formats | 112 | 15 | int | ini, pkstraw, globals, init |
 | `RA/pkpipe` | Public key, for writing; nobody uses it | dropped | 122 | 8 | pipe, pk, blowpipe, rndstraw | - |
@@ -450,7 +451,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/search` | Sorted index, the lookup inside INI and MIX | formats | 190 | 18 | - | ini |
 | `RA/listnode` | Linked list of MIX files and INI sections | formats | 81 | 28 | - | ini, mixfile |
 | `RA/readline` | One line of an INI file | formats | 56 | 3 | straw, xstraw | ini, rules, loaddlg |
-| `RA/2keyfram` | SHP files: frame count, width, height, and `Build_Frame` | formats | 312 | 14 | 2keyfbuf, lcwuncmp, SDLLIB/wsa | anim, conquer, odata, terrain, bdata, building, cell, score +10 |
+| `RA/2keyfram` | SHP files: frame count, width, height, and `Build_Frame` | formats | 312 | 14 | 2keyfbuf, lcwuncmp, SDLLIB/wsa | anim, conquer, odata, drop, terrain, bdata, building, cell +10 |
 | `RA/keyframe` | The DOS form of `2keyfram`. Not compiled | dropped | 215 | not compiled | - | - |
 | `RA/2keyfbuf` | Draws a frame of a shape with fading, ghosting and shadow. Assembly in the first release | browser | 315 | 5 | SDLLIB/gbuffer | 2keyfram, SDLLIB/drawbuff, conquer |
 | `SDLLIB/shape` | The older shape format (mouse pointer) | formats | 76 | 3 | - | mouse, score, conquer, init, mapsel, scenario, expand |
@@ -470,16 +471,16 @@ The engine needs their results and not their classes. One reader over loaded byt
 
 | File | Holds | Goes to | Lines | Functions | Needs | Needed by |
 |---|---|---|---|---|---|---|
-| `RA/abstract` | `AbstractClass`: kind, number, coordinate, height | engine | 89 | 22 | type, inline, coord, target, bdata, building, ccptr, defines +1 | aircraft, infantry, techno, unit, building, foot, team, bullet +38 |
-| `RA/object` | `ObjectClass`: strength, limbo, marking the map, falling, damage, selection | both | 817 | 76 | abstract, type, ccptr, techno, coord, house, building, map +21 | techno, conquer, building, house, unit, infantry, display, cell +34 |
-| `RA/mission` | `MissionClass`: the current order and its timer, and the table of missions | engine | 297 | 37 | ftimer, fixed, ini, abstract, const, object | building, aircraft, unit, foot, infantry, vessel, team, techno +11 |
+| `RA/abstract` | `AbstractClass`: kind, number, coordinate, height | engine | 89 | 22 | type, inline, coord, target, bdata, building, ccptr, defines +1 | aircraft, infantry, techno, unit, building, foot, team, object +41 |
+| `RA/object` | `ObjectClass`: strength, limbo, marking the map, falling, damage, selection | both | 817 | 76 | abstract, type, ccptr, techno, coord, house, building, map +21 | techno, conquer, building, house, unit, infantry, display, cell +40 |
+| `RA/mission` | `MissionClass`: the current order and its timer, and the table of missions | engine | 297 | 37 | ftimer, fixed, ini, object, abstract, const | building, aircraft, unit, foot, infantry, vessel, team, techno +11 |
 | `RA/radio` | `RadioClass`: talk between two objects | engine | 133 | 10 | object, mission | building, aircraft, unit, vessel, techno, infantry, foot, drive +6 |
-| `RA/cargo` | Passengers | engine | 73 | 9 | object, radio | aircraft, unit, vessel, building, techno, ioobj, team, reinf +1 |
+| `RA/cargo` | Passengers | engine | 73 | 9 | object, radio | aircraft, unit, vessel, techno, building, ioobj, team, reinf +1 |
 | `RA/door` | Doors of transports and buildings | engine | 94 | 13 | stage | unit, vessel, building, aircraft, techno |
 | `RA/flasher` | Flashing when chosen as target | engine | 35 | 4 | - | techno, building |
-| `RA/stage` | Animation stage and rate. Many rules wait for a stage | engine | 25 | 10 | ftimer | factory, unit, building, techno, anim, door, infantry, terrain +2 |
+| `RA/stage` | Animation stage and rate. Many rules wait for a stage | engine | 25 | 10 | ftimer | factory, unit, techno, building, anim, door, sidebar, terrain +2 |
 | `RA/crew` | Kills of one object | engine | 17 | 4 | - | techno |
-| `RA/techno` | `TechnoClass`: targets, threat, firing, cloaking, repair, experience of a kill | both | 2932 | 106 | type, ccptr, abstract, house, object, fixed, weapon, map +51 | building, unit, aircraft, infantry, foot, house, vessel, team +21 |
+| `RA/techno` | `TechnoClass`: targets, threat, firing, cloaking, repair, experience of a kill | both | 2932 | 106 | type, ccptr, abstract, house, object, fixed, weapon, map +51 | building, unit, aircraft, infantry, foot, house, vessel, team +23 |
 | `RA/foot` | `FootClass`: paths, destination, team membership, missions of everything that moves | engine | 1167 | 48 | techno, abstract, mission, ccptr, map, type, function, object +29 | infantry, aircraft, team, unit, drive, conquer, vessel, house +13 |
 | `RA/findpath` | Path search along edges | engine | 565 | 10 | inline, foot, defines, ccptr, abstract, coord, team, techno +4 | drive, foot, team |
 | `RA/drive` | `DriveClass`: how vehicles and ships move: tracks for turning, blocked cells, scattering | engine | 1464 | 23 | foot, inline, abstract, techno, cell, map, fixed, mission +21 | unit, vessel, house, team, building |
@@ -490,12 +491,12 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/aircraft` | Aircraft, landing zones, attack runs | both | 2281 | 66 | techno, ccptr, foot, mission, abstract, type, radio, facing +40 | building, house, reinf, bullet, aadata, queue, techno, display +4 |
 | `RA/vessel` | Ships | both | 1138 | 43 | ccptr, techno, type, foot, cell, mission, abstract, object +35 | house, aircraft, building, techno, conquer, event, vdata, team +6 |
 | `RA/building` | Buildings: factories, repair, power, sale, survivors | both | 3008 | 79 | ccptr, techno, type, house, mission, inline, radio, abstract +51 | house, unit, techno, infantry, aircraft, object, display, bdata +18 |
-| `RA/bullet` | Projectiles | both | 484 | 23 | ccptr, abstract, type, object, coord, inline, target, techno +22 | building, ioobj, techno, house, queue, aircraft, scenario, tracker |
-| `RA/anim` | Animations; some cause damage, craters, fires and further animations | both | 517 | 27 | ccptr, type, object, 2keyfram, inline, abstract, stage, coord +20 | building, infantry, unit, bullet, terrain, cell, object, queue +11 |
-| `RA/terrain` | Trees and mines; fire and crumbling | both | 309 | 28 | object, abstract, ccptr, inline, type, anim, map, stage +12 | tdata, radar, queue, scenario |
-| `RA/overlay` | Walls, tiberium, crates and fences, placed on a cell | engine | 195 | 14 | cell, type, ccptr, heap, ini, map, object, abstract +13 | building, crate, odata, cell, queue, scenario, unit |
-| `RA/smudge` | Craters, scorch marks and the slabs under buildings | engine | 171 | 15 | cell, type, ccptr, map, object, abstract, ini, heap +4 | building, anim, sdata, combat, queue, scenario |
-| `RA/template` | Pieces of ground, placed on cells | engine | 104 | 11 | cell, ccptr, type, object, abstract, heap, map, coord +2 | map, cdata, queue, scenario |
+| `RA/bullet` | Projectiles | both | 484 | 23 | ccptr, abstract, type, object, coord, inline, target, facing +22 | building, ioobj, techno, house, queue, aircraft, scenario, tracker |
+| `RA/anim` | Animations; some cause damage, craters, fires and further animations | both | 517 | 27 | ccptr, type, object, 2keyfram, inline, abstract, stage, heap +20 | building, infantry, unit, bullet, terrain, cell, object, queue +11 |
+| `RA/terrain` | Trees and mines; fire and crumbling | both | 309 | 28 | object, ccptr, abstract, inline, type, anim, stage, heap +12 | tdata, radar, queue, scenario |
+| `RA/overlay` | Walls, tiberium, crates and fences, placed on a cell | engine | 195 | 14 | cell, ccptr, type, heap, object, ini, map, abstract +13 | building, crate, odata, cell, queue, scenario, unit |
+| `RA/smudge` | Craters, scorch marks and the slabs under buildings | engine | 171 | 15 | cell, ccptr, type, object, map, abstract, heap, ini +4 | building, anim, sdata, combat, queue, scenario |
+| `RA/template` | Pieces of ground, placed on cells | engine | 104 | 11 | cell, ccptr, object, type, heap, abstract, map, coord +2 | map, cdata, queue, scenario |
 | `RA/tarcom` | An unused turret class. Not compiled | dropped | 99 | not compiled | - | - |
 | `RA/turret` | An unused turret class. Not compiled | dropped | 26 | not compiled | - | - |
 | `RA/combat` | `Modify_Damage`, `Explosion_Damage`, `Wide_Area_Damage` | engine | 183 | 4 | cell, fixed, warhead, inline, object, map, coord, rules +5 | infantry, bullet, cell, techno, unit, anim, object |
@@ -504,21 +505,21 @@ The engine needs their results and not their classes. One reader over loaded byt
 
 | File | Holds | Goes to | Lines | Functions | Needs | Needed by |
 |---|---|---|---|---|---|---|
-| `RA/aadata` | Aircraft types | engine | 307 | 13 | type, mixfile, heap, aircraft, ccptr, house | house, aircraft, bdata, init, target, teamtype, building, conquer +1 |
-| `RA/adata` | Animation types; which picture they use and which follows | engine | 2116 | 8 | fixed, type, heap, mixfile, const | anim, ccini, init, bullet, display, iomap, target |
-| `RA/bbdata` | Projectile types | engine | 120 | 7 | type, ini, heap, mixfile | ccini, init, rules, target, weapon |
-| `RA/bdata` | Building types, their cells and animation controls; reads the frame count of construction pictures | engine | 3123 | 24 | type, inline, ini, mixfile, building, rules, techno, heap +14 | house, building, odata, techno, unit, cell, display, scenario +11 |
-| `RA/cdata` | Ground pieces: their picture, size and land type per icon | engine | 2997 | 14 | type, compat, template, heap, const, inline, mixfile, SDLLIB/iconcach | map, cell, init, radar, vortex, display, iomap |
-| `RA/hdata` | House types: names, colours, multipliers | engine | 296 | 9 | type, fixed, ini, heap, defines | nulldlg, scenario, ccini, house, init, rules, aircraft, building +5 |
-| `RA/idata` | Infantry types and the frames of each action | engine | 990 | 13 | type, const, infantry, ini, heap, mixfile, abstract, ccfile +7 | house, scenario, building, cell, infantry, init, score, target +4 |
-| `RA/odata` | Overlay types | engine | 601 | 14 | type, bdata, 2keyfram, overlay, heap, conquer, display, const +2 | cell, overlay, building, ccini, display, drive, infantry, init +11 |
-| `RA/sdata` | Smudge types | engine | 261 | 12 | type, smudge, heap, 2keyfram, conquer, const, inline, mixfile | cell, display, smudge, bdata, init, vortex, iomap, target +2 |
-| `RA/tdata` | Terrain types | engine | 569 | 13 | type, inline, terrain, heap, 2keyfram, conquer, const, mixfile | ccini, init, display, iomap, target |
+| `RA/aadata` | Aircraft types | engine | 307 | 13 | type, mixfile, heap, aircraft, ccptr, house, techno | house, aircraft, bdata, init, target, teamtype, building, conquer +1 |
+| `RA/adata` | Animation types; which picture they use and which follows | engine | 2116 | 8 | fixed, type, heap, mixfile, const, object | anim, ccini, init, bullet, display, iomap, target |
+| `RA/bbdata` | Projectile types | engine | 120 | 7 | type, ini, heap, mixfile, object | ccini, init, rules, target, weapon |
+| `RA/bdata` | Building types, their cells and animation controls; reads the frame count of construction pictures | engine | 3123 | 24 | type, inline, ini, mixfile, building, techno, rules, heap +14 | house, building, odata, techno, unit, cell, display, scenario +11 |
+| `RA/cdata` | Ground pieces: their picture, size and land type per icon | engine | 2997 | 14 | type, compat, template, heap, const, inline, mixfile, object +1 | map, cell, init, radar, vortex, display, iomap |
+| `RA/hdata` | House types: names, colours, multipliers | engine | 296 | 9 | type, fixed, ini, heap, abstract, defines | nulldlg, scenario, ccini, house, init, rules, aircraft, building +5 |
+| `RA/idata` | Infantry types and the frames of each action | engine | 990 | 13 | type, const, infantry, ini, heap, mixfile, techno, abstract +7 | house, scenario, building, cell, infantry, init, score, target +4 |
+| `RA/odata` | Overlay types | engine | 601 | 14 | type, bdata, 2keyfram, overlay, heap, conquer, display, const +3 | cell, overlay, building, ccini, display, drive, infantry, init +11 |
+| `RA/sdata` | Smudge types | engine | 261 | 12 | type, smudge, heap, 2keyfram, conquer, const, inline, mixfile +1 | cell, display, smudge, bdata, init, vortex, iomap, target +2 |
+| `RA/tdata` | Terrain types | engine | 569 | 13 | type, inline, terrain, heap, 2keyfram, conquer, const, mixfile +1 | ccini, init, display, iomap, target |
 | `RA/udata` | Vehicle types | engine | 936 | 13 | type, techno, mixfile, unit, heap, inline, 2keyfram, ini +3 | cell, house, scenario, unit, ccini, building, init, target +5 |
-| `RA/vdata` | Ship types | engine | 318 | 13 | type, vessel, coord, heap, inline, mixfile, ccptr, face +2 | vessel, house, init, target, teamtype, building, carry, conquer |
-| `RA/weapon` | Weapons | engine | 145 | 15 | ini, heap, ccini, type, warhead, bbdata, const | rules, techno, aircraft, vessel, unit, building, infantry, ccini +1 |
+| `RA/vdata` | Ship types | engine | 318 | 13 | type, vessel, coord, heap, inline, mixfile, ccptr, face +3 | vessel, house, init, target, teamtype, building, carry, conquer |
+| `RA/weapon` | Weapons | engine | 145 | 15 | heap, ini, ccini, type, warhead, bbdata, const | rules, techno, aircraft, vessel, unit, building, infantry, ccini +1 |
 | `RA/warhead` | Warheads | engine | 81 | 10 | ini, fixed, heap | rules, techno, combat, ccini, infantry, unit, weapon |
-| `RA/rules` | `RulesClass`: everything from RULES.INI | engine | 880 | 16 | ini, fixed, weapon, warhead, heap, ccini, const, vortex +11 | house, scenario, saveload, techno, building, nulldlg, unit, infantry +26 |
+| `RA/rules` | `RulesClass`: everything from RULES.INI | engine | 880 | 16 | fixed, ini, weapon, warhead, heap, ccini, const, vortex +11 | house, scenario, saveload, techno, building, nulldlg, unit, infantry +26 |
 | `RA/special` | `SpecialClass`: switches of a game. Its dialog goes to the browser side | both | 332 | 10 | gadget, dialog, edit, SDLLIB/misc, SDLLIB/font, SDLLIB/mouse, slider, textbtn +14 | nulldlg, init, conquer, combat, event, scenario, globals, house +3 |
 
 ### Map
@@ -530,14 +531,14 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/map` | `MapClass`: cells, tiberium growth, zones, crates, sight, bridges | engine | 1028 | 44 | cell, inline, object, template, vector, type, coord, conquer +26 | display, techno, house, scenario, radar, foot, unit, infantry +30 |
 | `RA/cell` | `CellClass`: what stands on a cell, land type, tiberium, walls, crates | both | 1598 | 56 | techno, object, house, ccptr, type, inline, fixed, const +36 | map, display, unit, infantry, vessel, techno, drive, radar +25 |
 | `RA/crate` | One crate and its timer | engine | 83 | 11 | cell, map, ftimer, overlay, fixed, rules, inline | map |
-| `RA/layer` | `LayerClass`: ground, air and top; one bubble step per tick over the ground | engine | 62 | 7 | vector, dynavec, object | display, conquer, init, logic, object, scenario |
+| `RA/layer` | `LayerClass`: ground, air and top; one bubble step per tick over the ground | engine | 62 | 7 | vector, dynavec, object | display, logic, conquer, init, object, scenario |
 | `RA/display` | Layers, shroud and sight, edge cells for reinforcements, reading the map from INI, the limits of placement. Drawing, clicks and view go to the browser side | both | 2310 | 61 | inline, map, cell, vector, object, type, scenario, ccptr +50 | house, radar, conquer, cell, sidebar, help, techno, aircraft +20 |
-| `RA/radar` | `Map_Cell`, jamming and whether radar is on. The picture goes to the browser side | both | 1443 | 47 | map, SDLLIB/gbuffer, inline, SDLLIB/drawbuff, house, display, cell, gscreen +28 | sidebar, house, bullet, power, cell, techno, map, unit +4 |
+| `RA/radar` | `Map_Cell`, jamming and whether radar is on. The picture goes to the browser side | both | 1443 | 47 | map, SDLLIB/gbuffer, inline, SDLLIB/drawbuff, house, display, cell, gscreen +28 | sidebar, house, power, bullet, cell, techno, map, unit +4 |
 | `RA/sidebar` | What the player can build and in which factory; a finished object is ordered out here | both | 1304 | 51 | gadget, gscreen, display, shapebtn, house, audio, radar, conquer +25 | house, radar, building, cell, tab, foot, conquer, infantry +11 |
-| `RA/gscreen` | Buttons, redraw flags, `Input` and `Render` | browser | 178 | 16 | gadget, SDLLIB/gbuffer, SDLLIB/drawbuff, msglist, session, SDLLIB/mouse, display, inline +1 | sidebar, conquer, radar, display, house, queue, goptions, power +22 |
-| `RA/power` | Power bar | browser | 254 | 13 | house, gadget, ftimer, gscreen, radar, SDLLIB/drawbuff, SDLLIB/gbuffer, conquer +6 | sidebar, building, house |
-| `RA/tab` | Tabs at the top and flashing money | browser | 163 | 11 | ftimer, SDLLIB/gbuffer, sidebar, conquer, SDLLIB/drawbuff, dialog, gscreen, credits +6 | taction, help, credits, goptions, house, mouse |
-| `RA/help` | Tooltips | browser | 178 | 12 | display, ftimer, SDLLIB/font, SDLLIB/drawbuff, inline, dialog, tab, SDLLIB/gbuffer +4 | conquer, scroll, sidebar, power, radar, display, mouse, scenario |
+| `RA/gscreen` | Buttons, redraw flags, `Input` and `Render` | browser | 178 | 16 | gadget, SDLLIB/gbuffer, SDLLIB/drawbuff, msglist, session, SDLLIB/mouse, display, inline +1 | sidebar, conquer, radar, display, house, queue, goptions, map +22 |
+| `RA/power` | Power bar | browser | 254 | 13 | house, ftimer, gadget, radar, gscreen, SDLLIB/drawbuff, SDLLIB/gbuffer, conquer +6 | sidebar, building, house |
+| `RA/tab` | Tabs at the top and flashing money | browser | 163 | 11 | ftimer, sidebar, SDLLIB/gbuffer, conquer, credits, SDLLIB/drawbuff, dialog, gscreen +6 | help, taction, credits, goptions, house, mouse |
+| `RA/help` | Tooltips | browser | 178 | 12 | display, ftimer, SDLLIB/font, SDLLIB/drawbuff, tab, inline, dialog, SDLLIB/gbuffer +4 | conquer, scroll, sidebar, power, radar, display, mouse, scenario |
 | `RA/scroll` | Scrolling at the edge | browser | 127 | 6 | ftimer, help, inline, options, SDLLIB/gbuffer, display, face, sidebar | mouse, saveload |
 | `RA/mouse` | Mouse pointer | browser | 186 | 11 | ftimer, SDLLIB/mouse, SDLLIB/shape, scroll, help, mixfile, tab | conquer, scenario, radar, init, mapsel, score, sidebar, special +5 |
 | `RA/vortex` | The chronal vortex. Moving and hitting is the engine's, the picture is not | both | 595 | 27 | inline, SDLLIB/gbuffer, cell, object, map, SDLLIB/drawbuff, display, ccfile +22 | cell, rules, conquer, display, house, saveload, logic, tracker |
@@ -547,30 +548,30 @@ The engine needs their results and not their classes. One reader over loaded byt
 
 | File | Holds | Goes to | Lines | Functions | Needs | Needed by |
 |---|---|---|---|---|---|---|
-| `RA/house` | `HouseClass`: money, power, production, alliances, and the computer player | engine | 4511 | 137 | heap, type, ccptr, fixed, rules, techno, teamtype, inline +57 | building, techno, unit, scenario, queue, infantry, cell, radar +38 |
+| `RA/house` | `HouseClass`: money, power, production, alliances, and the computer player | engine | 4511 | 137 | heap, type, ccptr, fixed, rules, techno, ftimer, teamtype +57 | building, techno, unit, scenario, queue, infantry, cell, radar +38 |
 | `RA/base` | The base that the computer rebuilds | engine | 196 | 23 | vector, cell, ini, map, pipe, straw, type, abstract +7 | building, saveload, house, scenario, globals |
 | `RA/super` | Special weapons: charging and use | engine | 172 | 17 | ftimer, audio, fixed | house, sidebar, cell, infantry, taction |
-| `RA/factory` | Production of one object | engine | 269 | 23 | stage, house, fixed, techno, rules, ccptr, heap, abstract +2 | building, house, sidebar, ioobj, logic, scenario |
+| `RA/factory` | Production of one object | engine | 269 | 23 | stage, house, fixed, techno, heap, rules, ccptr, abstract +2 | building, house, sidebar, ioobj, logic, scenario |
 | `RA/team` | `TeamClass`: recruiting, moving together, missions of a team | engine | 1590 | 43 | foot, ccptr, teamtype, abstract, techno, mission, target, function +25 | house, aircraft, foot, ioobj, reinf, teamtype, vessel, tevent +9 |
-| `RA/teamtype` | Team types, and which team to form next | engine | 1097 | 24 | heap, ccptr, type, ini, team, aadata, house, idata +4 | team, house, reinf, ioobj, foot, taction, aircraft, scenario +5 |
-| `RA/trigger` | `TriggerClass`: when a trigger fires | engine | 207 | 14 | ccptr, trigtype, heap, tevent, taction, vector, house, ftimer +7 | foot, scenario, team, infantry, logic, techno, display, object +7 |
-| `RA/trigtype` | Trigger types and reading them | engine | 1408 | 16 | heap, taction, tevent, ccptr, ini, type, defines | trigger, scenario, foot, ioobj, house, tracker, building, ccini +3 |
-| `RA/tevent` | Events | engine | 486 | 25 | house, ccptr, ftimer, heap, scenario, team, dialog, abstract +6 | scenario, trigtype, trigger, foot |
+| `RA/teamtype` | Team types, and which team to form next | engine | 1097 | 24 | heap, ccptr, type, ini, team, aadata, house, idata +5 | team, house, reinf, ioobj, foot, taction, aircraft, scenario +5 |
+| `RA/trigger` | `TriggerClass`: when a trigger fires | engine | 207 | 14 | ccptr, trigtype, tevent, heap, taction, vector, house, ftimer +7 | foot, scenario, team, infantry, logic, techno, display, object +7 |
+| `RA/trigtype` | Trigger types and reading them | engine | 1408 | 16 | taction, tevent, heap, ccptr, ini, type, abstract, defines | trigger, scenario, foot, ioobj, house, tracker, building, ccini +3 |
+| `RA/tevent` | Events | engine | 486 | 25 | house, ccptr, ftimer, heap, scenario, team, dialog, abstract +6 | trigtype, trigger, scenario, foot |
 | `RA/taction` | Actions | engine | 534 | 22 | ccptr, house, heap, scenario, ftimer, object, tab, map +34 | trigtype, trigger, ioobj, scenario |
 | `RA/reinf` | Reinforcements and air strikes | engine | 317 | 8 | teamtype, techno, object, house, abstract, aircraft, type, inline +13 | house, taction |
-| `RA/scenario` | Reading a mission, `Fill_In_Data`, winning, losing, next mission. The boxes with text go to the browser side | both | 2014 | 27 | session, house, map, conquer, ftimer, rules, inline, SDLLIB/mouse +70 | init, display, saveload, nulldlg, taction, logic, credits, iomap +20 |
-| `RA/carry` | Objects that go on to the next mission | engine | 85 | 5 | ccptr, type, building, infantry, unit, vessel, abstract, object +8 | scenario, saveload |
+| `RA/scenario` | Reading a mission, `Fill_In_Data`, winning, losing, next mission. The boxes with text go to the browser side | both | 2014 | 27 | session, house, map, ftimer, rules, conquer, inline, SDLLIB/mouse +71 | init, display, saveload, nulldlg, taction, logic, credits, iomap +20 |
+| `RA/carry` | Objects that go on to the next mission | engine | 85 | 5 | ccptr, type, building, infantry, link, unit, vessel, abstract +8 | scenario, saveload |
 | `RA/tracker` | `Detach_This_From_All` | engine | 56 | 1 | heap, trigger, foot, trigtype, vortex, anim, building, bullet +9 | cell, map, house, object, taction, trigger |
 | `RA/logic` | `LogicClass::AI`: the order of a tick | engine | 225 | 4 | scenario, ftimer, house, object, vector, fixed, trigger, heap +19 | conquer, globals, tracker |
 | `RA/event` | `EventClass`: every order, and its execution | engine | 670 | 19 | target, session, house, object, abstract, techno, heap, foot +26 | queue, display, sidebar, conquer, goptions, nulldlg, building, foot +2 |
 | `RA/queue` | Order queues. The part for one player is translated; the part for the network is dropped | engine | 2279 | 48 | event, session, house, abstract, ftimer, heap, msgbox, techno +34 | display, sidebar, conquer, goptions, building, session, globals, init +6 |
-| `RA/session` | Kind of game and its options, list of maps. Phone book and connections are dropped | both | 1491 | 42 | ini, heap, ccfile, vector, abstract, pipe, straw, dynavec +9 | nulldlg, conquer, queue, init, scenario, house, saveload, event +30 |
+| `RA/session` | Kind of game and its options, list of maps. Phone book and connections are dropped | both | 1491 | 42 | ini, heap, ccfile, vector, abstract, pipe, straw, dynavec +10 | nulldlg, conquer, queue, init, scenario, house, saveload, event +30 |
 | `RA/expand` | Menu of the Counterstrike and Aftermath missions | browser | 386 | 14 | list, scenario, ccfile, dialog, SDLLIB/misc, conquer, gadget, mixfile +9 | init, menus, nulldlg, saveload |
 | `RA/score` | `ScoreClass`: counters for the score. The screens go to the browser side | both | 1443 | 42 | SDLLIB/gbuffer, ftimer, SDLLIB/font, house, SDLLIB/drawbuff, conquer, palette, mixfile +25 | scenario, ioobj, mapsel, cell, conquer, globals, saveload |
 | `RA/saveload` | Saved games | engine | 753 | 12 | heap, conquer, session, rules, vector, pipe, scenario, straw +33 | loaddlg, event, nulldlg, queue |
 | `RA/iomap` | Saving cells and map | engine | 148 | 11 | cell, scenario, map, display, pipe, straw, type, abstract +10 | saveload |
 | `RA/ioobj` | Saving pointers of objects | engine | 194 | 28 | factory, teamtype, abstract, target, vector, foot, bullet, cargo +13 | saveload |
-| `RA/init` | Start-up: heaps, types, random seed, archives. Menus go to the browser side | both | 2138 | 29 | session, defines, ccfile, scenario, SDLLIB/gbuffer, SDLLIB/mouse, heap, conquer +56 | nulldlg, conquer, mixfile, scenario, expand, menus, mplayer |
+| `RA/init` | Start-up: heaps, types, random seed, archives. Menus go to the browser side | both | 2138 | 29 | session, defines, ccfile, scenario, SDLLIB/gbuffer, SDLLIB/mouse, heap, conquer +56 | nulldlg, conquer, scenario, expand, menus, mixfile, mplayer |
 
 ### Shown to and asked of the player
 
@@ -579,12 +580,12 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/gadget` | Base class of buttons | browser | 350 | 31 | link, SDLLIB/keyboard, SDLLIB/mouse | gauge, nulldlg, list, special, edit, sidebar, statbtn, textbtn +30 |
 | `RA/control` | Buttons with a number | browser | 60 | 9 | gadget | sidebar, list, drop, gauge, edit, toggle, slider, checkbox +5 |
 | `RA/toggle` | Button that stays down | browser | 73 | 7 | gadget, control, SDLLIB/mouse | nulldlg, mplayer, msgbox, sounddlg, loaddlg, sidebar, goptions, visudlg +7 |
-| `RA/textbtn` | Button with text | browser | 132 | 10 | gadget, SDLLIB/font, dialog, toggle, SDLLIB/drawbuff, SDLLIB/mouse, control, inline | nulldlg, mplayer, menus, sounddlg, goptions, special, gamedlg, msgbox +4 |
-| `RA/shapebtn` | Button with a picture | browser | 70 | 8 | gadget, toggle, 2keyfram, SDLLIB/drawbuff, SDLLIB/mouse, conquer, control | sidebar, radar, slider, drop, list, sounddlg |
+| `RA/textbtn` | Button with text | browser | 132 | 10 | gadget, SDLLIB/font, toggle, dialog, SDLLIB/drawbuff, SDLLIB/mouse, control, inline | nulldlg, mplayer, menus, sounddlg, goptions, special, gamedlg, msgbox +4 |
+| `RA/shapebtn` | Button with a picture | browser | 70 | 8 | gadget, toggle, 2keyfram, SDLLIB/drawbuff, SDLLIB/mouse, conquer, control | sidebar, radar, list, drop, slider, sounddlg |
 | `RA/statbtn` | Text that does not react; skirmish dialog | browser | 105 | 7 | gadget, buff, SDLLIB/drawbuff, SDLLIB/font, SDLLIB/gbuffer, dialog, SDLLIB/mouse | nulldlg |
 | `RA/txtlabel` | Line of a message | browser | 40 | 4 | gadget, dialog | msglist |
-| `RA/list` | List box | browser | 839 | 31 | gadget, vector, link, control, slider, dialog, gauge, SDLLIB/drawbuff +7 | nulldlg, colrlist, cheklist, sounddlg, drop, loaddlg, expand, mplayer |
-| `RA/drop` | Drop-down list | browser | 383 | 21 | gadget, list, link, control, edit, shapebtn, 2keyfram, dialog +1 | nulldlg |
+| `RA/list` | List box | browser | 839 | 31 | gadget, vector, link, control, slider, shapebtn, dynavec, dialog +7 | nulldlg, colrlist, cheklist, sounddlg, drop, loaddlg, expand, mplayer |
+| `RA/drop` | Drop-down list | browser | 383 | 21 | list, gadget, edit, link, control, shapebtn, 2keyfram, dialog +1 | nulldlg |
 | `RA/colrlist` | List with colours | browser | 104 | 7 | list, vector, dialog, SDLLIB/drawbuff, defines, dynavec, SDLLIB/gbuffer | nulldlg |
 | `RA/cheklist` | List with ticks | browser | 152 | 16 | list, defines, dialog, gadget, SDLLIB/drawbuff, SDLLIB/gbuffer | nulldlg |
 | `RA/checkbox` | Tick box | browser | 41 | 4 | gadget, toggle, SDLLIB/drawbuff, SDLLIB/gbuffer, SDLLIB/mouse, control, dialog | special |
@@ -592,13 +593,13 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/gauge` | Gauge | browser | 242 | 19 | gadget, SDLLIB/drawbuff, SDLLIB/gbuffer, SDLLIB/mouse, control, dialog, fixed, defines | nulldlg, slider, visudlg, gamedlg, list, sounddlg, special |
 | `RA/dial8` | Dial with eight positions, for the editor | dropped | 121 | 6 | gadget, control, SDLLIB/drawbuff, SDLLIB/mouse, inline, defines, dialog, SDLLIB/gbuffer +1 | - |
 | `RA/edit` | Field to type in | browser | 200 | 14 | gadget, SDLLIB/font, control, dialog, SDLLIB/drawbuff, SDLLIB/mouse | nulldlg, special, drop, loaddlg |
-| `RA/bar` | Progress bar; nobody uses it | dropped | 97 | 6 | SDLLIB/drawbuff, SDLLIB/gbuffer, fixed, SDLLIB/mouse | - |
+| `RA/bar` | Progress bar; nobody uses it | dropped | 97 | 6 | fixed, SDLLIB/drawbuff, SDLLIB/gbuffer, SDLLIB/mouse | - |
 | `RA/bigcheck` | Tick box of the internet dialogs | dropped | 49 | 0 | - | - |
 | `RA/iconlist` | List of the internet dialogs | dropped | 422 | 0 | - | - |
 | `RA/tooltip` | Tooltips of the internet dialogs. Not compiled | dropped | 243 | not compiled | - | - |
 | `RA/dialog` | Boxes and `Fancy_Text_Print` | browser | 436 | 13 | defines, SDLLIB/drawbuff, conquer, SDLLIB/font, SDLLIB/gbuffer, mixfile, gadget, SDLLIB/mouse +1 | nulldlg, special, radar, menus, mplayer, msgbox, gamedlg, sounddlg +26 |
 | `RA/msgbox` | Box with a question | browser | 298 | 4 | gadget, toggle, dialog, SDLLIB/mouse, SDLLIB/gbuffer, inline, SDLLIB/font, link +3 | nulldlg, queue, loaddlg, init, scenario, conquer, event, gamedlg +1 |
-| `RA/msglist` | Messages at the top; the engine adds to them | browser | 612 | 24 | txtlabel, gadget, SDLLIB/font, dialog, SDLLIB/drawbuff, SDLLIB/mouse, ftimer, audio +1 | nulldlg, conquer, event, house, gscreen, queue, display, init +2 |
+| `RA/msglist` | Messages at the top; the engine adds to them | browser | 612 | 24 | txtlabel, gadget, SDLLIB/font, dialog, SDLLIB/drawbuff, SDLLIB/mouse, ftimer, audio +1 | nulldlg, conquer, event, house, gscreen, queue, display, init +3 |
 | `RA/menus` | Main menu | browser | 616 | 7 | SDLLIB/mouse, dialog, gadget, textbtn, SDLLIB/font, SDLLIB/window, SDLLIB/keyboard, link +16 | init |
 | `RA/options` | Settings. `Normalize_Delay` makes game timers depend on the speed setting | both | 512 | 22 | ini, fixed, palette, hsv, ccfile, rgb, audio, SDLLIB/audio +2 | conquer, visudlg, techno, score, scenario, sounddlg, gamedlg, mapsel +16 |
 | `RA/goptions` | Menu in the game | browser | 469 | 3 | gadget, session, palette, toggle, scenario, queue, SDLLIB/gbuffer, gscreen +18 | conquer, globals, house |
@@ -627,7 +628,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `SDLLIB/drawbuff_sdl` | Handing the picture to the screen | browser | 92 | 7 | SDLLIB/gbuffer, SDLLIB/window | SDLLIB/drawbuff, SDLLIB/gbuffer, SDLLIB/mouse, SDLLIB/palette |
 | `SDLLIB/font` | Fonts | browser | 132 | 5 | - | score, dialog, SDLLIB/drawbuff, scenario, edit, help, textbtn, menus +11 |
 | `SDLLIB/iconcach` | Ground tiles | browser | 164 | 4 | SDLLIB/gbuffer | cdata, nondosstub, SDLLIB/gbuffer |
-| `SDLLIB/keyboard` | Keys and clicks | browser | 516 | 11 | SDLLIB/mouse, SDLLIB/window | nulldlg, menus, jshell, house, display, gadget, radar |
+| `SDLLIB/keyboard` | Keys and clicks | browser | 516 | 11 | SDLLIB/mouse, SDLLIB/window | nulldlg, jshell, menus, house, display, gadget, radar |
 | `SDLLIB/mouse` | Mouse pointer | browser | 263 | 26 | SDLLIB/drawbuff, SDLLIB/drawbuff_sdl, lcwuncmp | nulldlg, init, scenario, conquer, menus, display, gauge, msgbox +33 |
 | `SDLLIB/misc` | Fading table, colour conversion. Its `IRandom` is not used | browser | 274 | 13 | SDLLIB/timer, SDLLIB/drawbuff | nulldlg, special, display, menus, expand, gamedlg, goptions, init +7 |
 | `SDLLIB/palette` | Palette | browser | 9 | 1 | SDLLIB/drawbuff, SDLLIB/drawbuff_sdl, SDLLIB/mouse | palette |
@@ -669,7 +670,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/memcheck` | Debugging | dropped | 1215 | not compiled | - | - |
 | `RA/w95trace` | Debugging. Not compiled | dropped | 80 | not compiled | - | - |
 | `RA/version` | Version text and number; the engine needs the constant for saved games | dropped | 414 | 15 | conquer | nulldlg, globals, goptions, menus |
-| `RA/mapedit` | Editor | dropped | 1197 | 2 | map, mouse | - |
+| `RA/mapedit` | Editor | dropped | 1197 | 2 | mouse, map | - |
 | `RA/mapeddlg` | Editor | dropped | 1580 | 0 | - | - |
 | `RA/mapedplc` | Editor | dropped | 787 | 0 | - | - |
 | `RA/mapedsel` | Editor. Not compiled | dropped | 232 | not compiled | - | - |
@@ -695,7 +696,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/stats` | Network: statistics | dropped | 566 | 3 | house, ccptr, heap, session, type, techno, SDLLIB/timer, infantry +8 | conquer, queue |
 | `RA/ipx` | Network | dropped | 566 | 1 | - | only what is dropped |
 | `RA/ipx95` | Network. Not compiled | dropped | 127 | not compiled | - | - |
-| `RA/ipxaddr` | Network | dropped | 185 | 16 | - | conquer, init |
+| `RA/ipxaddr` | Network | dropped | 185 | 16 | - | conquer, session, init |
 | `RA/ipxconn` | Network | dropped | 429 | 11 | - | only what is dropped |
 | `RA/ipxgconn` | Network | dropped | 223 | 9 | - | only what is dropped |
 | `RA/ipxmgr` | Network | dropped | 963 | 33 | session, vector, event | conquer, mplayer, house, globals, init, session |
@@ -717,7 +718,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/fakesock` | Network | dropped | 7 | not compiled | - | - |
 | `RA/wspipx` | Network | dropped | 221 | 6 | - | - |
 | `RA/wspudp` | Network | dropped | 241 | 8 | vector, dynavec | init |
-| `RA/wsproto` | Network | dropped | 303 | 23 | vector, dynavec | init |
+| `RA/wsproto` | Network | dropped | 303 | 23 | dynavec, vector | init |
 | `RA/_wsproto` | Network | dropped | 7 | 0 | - | init |
 | `RA/ccdde` | Internet lobby. Not compiled | dropped | 166 | not compiled | - | - |
 | `RA/dde` | Internet lobby. Not compiled | dropped | 227 | not compiled | - | - |
@@ -892,9 +893,9 @@ A comparison of every compiled file with Electronic Arts' first release, without
 
 | Place | First release | Fork |
 |---|---|---|
-| `findpath.cpp`, `Find_Path` | Edge paths of up to `MAX_MLIST_SIZE + 2` steps; `threat_stage` starts undefined | Up to `MAX_MLIST_SIZE`; `threat_stage` starts at 0 |
-| `techno.cpp` recruiting for a base's defence, `infantry.cpp`, `unit.cpp`, `vessel.cpp` radio | `MissionControl[Mission]` is read for `MISSION_NONE` too, one before the table | `MISSION_NONE` is checked first |
-| `cell.cpp`, `Adjacent_Cell` | The cell must be on the map | The neighbour must be |
+| `FootClass::Find_Path` | Edge paths of up to `MAX_MLIST_SIZE + 2` steps; `threat_stage` starts undefined | Up to `MAX_MLIST_SIZE`; `threat_stage` starts at 0 |
+| `TechnoClass::Base_Is_Attacked`; `Enter_Idle_Mode` of infantry, vehicles and ships | `MissionControl[Mission]` is read for `MISSION_NONE` too, one before the table | `MISSION_NONE` is checked first |
+| `CellClass::Adjacent_Cell` | Asks the neighbour for its number, even beyond the end of the cells | Computes the neighbour's number and returns the cell itself if that is outside |
 | `coord.cpp`, `jshell.h`, `lcwuncmp.cpp`, `2keyfbuf.cpp` | Assembly | C++ |
 | `face.h` | `DirType` as wide as the compiler likes | One byte |
 | `target.h`, `Invalidate` | Number -1 | All 24 bits set, the same |
@@ -919,17 +920,17 @@ Before the pieces, one agent settles for all: the shape of the classes with seve
 |---|---|---|---|---|---|---|
 | 1 | Numbers | `fixed`, `random`, `coord`, `facing`, `face`, `inline`, `ftimer`, `rect`, `crc` | Widths, rounding, the generator, directions, distances, timers over `Frame` | - | 1346 | 17, 6 |
 | 2 | Constants and globals | `defines`, `const`, `externs`, `globals`, `function`, `language`, `SDLLIB/wwstd` | Enums, tables, the one place where the globals live | - | 4659 | 32, 17, 4, 5, 16, 25 |
-| 3 | Containers and targets | `vector`, `dynavec`, `heap`, `link`, `ccptr`, `target`, `region`, `jshell` | Numbered slots, active lists, `TARGET` | 1, 2 | 1965 | 4, 10, 9, 8, 13, 14 +1 |
+| 3 | Containers and targets | `vector`, `dynavec`, `heap`, `link`, `ccptr`, `target`, `region`, `jshell` | Numbered slots, active lists, `TARGET` | 1, 2 | 1965 | 10, 9, 8, 13, 14, 4 +1 |
 | 4 | Archives | `mixfile`, `ccfile`, `ramfile`, `straw`, `pipe`, `xstraw`, `xpipe`, `buff`, `blowfish`, `blowpipe`, `blwstraw`, `pk`, `pkstraw`, `int`, `mp`, `rndstraw`, `sha`, `shapipe`, `shastraw`, `search`, `listnode` | Read a file out of plain and encrypted MIX files | - | 3868 | 16, 17 |
 | 5 | INI and compression | `ini`, `ccini`, `readline`, `base64`, `b64pipe`, `b64straw`, `lcw`, `lcwuncmp`, `lcwpipe`, `lcwstraw`, `lzo`, `lzo1x`, `lzo1x_c`, `lzo1x_d`, `lzo_conf`, `lzoconf`, `lzopipe`, `lzostraw`, `SDLLIB/iff` | Entries with their order and defaults, typed values, LCW, LZO, Base64 | 4 | 2620 | 4, 10, 16, 33, 8, 9 +2 |
 | 6 | Pictures as data | `2keyfram`, `compat`, `SDLLIB/shape`, `SDLLIB/tile`, `SDLLIB/wsa`, `SDLLIB/dipthong` | Frame counts and sizes for the engine, frames for the browser, icon sets, texts | 4 | 1247 | 4, 5 |
 | 7 | Type classes, small tables | `type`, `aadata`, `hdata`, `udata`, `vdata`, `bbdata` | The base classes of all types; aircraft, houses, vehicles, ships, projectiles | 2, 3 | 2741 | 5, 4, 19, 24, 28, 29 +4 |
-| 8 | Building types | `bdata` | Occupied and overlapped cells, exits, animation controls | 6, 7 | 3123 | 5, 4, 26, 19, 14, 10 +4 |
-| 9 | Infantry and animation types | `idata`, `adata` | Frames per action, animation chains | 7 | 3106 | 23, 4, 5, 13, 14, 19 +1 |
+| 8 | Building types | `bdata` | Occupied and overlapped cells, exits, animation controls | 6, 7 | 3123 | 5, 4, 19, 26, 14, 10 +4 |
+| 9 | Infantry and animation types | `idata`, `adata` | Frames per action, animation chains | 7 | 3106 | 23, 4, 5, 19, 13, 14 +1 |
 | 10 | Ground types | `cdata`, `odata`, `sdata`, `tdata` | Templates with land type per icon, overlays, smudges, terrain | 6, 7 | 4428 | 18, 6, 8, 16, 4, 15 |
 | 11 | Rules | `rules`, `weapon`, `warhead`, `special` | RULES.INI into every type | 5, 7 | 1438 | 5, 20, 16, 32, 19, 18 +2 |
 | 12 | Base of the objects | `abstract`, `object`, `mission`, `radio`, `cargo`, `door`, `flasher`, `stage`, `crew` | Limbo and unlimbo, marking, damage, falling, missions, radio | 3 | 1580 | 19, 29, 26, 5, 14, 15 +9 |
-| 13 | Cell | `cell`, `crate` | Occupiers and overlappers, land type, tiberium, walls, crates | 10, 12 | 1681 | 19, 29, 15, 10, 14, 33 +13 |
+| 13 | Cell | `cell`, `crate` | Occupiers and overlappers, land type, tiberium, walls, crates | 10, 12 | 1681 | 19, 29, 15, 14, 10, 33 +13 |
 | 14 | Map | `map`, `layer` | Zones, growth, sight, bridges, nearby cells, layers and their order | 13 | 1090 | 13, 18, 16, 10, 29, 5 +6 |
 | 15 | Map above the map | `display`, `radar` | Shroud, looking, edge cells, limits of placement, the map section of a mission | 14 | 3753 | 14, 13, 29, 17, 19, 32 +15 |
 | 16 | The tick | `logic`, `tracker`, `conquer`, `options` | `Main_Loop` without the screen, `Logic.AI`, letting go of a deleted object, `Normalize_Delay` | 3 | 4655 | 32, 5, 21, 4, 19, 17 +16 |
