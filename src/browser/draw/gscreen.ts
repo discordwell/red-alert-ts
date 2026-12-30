@@ -19,6 +19,7 @@
 // Translated to TypeScript and changed: Render and Blit_Display of GSCREEN.CPP. The pointer is not part of the page here: the browser shows it.
 
 import { GScreenClass } from '../../engine/all.ts'
+import { Draw_Messages } from './msglist.ts'
 import { HidPage, SeenBuff, Set_Logic_Page } from './shared.ts'
 
 const Init_Clear = GScreenClass.prototype.Init_Clear
@@ -35,7 +36,7 @@ GScreenClass.prototype.Render = function (this: GScreenClass): void {
 
     GScreenClass.Buttons?.Draw_All(false)
 
-    // Here Draw_Messages of msglist.ts belongs.
+    Draw_Messages()
 
     this.Blit_Display()
     this.IsToUpdate = false

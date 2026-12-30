@@ -17,11 +17,11 @@
 */
 
 // Translated to TypeScript and changed: LINK.CPP, GADGET.CPP, CONTROL.CPP, TOGGLE.CPP and SHAPEBTN.CPP with their headers.
-// Input does not draw, unlike the original. Draw_All does.
+// Draw_Me only clears the flag that asks for drawing. src/browser/draw/gadget.ts puts the picture of a button behind it.
 
 import {
   GadgetClass_KEYBOARD, GadgetClass_LEFTHELD, GadgetClass_LEFTPRESS, GadgetClass_LEFTRELEASE, GadgetClass_LEFTUP, GadgetClass_RIGHTHELD, GadgetClass_RIGHTPRESS,
-  GadgetClass_RIGHTRELEASE, GadgetClass_RIGHTUP, Get_Mouse_X, Get_Mouse_Y, KN_BUTTON, KN_LMOUSE, KN_NONE, KN_RLSE_BIT, KN_RMOUSE, Keyboard, Untranslated, type Ref,
+  GadgetClass_RIGHTRELEASE, GadgetClass_RIGHTUP, Get_Mouse_X, Get_Mouse_Y, KN_BUTTON, KN_LMOUSE, KN_NONE, KN_RLSE_BIT, KN_RMOUSE, Keyboard, type Ref,
 } from './all.ts'
 import { Get_Build_Frame_Height, Get_Build_Frame_Width } from '../formats/keyframe.ts'
 
@@ -317,8 +317,10 @@ export class GadgetClass extends LinkClass {
     **	Record this list so that a forced redraw only occurs the FIRST time the
     **	gadget list is passed to this routine.
     */
+    let forced = false
     if (GadgetClass.LastList !== this) {
       GadgetClass.LastList = this
+      forced = true
       GadgetClass.StuckOn = null
       GadgetClass.Focused = null
     }
@@ -404,14 +406,19 @@ export class GadgetClass extends LinkClass {
     **	If "sticky" processing is active, then only process the stuck gadget.
     */
     if (GadgetClass.StuckOn) {
+      GadgetClass.StuckOn.Draw_Me(false)
+      const oldstuck = GadgetClass.StuckOn
       GadgetClass.StuckOn.Clicked_On(key, flags, mousex, mousey)
+      ;(GadgetClass.StuckOn ?? oldstuck).Draw_Me(false)
     } else {
       /*
       **	If there is a gadget that has the keyboard focus, then route all keyboard
       **	events to it.
       */
       if (GadgetClass.Focused && flags & GadgetClass_KEYBOARD) {
+        GadgetClass.Focused.Draw_Me(false)
         GadgetClass.Focused.Clicked_On(key, flags, mousex, mousey)
+        GadgetClass.Focused?.Draw_Me(false)
       } else {
         /*
         **	Sweep through all the buttons in the chain and pass the current button state
@@ -422,12 +429,22 @@ export class GadgetClass extends LinkClass {
         */
         let next_button: GadgetClass | null = this
         while (next_button !== null) {
+          /*
+          **	Maybe redraw the button if it needs to or is being forced to redraw.
+          */
+          next_button.Draw_Me(forced)
+
           if (!next_button.IsDisabled) {
             /*
             **	Process this button. If the button was recognized and action was
             **	performed, then bail from further processing (speed reasons?).
             */
             if (next_button.Clicked_On(key, flags, mousex, mousey)) {
+              /*
+              **	Some buttons will require repainting when they perform some action.
+              **	Do so at this time.
+              */
+              next_button.Draw_Me(false)
               break
             }
           }
@@ -662,10 +679,6 @@ export class ShapeButtonClass extends ToggleClass {
       this.Width = Get_Build_Frame_Width(this.ShapeData)
       this.Height = Get_Build_Frame_Height(this.ShapeData)
     }
-  }
-
-  override Draw_Me(_forced?: boolean): boolean {
-    throw new Untranslated('ShapeButtonClass::Draw_Me')
   }
 
   Get_Shape_Data(): Uint8Array | null {
