@@ -116,7 +116,7 @@ async function Write_File(game: SavedGame): Promise<void> {
 export async function Save_Dialog(): Promise<void> {
   const games = (await Games().catch((): GameList => [])).filter(([, game]) => !game.IsAutomatic)
   const place = Choice([['', 'A new game'], ...Named(games)])
-  const name = Make('input', { value: Default_Name() })
+  const name = Make('input', { value: Default_Name(), maxLength: 40 }) // Or the list has no room for the mission and the time.
   place.addEventListener('change', () => void (name.value = games.find(([time]) => String(time) === place.value)?.[1].Name ?? Default_Name()))
   const answer = await Ask('Save the game', [Labelled('Save as', place), Labelled('Name', name)], [
     { Value: 'save', Label: 'Save' }, { Value: 'file', Label: 'Save to a file' }, { Value: 'back', Label: 'Cancel', IsEscape: true },
@@ -169,7 +169,7 @@ export async function Load_Dialog(): Promise<boolean> {
 
 /** Returns whether the game runs now. If it does not fit, the one that was running goes on. */
 async function Go_On_With(game: Blob): Promise<boolean> {
-  const before = G.GameActive ? Save_Game() : unplayed
+  const before = Save_Game()
   try {
     const strange = Load_Game(await Unpack(game), unplayed)
     Speak(VOX_LOAD1)
