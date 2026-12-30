@@ -36,7 +36,7 @@ import {
   Adjacent_Cell, CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Cell_Coord, Cell_To_Lepton, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Coord_Whole, Coord_X,
   Coord_XCell, Coord_Y, Coord_YCell, Distance, Lepton_To_Cell, Lepton_To_Pixel, Pixel_To_Lepton, XYP_Coord, XY_Cell, XY_Coord,
   Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, As_Object, As_Target_Cell, BuildingClass, BuildingTypeClass, BuildingTypes, Buildings, BulletTypeClass, CCINIClass,
-  CellClass, CurrentObject, Dir_Facing, EventClass_Cell, EventClass_Int_Cell, EventClass_Rtti_Cell, EventClass_Target, Find_Or_Make, FootClass, G, GadgetClass, Get_Mouse_X,
+  CellClass, ChronalVortex, CurrentObject, Dir_Facing, EventClass_Cell, EventClass_Int_Cell, EventClass_Rtti_Cell, EventClass_Target, Find_Or_Make, FootClass, G, GadgetClass, Get_Mouse_X,
   Get_Mouse_Y, HouseClass, HouseTypes, Houses, Infantry, InfantryTypeClass, Keyboard, LayerClass, Logic, Map, MapClass, New_MFCD, ObjectClass, ObjectTypeClass, OutList, OverlayTypeClass,
   Random_Pick, Rule, Scen, Session, SmudgeTypeClass, Speak, Target_Legal, TechnoClass, TechnoTypeClass, TemplateTypeClass, TerrainTypeClass, Theaters, Triggers, UnitTypeClass, Units,
   Unselect_All, Untranslated, VesselTypeClass, Vessels, type Ref,
@@ -1090,6 +1090,11 @@ export class DisplayClass extends MapClass {
       **	redrawn.
       */
       this.Refresh_Band()
+
+      /*
+      ** Mark all cells under the vortex to be redrawn
+      */
+      ChronalVortex.Set_Redraw()
 
       /*
       **	Check for a movement of the tactical map.
