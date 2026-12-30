@@ -19,8 +19,8 @@
 // Translated to TypeScript and changed: TERRAIN.CPP and its header.
 
 import {
-  ANIM_BURN_BIG, ANIM_BURN_MED, ANIM_SMOKE_M, ARMOR_WOOD, DIR_N, MAP_CELL_TOTAL, MARK_CHANGE, MARK_DOWN, MARK_UP, MOVE_NO, MOVE_OK, MZONEF_CRUSHER, MZONEF_DESTROYER, MZONEF_NORMAL, REFRESH_EOL, RESULT_DESTROYED,
-  RESULT_NONE, RTTI_TERRAIN, SPEED_FLOAT, TERRAIN_MINE, TERRAIN_NONE, TICKS_PER_MINUTE, WARHEAD_FIRE, WARHEAD_SA,
+  ANIM_BURN_BIG, ANIM_BURN_MED, ANIM_SMOKE_M, ARMOR_WOOD, DIR_N, MARK_CHANGE, MARK_DOWN, MARK_UP, MZONEF_CRUSHER, MZONEF_DESTROYER, MZONEF_NORMAL, RESULT_DESTROYED,
+  RESULT_NONE, RTTI_TERRAIN, TERRAIN_MINE, TERRAIN_NONE, TICKS_PER_MINUTE, WARHEAD_FIRE, WARHEAD_SA,
   AnimClass, As_Cell, CCINIClass, Cell_Coord, Coord_Add, Coord_Cell, Frame, G, Int_Times_Fixed, Map, ObjectClass, Rule, Scen, Shorten_Attached_Anims, StageClass, TechnoClass, TerrainTypeClass, TerrainTypes,
   Terrains, Untranslated, XY_Coord, type CCPtr, type Ref,
 } from './all.ts'
@@ -143,25 +143,6 @@ export class TerrainClass extends ObjectClass {
 
   static override Init(): void {
     Terrains.Free_All()
-  }
-
-  override Can_Enter_Cell(cell: number, _facing?: number): number {
-    if (cell >>> 0 >= MAP_CELL_TOTAL) return MOVE_NO
-
-    const offset = this.Occupy_List() // Cell offset list.
-    for (let index = 0; offset[index] !== REFRESH_EOL; index++) {
-      const cellptr = Map.Array[((cell + offset[index]!) << 16) >> 16]!
-      if (this.Class_Of().IsWaterBased) {
-        if (!cellptr.Is_Clear_To_Build(SPEED_FLOAT)) {
-          return MOVE_NO
-        }
-      } else {
-        if (!cellptr.Is_Clear_To_Build()) {
-          return MOVE_NO
-        }
-      }
-    }
-    return MOVE_OK
   }
 
   override Catch_Fire(): boolean {

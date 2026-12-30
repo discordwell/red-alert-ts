@@ -137,27 +137,4 @@ export class CarryoverClass {
 
     return this.Head_Of_List()
   }
-
-  /** Takes this object out of its list. Returns the head of what is left. */
-  Remove(): CarryoverClass | null {
-    const head = this.Head_Of_List()
-    const tail = this.Tail_Of_List()
-
-    if (this.Prev !== null) {
-      this.Prev.Next = this.Next
-    }
-    if (this.Next !== null) {
-      this.Next.Prev = this.Prev
-    }
-    this.Prev = null
-    this.Next = null
-
-    if (head === this) {
-      if (tail === this) {
-        return null
-      }
-      return tail.Head_Of_List()
-    }
-    return head
-  }
 }

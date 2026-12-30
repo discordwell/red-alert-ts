@@ -26,10 +26,10 @@ import {
   FACING_COUNT, FACING_E, FACING_FIRST, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_W, Fixed_Times, FootClass, G, GAME_NORMAL, Ground,
   HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NONE, HouseClass, HouseTypes, Houses, INFANTRY_COUNT, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_RENOVATOR,
   InfantryTypeClass, Int_Times_Fixed, Inverse, LAND_CLEAR, LAND_ROCK, LAND_TIBERIUM, LAYER_GROUND, Logic, MAP_CELL_TOTAL, MARK_CHANGE,
-  MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_COUNT, MZONE_CRUSHER, MZONE_DESTROYER, MZONE_NORMAL, Map, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL,
-  OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_GEMS1, OVERLAY_GEMS2, OVERLAY_GEMS3, OVERLAY_GEMS4, OVERLAY_GOLD1, OVERLAY_GOLD2, OVERLAY_GOLD3, OVERLAY_GOLD4,
-  OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_STEEL_CRATE, OVERLAY_WATER_CRATE, OVERLAY_WOOD_CRATE, ObjectClass, OverlayClass, OverlayTypeClass, Overlays,
-  Pixel_To_Lepton, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_CELL, RTTI_SPECIAL, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
+  MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_COUNT, MZONE_CRUSHER, MZONE_DESTROYER, MZONE_NORMAL, Map,
+  OVERLAY_FENCE, OVERLAY_GEMS1, OVERLAY_GEMS2, OVERLAY_GEMS3, OVERLAY_GEMS4, OVERLAY_GOLD1, OVERLAY_GOLD2, OVERLAY_GOLD3, OVERLAY_GOLD4,
+  OVERLAY_NONE, OVERLAY_STEEL_CRATE, OVERLAY_WATER_CRATE, OVERLAY_WOOD_CRATE, ObjectClass, OverlayClass, OverlayTypeClass, Overlays,
+  Pixel_To_Lepton, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_SPECIAL, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
   SMUDGE_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_SONAR_PULSE, SPEED_NONE, SPEED_TRACK, SPEED_WINGED, STRUCTF_CONST, STRUCTF_REFINERY, STRUCT_COUNT,
   STRUCT_POWER, STRUCT_REFINERY, Score, Session, SmudgeTypeClass, Sound_Effect_Coordinate, Speak, StoppingCoordAbs, TEMPLATE_BRIDGE1, TEMPLATE_BRIDGE1D,
   TEMPLATE_BRIDGE1H, TEMPLATE_BRIDGE2, TEMPLATE_BRIDGE2D, TEMPLATE_BRIDGE2H, TEMPLATE_BRIDGE_1A, TEMPLATE_BRIDGE_1B, TEMPLATE_BRIDGE_2A, TEMPLATE_BRIDGE_2B,
@@ -91,10 +91,6 @@ export class CellClass {
   /** The C++ asks the map for the number of its place. Here whoever makes the cells gives it. */
   constructor(id: number = 0) {
     this.ID = id
-  }
-
-  What_Am_I(): number {
-    return RTTI_CELL
   }
 
   Cell_Number(): number {
@@ -480,29 +476,9 @@ export class CellClass {
         /*
         **	Handle special cases for the incomplete damaged wall sets. If a damage stage
         **	is calculated, but there is no artwork for it, then consider the wall to be
-        **	completely destroyed.
+        **	completely destroyed. (The C++ also asks for a stage of each other wall. Reduce_Wall has destroyed those before.)
         */
-        if (newcell.Overlay === OVERLAY_BRICK_WALL && newcell.OverlayData === 48) {
-          newcell.Overlay = OVERLAY_NONE
-          newcell.OverlayData = 0
-          Detach_This_From_All(As_Target_Cell(newcell.Cell_Number()), true)
-        }
-        if (newcell.Overlay === OVERLAY_SANDBAG_WALL && newcell.OverlayData === 16) {
-          newcell.Overlay = OVERLAY_NONE
-          newcell.OverlayData = 0
-          Detach_This_From_All(As_Target_Cell(newcell.Cell_Number()), true)
-        }
-        if (newcell.Overlay === OVERLAY_CYCLONE_WALL && newcell.OverlayData === 32) {
-          newcell.Overlay = OVERLAY_NONE
-          newcell.OverlayData = 0
-          Detach_This_From_All(As_Target_Cell(newcell.Cell_Number()), true)
-        }
-        if (newcell.Overlay === OVERLAY_FENCE && (newcell.OverlayData === 16 || newcell.OverlayData === 32)) {
-          newcell.Overlay = OVERLAY_NONE
-          newcell.OverlayData = 0
-          Detach_This_From_All(As_Target_Cell(newcell.Cell_Number()), true)
-        }
-        if (newcell.Overlay === OVERLAY_BARBWIRE_WALL && newcell.OverlayData === 16) {
+        if (newcell.Overlay === OVERLAY_FENCE && newcell.OverlayData === 16) {
           newcell.Overlay = OVERLAY_NONE
           newcell.OverlayData = 0
           Detach_This_From_All(As_Target_Cell(newcell.Cell_Number()), true)

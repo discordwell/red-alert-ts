@@ -35,7 +35,7 @@ import {
   TemplateClass, TerrainClass, TEVENT_GLOBAL_CLEAR, TEVENT_GLOBAL_SET, Text_String, THEATER_TEMPERATE, Theme, THEME_FIRST, THEME_NONE, THEME_QUIET,
   TICKS_PER_MINUTE, TICKS_PER_SECOND, TriggerClass, Triggers, TriggerTypeClass, TriggerTypes, TXT_COMPUTER, UNIT_ANT1, UNIT_ANT2,
   UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP, UNIT_LTANK, UNIT_MCV, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_V2_LAUNCHER,
-  UnitClass, Units, UnitTypeClass, Untranslated, VesselClass, Vessels, VOC_NONE, VOX_ACCOMPLISHED, VOX_FAIL, VQ_NONE, WAYPT_COUNT, WAYPT_HOME,
+  UnitClass, Units, UnitTypeClass, VesselClass, Vessels, VOC_NONE, VOX_ACCOMPLISHED, VOX_FAIL, VQ_NONE, WAYPT_COUNT, WAYPT_HOME,
   WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type LayerClass,
 } from './all.ts'
 
@@ -514,15 +514,11 @@ export function Next_Mission(selection = 0): void {
   */
   if (Scen.IsToCarryOver) {
     /*
-    **	First delete any existing carry over list. Any old list will be
+    **	First forget any existing carry over list. Any old list will be
     **	blasted over by the new list -- there is only one logic carryover
     **	list to be maintained.
     */
-    while (G.Carryover !== null) {
-      const cptr: CarryoverClass | null = G.Carryover.Get_Next()
-      G.Carryover.Remove()
-      G.Carryover = cptr
-    }
+    G.Carryover = null
 
     /*
     **	Record all objects, that are to be part of the carry over set, into
@@ -616,15 +612,6 @@ export function Do_Restart(): void {
   Map.Set_Default_Mouse(MOUSE_NORMAL)
   Start_Scenario(Scen.ScenarioName, false)
   Inherit_Timer()
-}
-
-/** Shows the briefing again: a dialog, which is for the browser side. */
-export function Restate_Mission(_name: string, _button1: number, _button2: number): boolean {
-  throw new Untranslated('Restate_Mission')
-}
-
-export function BGMessageBox(_msg: string, _btn1: number, _btn2: number): boolean {
-  throw new Untranslated('BGMessageBox')
 }
 
 /** Read specified scenario INI file. When it fails, ScenarioInit stays above zero, as in the original. */

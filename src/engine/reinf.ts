@@ -19,9 +19,9 @@
 // Translated to TypeScript and changed: REINF.CPP.
 
 import {
-  AIRCRAFT_MIG, AIRCRAFT_TRANSPORT, AIRCRAFT_YAK, DIR_MAX, DIR_N, FACING_COUNT, FACING_N, INFANTRY_NONE, INFANTRY_TANYA, MISSION_GUARD, MISSION_UNLOAD, MOVE_OK, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, SOURCE_EAST, SOURCE_NONE, SOURCE_NORTH, SOURCE_SOUTH, SOURCE_WEST, SPEED_WINGED, STRUCT_AIRSTRIP, TARGET_NONE, TEMPLATE_HILL01, TMISSION_ATT_WAYPT, TMISSION_UNLOAD, UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, VOX_REINFORCEMENTS,
-  Adjacent_Cell, Aircraft, AircraftClass, AircraftTypeClass, AircraftTypes, BuildingClass, Cell_Coord, Facing_Dir, FootClass, G, HouseClass, HouseTypes, Houses, Map, Random_Pick, Scen, Speak, TeamClass, TeamTypeClass, TechnoClass, TechnoTypeClass, UnitClass, UnitTypes,
-  type AircraftType, type CELL, type InfantryType, type MissionType,
+  AIRCRAFT_MIG, AIRCRAFT_TRANSPORT, AIRCRAFT_YAK, DIR_MAX, DIR_N, MISSION_GUARD, MISSION_UNLOAD, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, SOURCE_NONE, SOURCE_NORTH, SOURCE_WEST, SPEED_WINGED, STRUCT_AIRSTRIP, TARGET_NONE, TEMPLATE_HILL01, TMISSION_ATT_WAYPT, TMISSION_UNLOAD, UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, VOX_REINFORCEMENTS,
+  Aircraft, AircraftClass, AircraftTypeClass, AircraftTypes, BuildingClass, Cell_Coord, Facing_Dir, FootClass, G, HouseClass, HouseTypes, Houses, Map, Random_Pick, Scen, Speak, TeamClass, TeamTypeClass, TechnoClass, UnitClass, UnitTypes,
+  type AircraftType, type CELL, type MissionType,
 } from './all.ts'
 
 /** Lets the group that begins with `group` come out of a building or a transport. */
@@ -37,32 +37,22 @@ function _Pop_Group_Out_Of_Object(group: FootClass | null, object: TechnoClass):
     group = group.Next as FootClass | null
     todo.Next = null
 
-    switch (object.What_Am_I()) {
+    if (object.What_Am_I() === RTTI_BUILDING) {
       /*
       **	The infantry just walks out of a building.
       */
-      case RTTI_BUILDING:
-        if (object.Exit_Object(todo) !== 2) {
-          todo.Delete()
-        } else {
-          ++quantity
-        }
-        break
-
+      if (object.Exit_Object(todo) !== 2) {
+        todo.Delete()
+      } else {
+        ++quantity
+      }
+    } else {
       /*
       **	Infantry get attached to transport vehicles and then unload.
       */
-      case RTTI_UNIT:
-      case RTTI_VESSEL:
-      case RTTI_AIRCRAFT:
-        object.Cargo.Attach(todo)
-        object.Assign_Mission(MISSION_UNLOAD)
-        ++quantity
-        break
-
-      default:
-        todo.Delete()
-        break
+      object.Cargo.Attach(todo)
+      object.Assign_Mission(MISSION_UNLOAD)
+      ++quantity
     }
   }
 
@@ -307,19 +297,18 @@ export function Do_Reinforcements(teamtype: TeamTypeClass | null): boolean {
     }
   }
 
-  let newcell: CELL = cell
-
   let o = object.Next as FootClass | null
   object.Next = null
   let okvoice = false
-  while (newcell > 0 && object !== null) {
+  while (cell > 0 && object !== null) {
     let desiredfacing = Facing_Dir(eface)
     if (object.What_Am_I() === RTTI_AIRCRAFT) {
       desiredfacing = Random_Pick(DIR_N, DIR_MAX)
     }
 
+    // With ScenarioInit everybody finds his place. (The C++ looks for another cell when somebody does not.)
     G.ScenarioInit++
-    if (object.Unlimbo(Cell_Coord(newcell), desiredfacing)) {
+    if (object.Unlimbo(Cell_Coord(cell), desiredfacing)) {
       okvoice = true
 
       /*
@@ -331,22 +320,6 @@ export function Do_Reinforcements(teamtype: TeamTypeClass | null): boolean {
         object.Assign_Mission(MISSION_GUARD)
         object.Commence()
       }
-    } else {
-      /*
-      **	Could not unlimbo at location specified so find an adjacent location that it can
-      **	be unlimboed at. If this fails, then abort the whole placement process.
-      */
-      let adj
-      for (adj = FACING_N as number; adj < FACING_COUNT; adj++) {
-        const trycell = Adjacent_Cell(newcell, adj)
-        if (!Map.In_Radar(trycell) && object.Can_Enter_Cell(trycell, adj) === MOVE_OK) {
-          newcell = trycell
-          break
-        }
-      }
-      // An error of the original: this leaves out ScenarioInit--, so ScenarioInit stays above zero from here on.
-      if (adj < FACING_COUNT) continue
-      newcell = -1
     }
     G.ScenarioInit--
 
@@ -359,7 +332,6 @@ export function Do_Reinforcements(teamtype: TeamTypeClass | null): boolean {
 
   /*
   **	If there are still objects that could not be placed, then delete them.
-  **	(An error of the original: the one that found no place and the one after it are not deleted. They stay in limbo.)
   */
   while (o !== null) {
     const old: FootClass = o
@@ -379,34 +351,21 @@ export function Do_Reinforcements(teamtype: TeamTypeClass | null): boolean {
   return true
 }
 
-/** Creates the aircraft of an air strike, puts them at the edge of the map and gives them their orders. Returns how many there are. */
-export function Create_Air_Reinforcement(house: HouseClass | null, air: AircraftType, number: number, mission: MissionType, tarcom: number, navcom: number, passenger: InfantryType = INFANTRY_NONE): number {
-  /*
-  ** Get a pointer to the class of the object that we are going to create.
-  */
-  const type: TechnoTypeClass = AircraftTypeClass.As_Reference(air)
-
-  /*
-  ** Abort the airstrike if Tanya is the passenger and she's dead.
-  */
-  if (passenger === INFANTRY_TANYA && G.IsTanyaDead) {
-    number = 0
-  }
-
+/** Creates the aircraft of an air strike, puts them at the edge of the map and gives them their orders. (The C++ can also take passengers along. Nobody asks for that.) */
+export function Create_Air_Reinforcement(house: HouseClass, air: AircraftType, number: number, mission: MissionType, tarcom: number, navcom: number): void {
   /*
   ** Loop through the number of objects we are supposed to create and
   ** 	create and place them on the map.
   */
-  let sub
-  for (sub = 0; sub < number; sub++) {
+  for (let sub = 0; sub < number; sub++) {
     /*
     ** Create one of the required objects.  If this fails we could have
     ** a real problem.
     */
     G.ScenarioInit++
-    const obj = type.Create_One_Of(house) as TechnoClass | null
+    const obj = AircraftTypeClass.As_Reference(air).Create_One_Of(house) as AircraftClass | null
     G.ScenarioInit--
-    if (obj === null) return sub
+    if (obj === null) return
 
     /*
     ** Flying objects always have the IsALoaner bit set.
@@ -414,70 +373,35 @@ export function Create_Air_Reinforcement(house: HouseClass | null, air: Aircraft
     obj.IsALoaner = true
 
     /*
-    ** Find a cell for the object to come in on.  This is stolen from the
-    ** the code that handles a SOURCE_AIR in the normal logic.
+    ** Find a cell for the object to come in on.
     */
-    let source = house!.Control.Edge
-    switch (source) {
-      case SOURCE_NORTH:
-      case SOURCE_EAST:
-      case SOURCE_SOUTH:
-      case SOURCE_WEST:
-        break
-
-      default:
-        source = SOURCE_NORTH
-        break
-    }
+    const edge = house.Control.Edge
+    const source = edge >= SOURCE_NORTH && edge <= SOURCE_WEST ? edge : SOURCE_NORTH
     const newcell = Map.Calculated_Cell(source, -1, -1, SPEED_WINGED)
 
-    /*
-    ** Try and place the object onto the map.
-    */
     G.ScenarioInit++
-    const placed = obj.Unlimbo(Cell_Coord(newcell), DIR_N)
+    obj.Unlimbo(Cell_Coord(newcell), DIR_N)
     G.ScenarioInit--
-    if (placed) {
-      /*
-      ** If we succeeded in placing the obj onto the map then
-      ** now we need to give it a mission and destination.
-      */
-      obj.Assign_Mission(mission)
 
-      /*
-      ** If a navcom was specified then set it.
-      */
-      if (navcom !== TARGET_NONE) {
-        obj.Assign_Destination(navcom)
-      }
+    obj.Assign_Mission(mission)
 
-      /*
-      ** If a tarcom was specified then set it.
-      */
-      if (tarcom !== TARGET_NONE) {
-        obj.Assign_Target(tarcom)
-      }
-
-      /*
-      **	Assign generic passenger value here. This value is used to determine
-      **	if this aircraft should drop parachute reinforcements.
-      */
-      if (obj.What_Am_I() === RTTI_AIRCRAFT) {
-        const aircraft = obj as AircraftClass
-        if (passenger !== INFANTRY_NONE) {
-          aircraft.Passenger = passenger !== 0 // A bool in the C++ too, so INFANTRY_E1 makes it false.
-        }
-      }
-
-      /*
-      ** Start the object into action.
-      */
-      obj.Commence()
-    } else {
-      obj.Delete()
-      sub-- // An error of the original: one too few, and -1 if the first one found no place.
-      return sub
+    /*
+    ** If a navcom was specified then set it.
+    */
+    if (navcom !== TARGET_NONE) {
+      obj.Assign_Destination(navcom)
     }
+
+    /*
+    ** If a tarcom was specified then set it.
+    */
+    if (tarcom !== TARGET_NONE) {
+      obj.Assign_Target(tarcom)
+    }
+
+    /*
+    ** Start the object into action.
+    */
+    obj.Commence()
   }
-  return sub
 }

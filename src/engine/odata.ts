@@ -118,10 +118,6 @@ export class OverlayTypeClass extends ObjectTypeClass {
     return OVERLAY_NONE
   }
 
-  override Occupy_List(_placement?: boolean): readonly number[] {
-    return _simple
-  }
-
   /** The nine pixels of frame `data`, or null while RadarIcon is not filled. */
   Radar_Icon(data: number): Uint8Array | null {
     const icon = this.Get_Radar_Data() as Uint8Array | null

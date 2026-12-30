@@ -99,10 +99,6 @@ export class SmudgeTypeClass extends ObjectTypeClass {
     return _occupy
   }
 
-  override Overlap_List_Void(): readonly number[] {
-    return this.Occupy_List()
-  }
-
   static Init(theater: number): void {
     if (theater !== G.LastTheater) {
       for (let index: number = SMUDGE_FIRST; index < SMUDGE_COUNT; index++) {

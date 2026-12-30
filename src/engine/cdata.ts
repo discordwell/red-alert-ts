@@ -20,11 +20,11 @@
 
 import {
   Coord_Whole, HouseClass, ObjectClass, ObjectTypeClass, Retrieve, TemplateClass, TemplateTypes, Theaters,
-  LAND_BEACH, LAND_CLEAR, LAND_RIVER, LAND_ROAD, LAND_ROCK, LAND_ROUGH, LAND_WATER, MAP_CELL_W, REFRESH_EOL, RTTI_TEMPLATETYPE,
+  LAND_BEACH, LAND_CLEAR, LAND_RIVER, LAND_ROAD, LAND_ROCK, LAND_ROUGH, LAND_WATER, RTTI_TEMPLATETYPE,
   TEMPLATE_COUNT, TEMPLATE_FIRST, THEATERF_INTERIOR, THEATERF_SNOW, THEATERF_TEMPERATE,
   TXT_BRIDGE, TXT_CLEAR, TXT_INTERIOR, TXT_PATCH, TXT_RIVER, TXT_ROAD, TXT_ROCK, TXT_SHORE, TXT_SLOPE, TXT_WATER,
 } from './all.ts'
-import { Get_IconSet_ControlMap, Get_IconSet_MapHeight, Get_IconSet_MapWidth, Get_Icon_Set_Map } from '../formats/iconset.ts'
+import { Get_IconSet_ControlMap, Get_IconSet_MapHeight, Get_IconSet_MapWidth } from '../formats/iconset.ts'
 
 /**
  * The arguments of the constructor for every type, in the order in which Init_Heap allocates them. That is the order of the enum TemplateType,
@@ -139,22 +139,6 @@ export class TemplateTypeClass extends ObjectTypeClass {
       return _land[map[icon % (Get_IconSet_MapWidth(icontrol) * Get_IconSet_MapHeight(icontrol))]!]!
     }
     return LAND_CLEAR
-  }
-
-  /** The cells that the template covers, as offsets from its first one. REFRESH_EOL ends the list. The next call overwrites it. */
-  override Occupy_List(_placement = false): readonly number[] {
-    const iconset = this.Get_Image_Data() as Uint8Array
-    const map = Get_Icon_Set_Map(iconset)
-
-    let ptr = 0
-    for (let index = 0; index < this.Width * this.Height; index++) {
-      if (map[index] !== 0xFF) {
-        _occupy[ptr++] = (index % this.Width) + ((index / this.Width) | 0) * MAP_CELL_W
-      }
-    }
-    _occupy[ptr] = REFRESH_EOL
-
-    return _occupy
   }
 
   static Init(theater: number): void {
