@@ -38,16 +38,20 @@ The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an instal
 
 How many ticks each mission runs exactly like the original, of 5000, without orders from the player (seed 1, difficulty 1). Behind it stand the first field that differs and the C++ function that writes it.
 
-Whole missions: 0 in the older port, 42 of 42 in this one (2026-12-30).
+Whole missions: 0 in the older port, 46 of 46 in this one (2026-12-30).
 
-With orders: 42 of 42 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
+With orders: 46 of 46 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
 
-Whole plays: 42 missions are won and 42 lost by orders kept in `judge/orders`. With the plays by mouse in `judge/clicks`, 97 of 97 agree with the original from the first tick to the last. The table says how many ticks each has.
+Whole plays: 46 missions are won and 46 lost by orders kept in `judge/orders`. With the plays by mouse in `judge/clicks`, 97 of 97 agree with the original from the first tick to the last. The table says how many ticks each has.
 
 Not compared in the older port, because its record does not hold it: AIRCRAFT.head, AIRCRAFT.path, AIRCRAFT.speed, AIRCRAFT.status, ANIM, BUILDING.cargo, BUILDING.cloak, BUILDING.limbo, BUILDING.stage, BUILDING.state, BUILDING.status, BULLET.limbo, BULLET.type, FACTORY.special, GAME.speed, HOUSE.aircraft, HOUSE.buildings, HOUSE.center, HOUSE.infantry, HOUSE.timer, HOUSE.units, HOUSE.vessels, INFANTRY.speed, INFANTRY.status, INFANTRY.turn, TERRAIN.limbo, TERRAIN.stage, UNIT.status, VESSEL.status.
 
 | Mission | Older port: first difference | Older port: the game takes another course at | This port | With orders | A won play | A lost play |
 |---|---|---|---|---|---|---|
+| SCA01EA | - | - | **all 5000** | **all 12000** | **all 27742** | **all 7481** |
+| SCA02EA | - | - | **all 5000** | **all 12000** | **all 49243** | **all 34349** |
+| SCA03EA | - | - | **all 5000** | **all 12000** | **all 28646** | **all 2544** |
+| SCA04EA | - | - | **all 5000** | **all 12000** | **all 11608** | **all 1003** |
 | SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** | **all 12000** | **all 1743** | **all 203** |
 | SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** | **all 12000** | **all 10406** | **all 4035** |
 | SCG03EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 5054** | **all 1266** |

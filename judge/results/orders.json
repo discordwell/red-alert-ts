@@ -5,6 +5,38 @@
  "difficulty": "1",
  "player": "1",
  "missions": {
+  "SCA01EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA02EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA03EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA04EA": {
+   "agrees": 12000,
+   "of": 12000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG01EA": {
    "agrees": 12000,
    "of": 12000,

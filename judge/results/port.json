@@ -4,6 +4,38 @@
  "seed": "1",
  "difficulty": "1",
  "missions": {
+  "SCA01EA": {
+   "agrees": 5000,
+   "of": 5000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA02EA": {
+   "agrees": 5000,
+   "of": 5000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA03EA": {
+   "agrees": 5000,
+   "of": 5000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA04EA": {
+   "agrees": 5000,
+   "of": 5000,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG01EA": {
    "agrees": 5000,
    "of": 5000,
