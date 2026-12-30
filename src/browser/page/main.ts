@@ -94,7 +94,10 @@ async function Main(): Promise<void> {
       continue
     }
     document.body.classList.add('in-game')
-    if (choice === 'load') {
+    if (choice === 'credits') {
+      await Credits()
+      Theme.Queue_Song(THEME_NONE)
+    } else if (choice === 'load') {
       if (await Load_Dialog()) await Play()
     } else if (await Start(choice)) await Play()
   }
@@ -208,6 +211,8 @@ async function With_Input<T>(what: () => Promise<T>): Promise<T> {
   }
 }
 
+const Credits = (): Promise<void> => With_Input(() => loop.Show(Show_Who_Was_Responsible()))
+
 const Say_The_End = (text: number): Promise<void> => loop.Show(Announce(text, () => sound.Is_Speaking()))
 
 async function Won(): Promise<void> {
@@ -220,7 +225,7 @@ async function Won(): Promise<void> {
     } catch {} // The player lets this page keep nothing.
     Scen.IsSkipScore = true // Whoever closes the page now and comes back has the map before him, and not the same score a second time.
   }
-  if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) await With_Input(() => loop.Show(Show_Who_Was_Responsible()))
+  if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) await Credits()
   const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
   Next_Mission(chosen ? 0 : await With_Input(() => loop.Show(Map_Selection(Play_Sample))))
   if (G.GameActive) await Begin(FADE_PALETTE_FAST)

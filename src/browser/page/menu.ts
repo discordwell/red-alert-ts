@@ -77,7 +77,7 @@ const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTM
 let missions: HTMLSelectElement | null = null
 let difficulty: HTMLSelectElement | null = null
 
-export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load'> {
+export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load' | 'credits'> {
   missions ??= Mission_Choice()
   difficulty ??= Difficulty_Choice()
   for (;;) {
@@ -86,8 +86,9 @@ export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'fil
       ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
       { Value: 'load', Label: 'Load' },
       { Value: 'files', Label: 'Files' },
+      ...(Is_Available('CREDITS.TXT') ? [{ Value: 'credits', Label: 'Credits' }] : []), // A click on the title in the original's menu.
     ])
-    if (answer === 'files' || answer === 'load') return answer
+    if (answer === 'files' || answer === 'load' || answer === 'credits') return answer
     if (answer === 'mission') return { Name: missions.value, Difficulty: Number(difficulty.value) }
     const chosen = await Skirmish_Menu()
     if (chosen === null) continue
