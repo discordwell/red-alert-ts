@@ -95,7 +95,10 @@ async function Main(): Promise<void> {
     if (choice === 'files') {
       const change = await Change_Files(folder)
       if (change === 'none') return location.reload()
-      if (change === 'new') Read_Files()
+      if (change === 'new') {
+        Read_Files()
+        Play_Menu_Song() // The songs may be among them.
+      }
       continue
     }
     document.body.classList.add('in-game')
