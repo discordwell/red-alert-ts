@@ -18,8 +18,8 @@
 
 // Translated to TypeScript and changed: the event handlers of KEYBOARD.CPP and MOUSE.CPP of the SDL port. The browser's events stand in for SDL's.
 
-import * as KN from './keyboard.ts'
-import type { WWKeyboardClass } from './keyboard.ts'
+import * as KN from '../engine/keyboard.ts'
+import type { WWKeyboardClass } from '../engine/keyboard.ts'
 
 /** KeyboardEvent.code to the code of the game. Both name the place on the board. Left and right shift, control and alt are one key each. */
 const Codes: Readonly<Record<string, number>> = {

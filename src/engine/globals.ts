@@ -21,7 +21,7 @@
 // Frame is in ftimer.ts, beside the timers that count from it. RandomNumber and NonCriticalRandomNumber are in random.ts.
 
 import {
-  MISSION_COUNT, HOUSE_COUNT, SPEED_NONE, THEATER_NONE, VOX_NONE, TFixedIHeapClass, CCINIClass, QueueClass, SDLG_NONE,
+  MISSION_COUNT, HOUSE_COUNT, SPEED_NONE, THEATER_NONE, VOX_NONE, TFixedIHeapClass, CCINIClass, QueueClass, WWKeyboardClass, SDLG_NONE,
   AircraftClass, AircraftTypeClass, AnimClass, AnimTypeClass, BaseClass, BuildingClass, BuildingTypeClass, BulletClass, BulletTypeClass, ChronalVortexClass, CreditClass, EventClass, FactoryClass, HouseClass, HouseTypeClass, InfantryClass, InfantryTypeClass, LogicClass, MissionControlClass, MouseClass, OverlayClass, OverlayTypeClass, RulesClass, ScenarioClass, ScoreClass, SmudgeClass, SmudgeTypeClass, SpecialClass, TeamClass, TeamTypeClass, TemplateClass, TemplateTypeClass, TerrainClass, TerrainTypeClass, ThemeClass, TriggerClass, TriggerTypeClass, UnitClass, UnitTypeClass, VesselClass, VesselTypeClass, WarheadTypeClass, WeaponTypeClass,
   type CarryoverClass, type ObjectClass, type fixed,
 } from './all.ts'
@@ -90,12 +90,10 @@ export const TeamSpeed = new Int32Array(10)
 /** Height of an aircraft in flight, in leptons (OBJECT.H). */
 export const FLIGHT_LEVEL = 256
 
-/** The last click, in pixels of the screen. Whoever feeds the game sets it. */
-export const Keyboard = { MouseQX: 0, MouseQY: 0 }
-/** The pointer, in pixels of the screen. Whoever feeds the game sets it. */
-export const Pointer = { X: 0, Y: 0 }
-export const Get_Mouse_X = (): number => Pointer.X
-export const Get_Mouse_Y = (): number => Pointer.Y
+/** The queue of keys and clicks, and the pointer. The browser side fills it, and the game reads it at its own points. */
+export const Keyboard = new WWKeyboardClass()
+export const Get_Mouse_X = (): number => Keyboard.MouseX
+export const Get_Mouse_Y = (): number => Keyboard.MouseY
 
 export const G = {
   ScreenWidth: 640,

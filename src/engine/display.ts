@@ -18,9 +18,11 @@
 
 // Translated to TypeScript and changed: DISPLAY.CPP and its header.
 
-import { CCINIClass, HouseClass, MapClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, type Ref } from './all.ts'
+import { LAYER_COUNT, LayerClass, CCINIClass, HouseClass, MapClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, type Ref } from './all.ts'
 
 export class DisplayClass extends MapClass {
+  /** The objects on the map by height. The order of the ground layer is part of the game. */
+  static readonly Layer = Array.from({ length: LAYER_COUNT }, () => new LayerClass<ObjectClass>())
   TacticalCoord: number = 0
   TacLeptonWidth: number = 0
   TacLeptonHeight: number = 0

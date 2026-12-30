@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: GSCREEN.CPP and its header.
 
-import { Untranslated, type Ref } from './all.ts'
+import { GadgetClass, Untranslated, type Ref } from './all.ts'
 
 export class GScreenClass {
   IsToRedraw: boolean = false
@@ -52,11 +52,11 @@ export class GScreenClass {
     throw new Untranslated('GScreenClass::AI')
   }
 
-  Add_A_Button(_gadget: Ref<unknown>): void {
+  Add_A_Button(_gadget: GadgetClass): void {
     throw new Untranslated('GScreenClass::Add_A_Button')
   }
 
-  Remove_A_Button(_gadget: Ref<unknown>): void {
+  Remove_A_Button(_gadget: GadgetClass): void {
     throw new Untranslated('GScreenClass::Remove_A_Button')
   }
 
