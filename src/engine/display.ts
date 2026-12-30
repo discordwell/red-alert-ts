@@ -938,7 +938,7 @@ export class DisplayClass extends MapClass {
       ** of black cells.  Bit numbering starts at the upper-right corner and
       ** goes around the cell clockwise, so 0x80 = directly north.
       */
-      if (!this.Array[cell - MAP_CELL_W - 1]!.IsMapped) index |= 0x40
+      if (!this.Array[cell - MAP_CELL_W - 1]?.IsMapped) index |= 0x40 // In the left upper corner the original looks before the first cell.
       if (!this.Array[cell - MAP_CELL_W]!.IsMapped) index |= 0x80
       if (!this.Array[cell - MAP_CELL_W + 1]!.IsMapped) index |= 0x01
       if (!this.Array[cell - 1]!.IsMapped) index |= 0x20

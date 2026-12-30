@@ -5,7 +5,7 @@ import * as ra from '../../src/engine/all.ts'
 import { Cell, Write, type Mission } from '../made.ts'
 import type { Hand } from '../plays/clicker.ts'
 
-const [MINE, ENEMY, FRIEND] = ['USSR', 'Greece', 'BadGuy']
+const [MINE, ENEMY, FRIEND, ALLY] = ['USSR', 'Greece', 'BadGuy', 'Ukraine']
 /** One tenth of a minute, as triggers count. */
 const time = (tenths: number): string => `13,-1,${tenths}`
 const NONE = '0,-1,-1'
@@ -27,12 +27,14 @@ const mission: Mission = {
   sections: {
     Basic: { Name: 'Every weapon', Player: MINE, Percent: 0, Theme: 'No theme', CarryOverMoney: 0 },
     Map: { X: 1, Y: 1, Width: 62, Height: 62, Theater: 'TEMPERATE' },
-    [MINE]: { Credits: 200, TechLevel: 15, Edge: 'East', Allies: `${MINE},${FRIEND}`, MaxUnit: 100, MaxInfantry: 100, MaxBuilding: 100 },
+    [MINE]: { Credits: 200, TechLevel: 15, Edge: 'Air', Allies: `${MINE},${FRIEND},${ALLY}`, MaxUnit: 100, MaxInfantry: 100, MaxBuilding: 100 },
     [ENEMY]: { Credits: 100, TechLevel: 15, Edge: 'Nowhere', Allies: ENEMY },
     [FRIEND]: { Credits: 100, TechLevel: 15, Allies: `${MINE},${FRIEND}`, PlayerControl: 'yes' },
+    [ALLY]: { Credits: 100, TechLevel: 15, Allies: `${ALLY},${MINE}` },
     General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02', MCVUndeploy: 'yes' },
     Recharge: { Chrono: '.05', GPS: '2.5', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
     APWR: { Power: 5000 },
+    POWR: { Power: 1000 },
     Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38) },
     STRUCTURES: [
       building('FACT', 3, 3), building('FACT', 7, 3), building('APWR', 11, 3), building('PROC', 15, 3), building('SILO', 19, 3),
@@ -41,11 +43,11 @@ const mission: Mission = {
       building('BARR', 3, 14), building('KENN', 7, 15), building('KENN', 9, 15), building('MSLO', 11, 15), building('POWR', 14, 15, MINE, 100), building('TSLA', 20, 14),
       building('SPEN', 47, 5), building('SYRD', 47, 10),
       building('POWR', 32, 36, ENEMY), building('DOME', 36, 36, ENEMY), building('SPEN', 50, 36, ENEMY), building('GAP', 40, 36, ENEMY), building('SILO', 32, 40, ENEMY, 40),
-      building('POWR', 40, 40, FRIEND),
+      building('POWR', 40, 40, FRIEND), building('POWR', 36, 41, ALLY),
     ],
     UNITS: [
       unit('MCV', 24, 4), unit('MCV', 24, 9), unit('APC', 28, 4), unit('2TNK', 28, 7), unit('2TNK', 30, 7, MINE, 'Sleep', 100), unit('HARV', 28, 10), unit('MNLY', 30, 10),
-      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 23, ENEMY), unit('JEEP', 30, 16, FRIEND), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY),
+      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 20, ENEMY), unit('JEEP', 30, 16, FRIEND), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY),
     ],
     SHIPS: [unit('LST', 47, 15), unit('SS', 50, 15), unit('DD', 52, 15), unit('LST', 47, 18), unit('LST', 54, 36, ENEMY)],
     INFANTRY: [
@@ -55,7 +57,7 @@ const mission: Mission = {
       ...[[6, 6], [10, 9], [14, 6], [18, 9], [6, 13], [10, 13], [14, 13], [19, 13]].map(([x, y]) => man('E2', x!, y!)),
     ],
     TERRAIN: { [Cell(40, 14)]: 'T01', [Cell(23, 8)]: 'T01' },
-    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), dark: at(310, '31,-1,-1,-1') },
+    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), dark: at(30, '31,-1,-1,-1') },
     TeamTypes: { come: '1,0,7,0,1,-1,-1,1,E1:2,1,0:0' },
   },
 }
@@ -251,6 +253,18 @@ export default function* play(hand: Hand): Generator<void> {
   yield* over(hand, Cell(40, 15)) // a tree
   yield* hand.on(Cell(30, 24))
   yield* hand.wait(60)
+
+  // A power plant at the edge of the view, where the outline of a new building stops, and then where there is room for it
+  yield* hand.icon(ra.RTTI_BUILDINGTYPE, ra.STRUCT_POWER)
+  while (!ra.Factories.Count() || !ra.Factories.Ptr(0).Has_Completed()) yield
+  yield* hand.icon(ra.RTTI_BUILDINGTYPE, ra.STRUCT_POWER)
+  yield* hand.move(470, 380)
+  yield* hand.wait(6)
+  yield* hand.click(470, 380)
+  yield* hand.click(240, 200, { button: KN_RMOUSE })
+  yield* hand.icon(ra.RTTI_BUILDINGTYPE, ra.STRUCT_POWER)
+  yield* hand.on(Cell(11, 17))
+  yield* hand.wait(20)
 
   // The yard packs up and drives away
   yield* pick(hand, find('FACT', USSR, 1))
