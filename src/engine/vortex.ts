@@ -20,7 +20,7 @@
 
 import {
   As_Object, As_Target_Coordinate, BuildingClass, CELL_LEPTON_H, CELL_LEPTON_W, Coord_X, Coord_XCell, Coord_Y, Coord_YCell, DisplayClass, Distance, Frame,
-  HOUSE_GOOD, LAYER_GROUND, Lepton_To_Pixel, Map, ObjectClass, Pixel_To_Lepton, Random_Pick, STRUCT_TESLA, Sound_Effect_Voctype_Coordinate_Int_Housestype,
+  HOUSE_GOOD, LAYER_GROUND, Lepton_To_Pixel, Map, ObjectClass, Pixel_To_Lepton, Random_Pick, STRUCT_TESLA, Sound_Effect_Coordinate,
   TARGET_NONE, THEATER_NONE, Target_Legal, Untranslated, VOC_TESLA_ZAP, WARHEAD_TESLA, XY_Cell, XY_Coord,
   ChronalVortexClass_STATE_GROW as STATE_GROW, ChronalVortexClass_STATE_ROTATE as STATE_ROTATE, ChronalVortexClass_STATE_SHRINK as STATE_SHRINK,
 } from './all.ts'
@@ -405,7 +405,7 @@ export class ChronalVortexClass {
         temptech.Coord = here
         const obj = As_Object(this.TargetObject)!
         const target = As_Target_Coordinate(obj.Center_Coord())
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_TESLA_ZAP, obj.Center_Coord())
+        Sound_Effect_Coordinate(VOC_TESLA_ZAP, obj.Center_Coord())
         temptech.Electric_Zap(target, 0, here, this.LightningRemap)
         temptech.Delete()
 
