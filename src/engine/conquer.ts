@@ -560,6 +560,16 @@ export function Process_Input(): void {
     if (input.Value) {
       Keyboard_Process(input)
     }
+
+    /*
+    **	Map.Render draws here. What it changes in the game is done by the DisplayClass alone: the view moves to where it was sent, and clicks count
+    **	from the view.
+    */
+    if (Map.IsToUpdate || Map.IsToRedraw) {
+      DisplayClass.prototype.Draw_It.call(Map, Map.IsToRedraw)
+      Map.IsToUpdate = false
+      Map.IsToRedraw = false
+    }
   }
 }
 
