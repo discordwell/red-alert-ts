@@ -265,7 +265,8 @@ export function Start_Scenario(name: string, briefing = true): boolean {
   Theme.Stop()
 
   /*
-  **	The song of the film before the action goes on into the game.
+  **	The song of the film before the action goes on into the game. Play_Movie queues it, if
+  **	it has the film.
   */
   if (briefing && Scen.ActionMovie !== VQ_NONE) {
     Theme.Queue_Song(Scen.TransitTheme)
