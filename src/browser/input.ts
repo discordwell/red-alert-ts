@@ -39,6 +39,10 @@ const Codes: Readonly<Record<string, number>> = {
 /** MouseEvent.button to the code of the game. */
 const Buttons = [KN.KN_LMOUSE, KN.VK_MBUTTON, KN.KN_RMOUSE]
 
+/** Where on the web page the mouse was last seen, also while the game took no input. */
+let Seen: { clientX: number; clientY: number } | null = null
+for (const type of ['mousemove', 'mousedown'] as const) addEventListener(type, (event) => void (Seen = event), { capture: true })
+
 /**
  * Sends the keys and the mouse to the queue. `canvas` shows the game's screen: its width and height are those of the screen, whatever size it has on
  * the page. Events come between two ticks, never within one. Returns what ends it.
@@ -67,11 +71,15 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
   }
 
   /** Beside the canvas the mouse stays at its edge, as the original holds it in the window. */
-  const Move = (event: MouseEvent): void => {
+  const Point = (x: number, y: number): void => {
     const box = canvas.getBoundingClientRect()
     const Place = (at: number, size: number, pixels: number): number => Math.max(0, Math.min(pixels - 1, Math.floor((at * pixels) / size)))
-    keyboard.MouseX = Place(event.clientX - box.left, box.width, canvas.width)
-    keyboard.MouseY = Place(event.clientY - box.top, box.height, canvas.height)
+    keyboard.MouseX = Place(x - box.left, box.width, canvas.width)
+    keyboard.MouseY = Place(y - box.top, box.height, canvas.height)
+  }
+
+  const Move = (event: MouseEvent): void => {
+    Point(event.clientX, event.clientY)
     Modifiers(event)
   }
 
@@ -92,6 +100,14 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
       if (keyboard.Is_Mouse_Key(key)) keyboard.Put_Mouse_Message(key, keyboard.MouseX, keyboard.MouseY, true)
       else keyboard.Put_Key_Message(key, true)
     }
+  }
+
+  // A mission begins with the mouse at rest. Taken to be at 0, 0, it would scroll the view into the corner of the map until it moves.
+  if (Seen) {
+    Point(Seen.clientX, Seen.clientY)
+  } else {
+    keyboard.MouseX = canvas.width >> 1
+    keyboard.MouseY = canvas.height >> 1
   }
 
   const ended = new AbortController()

@@ -89,11 +89,23 @@ test('the sound waits for the first click, and a song then stands where it would
 test('keys and clicks arrive with the codes of the original', options, async () => {
   const page = await Open()
   await page.evaluate(async () => {
-    const { WWKeyboardClass } = await import('/src/browser/keyboard.ts' as string)
+    const { WWKeyboardClass } = await import('/src/engine/keyboard.ts' as string)
     const { Attach_Input } = await import('/src/browser/input.ts' as string)
     const keyboard = new WWKeyboardClass()
     Object.assign(window, { keyboard, detach: Attach_Input(document.querySelector('canvas'), keyboard) })
   })
+  // The mouse is where it was last seen, and in the middle before that. At 0, 0 the view scrolled away at the start of every mission.
+  const Attach = (): Promise<unknown> => page.evaluate(`(async () => {
+    detach()
+    const { Attach_Input } = await import('/src/browser/input.ts')
+    detach = Attach_Input(document.querySelector('canvas'), keyboard)
+    return [keyboard.MouseX, keyboard.MouseY]
+  })()`)
+  assert.deepEqual(await Attach(), [320, 200])
+  await page.evaluate('detach()')
+  await page.mouse.move(110, 60)
+  assert.deepEqual(await Attach(), [8, 8])
+
   /** What Main_Loop would find now: each code, with the place of a click and the character of a key. */
   const Read = (): Promise<unknown[]> =>
     page.evaluate(`(() => { const found = []; for (let key; (key = keyboard.Get()) !== 0; ) found.push(keyboard.Is_Mouse_Key(key) ? [key, keyboard.MouseQX, keyboard.MouseQY] : [key, String.fromCharCode(keyboard.To_ASCII(key))]); return found })()`)
