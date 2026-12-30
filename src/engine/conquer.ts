@@ -45,7 +45,11 @@ export function Main_Game(name: string | null, difficulty: number): boolean {
 
   G.ScenarioInit = 0 // Kludge.
 
+  /*
+  ** Initialise the color lookup tables for the chronal vortex
+  */
   ChronalVortex.Stop()
+  ChronalVortex.Setup_Remap_Tables(Scen.Theater)
 
   Keyboard.Clear()
   return true

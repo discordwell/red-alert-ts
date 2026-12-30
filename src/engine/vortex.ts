@@ -513,14 +513,6 @@ export class ChronalVortexClass {
     this.Damage = damage
   }
 
-  Build_Fading_Table(_palette: unknown, _dest: unknown, _color: number, _frac: number): void {
-    throw new Untranslated('ChronalVortexClass::Build_Fading_Table')
-  }
-
-  Coordinate_Remap(_inbuffer: unknown, _x: number, _y: number, _width: number, _height: number, _remap_table: unknown): void {
-    throw new Untranslated('ChronalVortexClass::Coordinate_Remap')
-  }
-
   /** C++ `Detach`. */
   Detach_Target(target: number): void {
     if (Target_Legal(target) && target === this.TargetObject) {
