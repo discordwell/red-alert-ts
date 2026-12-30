@@ -24,7 +24,7 @@ import {
   RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_VESSEL, SIDEBAR_WID, SPC_ANY, SPC_COUNT, SPC_FIRST,
   SPC_NONE, SPC_SONAR_PULSE, TXT_NONE, VOC_SCOLD, VOX_BUILDING, VOX_CANCELED, VOX_CONSTRUCTION, VOX_NEW_CONSTRUCT, VOX_NO_FACTORY, VOX_SELECT_TARGET, VOX_SUSPENDED,
   VOX_TRAINING, VOX_UNIT_READY, BuildType, ControlClass, Coord_Cell, Factories, Fetch_Techno_Type, GadgetClass, HouseTypes, Int_Times_Fixed, Map, OutList, PowerClass,
-  Retrieve, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
+  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
   Unselect_All, Untranslated, type BuildingClass, type ObjectTypeClass, type Ref,
 } from './all.ts'
 
@@ -1103,7 +1103,10 @@ export class SidebarClass extends PowerClass {
         this.Column[1]!.Activate()
         Background.Zap()
         this.Add_A_Button(Background)
-        throw new Untranslated('RadarClass::RadarButton')
+        RadarClass.RadarButton.Zap()
+        this.Add_A_Button(RadarClass.RadarButton)
+        PowerClass.PowerButton.Zap()
+        this.Add_A_Button(PowerClass.PowerButton)
       } else {
         this.Help_Text(TXT_NONE)
         this.Set_View_Dimensions(0, 8 * RESFACTOR)
@@ -1113,7 +1116,8 @@ export class SidebarClass extends PowerClass {
         this.Remove_A_Button(Background)
         this.Column[0]!.Deactivate()
         this.Column[1]!.Deactivate()
-        throw new Untranslated('RadarClass::RadarButton')
+        this.Remove_A_Button(RadarClass.RadarButton)
+        this.Remove_A_Button(PowerClass.PowerButton)
       }
 
       /*
