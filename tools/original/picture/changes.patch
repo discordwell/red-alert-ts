@@ -1,0 +1,362 @@
+diff --git a/RA/2keyfram.cpp b/RA/2keyfram.cpp
+index fb3217e..e1fe1cc 100644
+--- a/RA/2keyfram.cpp
++++ b/RA/2keyfram.cpp
+@@ -65,8 +65,8 @@ unsigned	TheaterShapeBufferLength = THEATER_BIG_SHAPE_BUFFER_SIZE;
+ extern "C"{
+ 	char		*BigShapeBufferStart = NULL;
+ 	char		*TheaterShapeBufferStart = NULL;
+-	bool		UseBigShapeBuffer = FALSE;
+-	bool		IsTheaterShape = false;
++	int		UseBigShapeBuffer = FALSE;
++	int		IsTheaterShape = false;
+ }
+ #ifdef FIXIT_SCORE_CRASH
+ /*
+@@ -199,7 +199,7 @@ void Enable_Uncompressed_Shapes (void)
+ void Check_Use_Compressed_Shapes (void)
+ {
+ #ifdef PORTABLE
+-	UseBigShapeBuffer = false; // haven't implemented the draw code that uses this
++	UseBigShapeBuffer = TRUE; // as on any PC with more than 16 MB
+ #else
+ 	MEMORYSTATUS	mem_info;
+ 
+diff --git a/RA/CMakeLists.txt b/RA/CMakeLists.txt
+index f404df2..eff2abe 100644
+--- a/RA/CMakeLists.txt
++++ b/RA/CMakeLists.txt
+@@ -185,6 +185,7 @@ add_executable(rasdl WIN32
+ 	special.cpp
+ 	startup.cpp
+ 	judge.cpp
++	picture.cpp
+ 	statbtn.cpp
+ 	super.cpp
+ 	tab.cpp
+@@ -262,7 +263,6 @@ add_executable(rasdl WIN32
+ 	# new
+ 	nondosstub.cpp
+ 	sdlstub.cpp
+-	2keyfbuf.cpp
+ 	winasm.cpp
+ )
+ 
+@@ -284,7 +284,13 @@ target_link_libraries(rasdl PRIVATE tech jshell port sdllib vqa32) # mpgdll wwip
+ install(TARGETS rasdl)
+ 
+ # it reads members that the game keeps private
+-set_source_files_properties(judge.cpp PROPERTIES COMPILE_OPTIONS -fno-access-control)
++set_source_files_properties(judge.cpp picture.cpp PROPERTIES COMPILE_OPTIONS -fno-access-control)
++
++# the original's assembly, as build.sh hands it to NASM
++set(CMAKE_ASM_NASM_OBJECT_FORMAT elf32)
++enable_language(ASM_NASM)
++file(GLOB PICTURE_ASM ${CMAKE_SOURCE_DIR}/asm/*.asm)
++target_sources(rasdl PRIVATE ${PICTURE_ASM})
+ 
+ if(FALSE) # EMSCRIPTEN: the judge's build runs in Node
+ 	set(SHELL_FILE ${CMAKE_CURRENT_LIST_DIR}/emscripten-shell.html)
+diff --git a/RA/conquer.cpp b/RA/conquer.cpp
+index 756c04c..99a5fe8 100644
+--- a/RA/conquer.cpp
++++ b/RA/conquer.cpp
+@@ -87,6 +87,7 @@ B<A> test;
+ 
+ #include	"function.h"
+ #include	"judge.h"
++#include	"picture.h"
+ #ifdef WIN32
+ #ifdef WINSOCK_IPX
+ #include	"wsproto.h"
+@@ -156,7 +157,7 @@ static void Color_Cycle(void);
+ bool Map_Edit_Loop(void);
+ 
+ extern "C" {
+-	bool UseOldShapeDraw = false;
++	int UseOldShapeDraw = false;
+ }
+ 
+ #ifdef CHEAT_KEYS
+@@ -2098,7 +2099,10 @@ static void Sync_Delay(void)
+ 	**	Accumulate the number of 'spare' ticks that are frittered away here.
+ 	*/
+ 	SpareTicks += FrameTimer;
+-	FrameTimer = 0;		// no waiting here
++	while (FrameTimer) {	// no waiting here: the clock goes on by the length of the tick
++		Picture_Sixtieth();
++		Color_Cycle();
++	}
+ 
+ 	/*
+ 	**	Delay until the frame timer expires. This forces the game loop to be regulated to a
+@@ -2234,6 +2238,7 @@ Mono_Set_Cursor(0,0);
+ 		}
+ 	}
+ 
++	Picture_Input();
+ 	Judge_Orders();
+ 
+ 	/*
+@@ -2254,6 +2259,8 @@ Mono_Set_Cursor(0,0);
+ 		}
+ 	}
+ 
++	Picture_Write();
++
+ 	/*
+ 	** Save map's position & selected objects, if we're recording the game.
+ 	*/
+@@ -5401,7 +5408,7 @@ void Shake_The_Screen(int shakes)
+ 				break;
+ 		}
+ #ifdef PORTABLE
+-		while (x == TickCount) Video_End_Frame();
++		x = 0;	// nobody watches it shake
+ #else
+ 		while (x == TickCount);
+ #endif
+diff --git a/RA/externs.h b/RA/externs.h
+index 00b6968..b4659f2 100644
+--- a/RA/externs.h
++++ b/RA/externs.h
+@@ -441,7 +441,7 @@ extern class DynamicVectorClass<ActionChoiceClass> test3;
+ extern bool LogDump_Print;
+ 
+ extern "C"{
+-	extern bool IsTheaterShape;
++	extern int IsTheaterShape;
+ }
+ 
+ extern void Reset_Theater_Shapes(void);
+diff --git a/RA/palette.cpp b/RA/palette.cpp
+index fd22c94..5c88306 100644
+--- a/RA/palette.cpp
++++ b/RA/palette.cpp
+@@ -62,50 +62,7 @@ void PaletteClass::Set(int fade, void (*callback)())
+     Do_Set_Palette(*this);
+ }
+ 
+-// the only code that uses these two (Play_Movie and OptionsClass::Proccess)
+-// only use it to adjust the black palette then immediately adjust it back
+-// presumably this is to force a palette update
+-void PaletteClass::Adjust(int)
+-{
+-}
+-
+-void PaletteClass::Adjust(int, PaletteClass &)
+-{
+-}
+-
+-void PaletteClass::Partial_Adjust(int, char *)
+-{
+-    printf("PaletteClass::%s\n", __func__);
+-}
+-
+-void PaletteClass::Partial_Adjust(int, PaletteClass &, char *)
+-{
+-    printf("PaletteClass::%s\n", __func__);
+-}
+-
+-int PaletteClass::Closest_Color(const RGBClass &col) const
+-{
+-    int index = -1;
+-    int diff = 256 * 3;
+-
+-    for(int i = 0; i < COLOR_COUNT; i++)
+-    {
+-        int new_diff = std::abs(col.Red_Component() - data[i].Red_Component())
+-                     + std::abs(col.Green_Component() - data[i].Green_Component())
+-                     + std::abs(col.Blue_Component() - data[i].Blue_Component());
+-
+-        if(new_diff == 0)
+-            return i;
+-
+-        if(new_diff < diff)
+-        {
+-            index = i;
+-            diff = new_diff;
+-        }
+-    }
+-
+-    return index;
+-}
++// Adjust, Partial_Adjust and Closest_Color are in picture.cpp
+ 
+ RGBClass &PaletteClass::operator[](int index)
+ {
+diff --git a/RA/startup.cpp b/RA/startup.cpp
+index 9608b37..a348af3 100644
+--- a/RA/startup.cpp
++++ b/RA/startup.cpp
+@@ -67,6 +67,7 @@
+ #endif
+ 
+ #include "judge.h"
++#include "picture.h"
+ 
+ bool Read_Private_Config_Struct(FileClass & file, NewConfigType * config);
+ void Print_Error_End_Exit(char * string);
+@@ -266,6 +267,7 @@ int main(int argc, char * argv[])
+ 	unsigned drivecount;
+ 
+ 	// It takes the options and changes to the folder with the data.
++	Picture_Command_Line(argc, argv);
+ 	Judge_Command_Line(argc, argv);
+ 	argc = 1;
+ #if 1
+diff --git a/SDLLIB/drawbuff.cpp b/SDLLIB/drawbuff.cpp
+index 4195e4e..0c10bc3 100644
+--- a/SDLLIB/drawbuff.cpp
++++ b/SDLLIB/drawbuff.cpp
+@@ -20,6 +20,7 @@ inline int Make_Code(int x, int y, int w, int h)
+     return (x < 0 ? 0b1000 : 0) | (x >= w ? 0b0100 : 0) | (y < 0 ? 0b0010 : 0) | (y >= h ? 0b0001 : 0);
+ }
+ 
++#if 0 // the original's own assembly takes this place
+ void Buffer_Put_Pixel(void *thisptr, int x, int y, unsigned char color)
+ {
+     auto vp_dst = (GraphicViewPortClass *)thisptr;
+@@ -1051,6 +1052,8 @@ int Clip_Rect(int *x, int *y, int *dw, int *dh, int width, int height)
+     return 0;
+ }
+ 
++#endif
++
+ GraphicViewPortClass *Set_Logic_Page(GraphicViewPortClass *ptr)
+ {
+     std::swap(LogicPage, ptr);
+diff --git a/SDLLIB/font.cpp b/SDLLIB/font.cpp
+index efbad1c..07e3b41 100644
+--- a/SDLLIB/font.cpp
++++ b/SDLLIB/font.cpp
+@@ -10,6 +10,7 @@ char *FontWidthBlockPtr;
+ 
+ void const *FontPtr;
+ 
++#if 0 // the original's own assembly takes this place
+ // most of this table is because Buffer_Print doesn't do a shift...
+ uint8_t ColorXlat[]
+ {
+@@ -60,6 +61,7 @@ uint8_t ColorXlat[]
+ 
+     0x0F
+ };
++#endif
+ 
+ 
+ void *Set_Font(void const *fontptr)
+@@ -112,6 +114,7 @@ unsigned int String_Pixel_Width(char const *string)
+ 	return largest;
+ }
+ 
++#if 0 // the original's own assembly takes this place
+ void Set_Font_Palette_Range(void const *palette, int start_idx, int end_idx)
+ {
+     auto palette8 = (uint8_t *)palette;
+@@ -139,4 +142,5 @@ void Set_Font_Palette_Range(void const *palette, int start_idx, int end_idx)
+ extern "C" void *Get_Font_Palette_Ptr()
+ {
+     return ColorXlat;
+-}
+\ No newline at end of file
++}
++#endif
+diff --git a/SDLLIB/iconcach.cpp b/SDLLIB/iconcach.cpp
+index e34fb65..d41bc77 100644
+--- a/SDLLIB/iconcach.cpp
++++ b/SDLLIB/iconcach.cpp
+@@ -28,6 +28,7 @@ typedef struct {
+ 	int32_t	Map;				// Icon map offset (if present).
+ } IControl_Type_Old;
+ 
++#if 0 // the original's own assembly takes this place
+ void Init_Stamps(void const *icon_ptr)
+ {
+     // Verify legality of parameter.
+@@ -209,6 +210,8 @@ void Buffer_Draw_Stamp_Clip(void const *thisptr, void const *icondata, int icon,
+     }
+ }
+ 
++#endif
++
+ void Restore_Cached_Icons(void)
+ {
+     printf("%s\n", __func__);
+diff --git a/SDLLIB/keyboard.cpp b/SDLLIB/keyboard.cpp
+index 331f47d..9fc03b4 100644
+--- a/SDLLIB/keyboard.cpp
++++ b/SDLLIB/keyboard.cpp
+@@ -4,6 +4,7 @@
+ #include "keyboard.h"
+ #include "mouse.h"
+ #include "ww_win.h"
++#include "../RA/picture.h"
+ 
+ WWKeyboardClass::WWKeyboardClass() : MouseQX(0), MouseQY(0), Head(0), Tail(0)
+ {
+@@ -99,7 +100,7 @@ int WWKeyboardClass::Down(int key)
+     // gadget uses this to poll mouse buttons
+     if(Is_Mouse_Key(key))
+     {
+-        auto buttons = SDL_GetMouseState(NULL, NULL);
++        auto buttons = Picture_Buttons;
+ 
+         switch(key)
+         {
+diff --git a/SDLLIB/misc.cpp b/SDLLIB/misc.cpp
+index b8cfd77..4e67d67 100644
+--- a/SDLLIB/misc.cpp
++++ b/SDLLIB/misc.cpp
+@@ -7,6 +7,7 @@
+ #include "misc.h"
+ #include "timer.h"
+ #include "ww_win.h"
++#include "../RA/picture.h"
+ 
+ SurfaceMonitorClass	AllSurfaces;
+ 
+@@ -33,10 +34,11 @@ void Delay(int duration)
+ {
+     auto target = WindowsTimer->Get_System_Tick_Count() + duration;
+ 
+-	while(WindowsTimer->Get_System_Tick_Count() < target)
++	while(!Picture_Clock_Stands && WindowsTimer->Get_System_Tick_Count() < target)
+ 		Video_End_Frame();
+ }
+ 
++#if 0 // the original's own assembly takes this place
+ void *Build_Fading_Table(void const *palette, void *dest, long int color, long int frac)
+ {
+     unsigned matchvalue;
+@@ -168,6 +170,8 @@ int Confine_Rect(int *x, int *y, int dw, int dh, int width, int height)
+     return ret;
+ }
+ 
++#endif
++
+ // these are used by TD
+ static std::minstd_rand IRandomEngine; // use something simple like rand()
+ 
+diff --git a/SDLLIB/timer.cpp b/SDLLIB/timer.cpp
+index ea02aef..16a4118 100644
+--- a/SDLLIB/timer.cpp
++++ b/SDLLIB/timer.cpp
+@@ -1,6 +1,7 @@
+ #include <stdio.h>
+ #include <SDL.h>
+ #include "timer.h"
++#include "../RA/picture.h"
+ 
+ bool TimerSystemOn = false;
+ 
+@@ -103,7 +104,8 @@ WinTimerClass::~WinTimerClass()
+ 
+ void WinTimerClass::Update_Tick_Count(void)
+ {
+-    SysTicks++;
++    if(!Picture_Clock_Stands)
++        SysTicks++;
+     UserTicks++;
+ }
+ 

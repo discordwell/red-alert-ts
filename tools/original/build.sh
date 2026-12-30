@@ -10,6 +10,7 @@
 #   native64  64 bits, to compare
 #   gcc       32 bits, gcc, to compare: it evaluates arguments from right to left
 #   wasm      Emscripten, to run in Node (needs emcmake on the PATH)
+#   picture   native, and it draws with the original's own assembly and writes what it shows, for judge/picture.ts (needs python3 and nasm)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source=$(cd "$1" && pwd)
@@ -19,14 +20,30 @@ variant=${3:-native}
 
 commit=b181326e2b4228ca57c93e03a0c9db9c6d0bf70f
 stamp=$(cat "$here"/changes.patch "$here"/judge.h "$here"/judge.cpp "$here"/sdl/* | sha256sum | cut -c1-16)
-if [ "$(cat "$out/source/.stamp" 2>/dev/null)" != "$stamp" ]; then
-	rm -rf "$out/source"
-	mkdir -p "$out/source"
-	git -C "$source" archive "$commit" | tar -x -C "$out/source"
-	patch -s -p1 -d "$out/source" < "$here/changes.patch"
-	cp "$here"/judge.h "$here"/judge.cpp "$out/source/RA/"
-	cp -r "$here/sdl" "$out/source/sdl"
-	echo "$stamp" > "$out/source/.stamp"
+tree=$out/source
+if [ "$variant" = picture ]; then
+	tree=$out/source-picture
+	stamp=$stamp-$(cat "$here"/picture/* | sha256sum | cut -c1-16)
+fi
+if [ "$(cat "$tree/.stamp" 2>/dev/null)" != "$stamp" ]; then
+	rm -rf "$tree"
+	mkdir -p "$tree"
+	git -C "$source" archive "$commit" | tar -x -C "$tree"
+	patch -s -p1 -d "$tree" < "$here/changes.patch"
+	cp "$here"/judge.h "$here"/judge.cpp "$tree/RA/"
+	cp -r "$here/sdl" "$tree/sdl"
+	if [ "$variant" = picture ]; then
+		patch -s -p1 -d "$tree" < "$here/picture/changes.patch"
+		cp "$here"/picture/picture.h "$here"/picture/picture.cpp "$tree/RA/"
+		mkdir "$tree/asm"
+		lib=$tree/WIN32LIB
+		for file in "$lib"/DRAWBUFF/{BITBLIT,CLEAR,DRAWLINE,FILLRECT,GETPIX,PUTPIX,REMAP,SCALE,STAMP,TOBUFF,TOPAGE}.ASM "$lib"/MISC/{FADING,CLIPRECT}.ASM \
+			"$lib"/FONT/SETFPAL.ASM "$tree"/RA/{2txtprnt,2keyfbuf}.asm; do
+			name=$(basename "${file%.*}")
+			python3 "$here/picture/tasm2nasm.py" "$file" "$tree/asm/${name,,}.asm" "$lib/DRAWBUFF" "$lib/INCLUDE"
+		done
+	fi
+	echo "$stamp" > "$tree/.stamp"
 fi
 
 # What the compilers of 1996 did and the code counts on: integers wrap, a pointer may be cast, "this" may be NULL.
@@ -35,14 +52,14 @@ flags="-O2 -g1 -w -fwrapv -fno-strict-aliasing -fno-delete-null-pointer-checks -
 native="$flags -no-pie -fno-pie -msse2 -mfpmath=sse"
 cmake=cmake
 case $variant in
-	native)   compiler=clang; flags="$native -m32" ;;
+	native|picture) compiler=clang; flags="$native -m32" ;;
 	detail)   compiler=clang; flags="$native -m32 -finline-hint-functions -finstrument-functions-after-inlining" ;;
 	native64) compiler=clang; flags="$native" ;;
 	gcc)      compiler=gcc; flags="$native -m32" ;;
 	wasm)     compiler=; flags=${flags/-g1 /}; cmake="emcmake cmake" ;;
 	*) echo "unknown variant $variant" >&2; exit 1 ;;
 esac
-args=(-G Ninja -S "$out/source" -B "$out/$variant" -DSDL2_DIR="$out/source/sdl" -DCMAKE_BUILD_TYPE=None)
+args=(-G Ninja -S "$tree" -B "$out/$variant" -DSDL2_DIR="$tree/sdl" -DCMAKE_BUILD_TYPE=None)
 if [ -n "$compiler" ]; then
 	cxx=${compiler/clang/clang++}; cxx=${cxx/gcc/g++}
 	args+=(-DCMAKE_C_COMPILER="$compiler" -DCMAKE_CXX_COMPILER="$cxx" -DCMAKE_EXE_LINKER_FLAGS=-no-pie)
