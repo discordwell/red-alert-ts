@@ -22,8 +22,107 @@ index 6395cb5..f404df2 100644
  	set(SHELL_FILE ${CMAKE_CURRENT_LIST_DIR}/emscripten-shell.html)
  	set_target_properties(rasdl PROPERTIES
  		SUFFIX ".html"
+diff --git a/RA/anim.cpp b/RA/anim.cpp
+index 1354060..f6acc79 100644
+--- a/RA/anim.cpp
++++ b/RA/anim.cpp
+@@ -55,6 +55,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #define   VIC   1
+ 
+ /***********************************************************************************************
+@@ -984,12 +985,12 @@ void AnimClass::Middle(void)
+ 		case ANIM_NAPALM1:
+ 		case ANIM_NAPALM2:
+ 		case ANIM_NAPALM3:
+-			new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0040), true), 0, Random_Pick(1, 2));
++			New_Anim(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0040), true), 0, Random_Pick(1, 2));
+ 			if (Percent_Chance(50)) {
+-				new AnimClass(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x00A0), true), 0, Random_Pick(1, 2));
++				New_Anim(ANIM_FIRE_SMALL, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x00A0), true), 0, Random_Pick(1, 2));
+ 			}
+ 			if (Percent_Chance(50)) {
+-				new AnimClass(ANIM_FIRE_MED, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0070), true), 0, Random_Pick(1, 2));
++				New_Anim(ANIM_FIRE_MED, Map.Closest_Free_Spot(Coord_Scatter(Center_Coord(), 0x0070), true), 0, Random_Pick(1, 2));
+ 			}
+ 			break;
+ 
+diff --git a/RA/building.cpp b/RA/building.cpp
+index 7a0738e..d8a5d84 100644
+--- a/RA/building.cpp
++++ b/RA/building.cpp
+@@ -108,6 +108,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ 
+ 
+ enum SAMState {
+@@ -1264,12 +1265,12 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
+ 					*/
+ 					new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Cell_Coord(cell));
+ 					if (Percent_Chance(50)) {
+-						new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0080), Random_Pick(0, 7), Random_Pick(1, 3));
++						New_Anim(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0080), Random_Pick(0, 7), Random_Pick(1, 3));
+ 						if (Percent_Chance(50)) {
+-							new AnimClass(ANIM_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0, 7), Random_Pick(1, 3));
++							New_Anim(ANIM_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0, 7), Random_Pick(1, 3));
+ 						}
+ 					}
+-					new AnimClass(ANIM_FBALL1, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0, 3));
++					New_Anim(ANIM_FBALL1, Coord_Scatter(Cell_Coord(cell), 0x0040), Random_Pick(0, 3), 1);
+ 				}
+ 
+ 				shakes = Class->Cost_Of() / 400;
+@@ -1398,13 +1399,13 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
+ 							case 3:
+ 							case 4:
+ 							case 5:
+-								anim = new AnimClass(ANIM_ON_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
++								anim = New_Anim(ANIM_ON_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
+ 								break;
+ 
+ 							case 6:
+ 							case 7:
+ 							case 8:
+-								anim = new AnimClass(ANIM_ON_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
++								anim = New_Anim(ANIM_ON_FIRE_MED, Coord_Scatter(Cell_Coord(cell), 0x0060), 0, Random_Pick(1, 3));
+ 								break;
+ 
+ 							case 9:
+@@ -1421,7 +1422,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadType wa
+ 							** renovator that caused the damage.
+ 							*/
+ 							if (source == NULL || source->What_Am_I() != RTTI_INFANTRY || *(InfantryClass *)source != INFANTRY_RENOVATOR) {
+-								anim = new AnimClass(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), Random_Pick(0, 7), Random_Pick(1, 3));
++								anim = New_Anim(ANIM_FIRE_SMALL, Coord_Scatter(Cell_Coord(cell), 0x0060), Random_Pick(0, 7), Random_Pick(1, 3));
+ 							}
+ 						}
+ 					}
+@@ -1731,7 +1732,7 @@ void BuildingClass::Drop_Debris(TARGET source)
+ 				case 0:
+ 				case 1:
+ 				case 2:
+-					new AnimClass(ANIM_SMOKE_M, Coord_Scatter(Cell_Coord(newcell), 0x0050, false), Random_Pick(0, 5), Random_Pick(1, 2));
++					New_Anim(ANIM_SMOKE_M, Coord_Scatter(Cell_Coord(newcell), 0x0050, false), Random_Pick(0, 5), Random_Pick(1, 2));
+ 					break;
+ 
+ 				default:
+@@ -1744,7 +1745,7 @@ void BuildingClass::Drop_Debris(TARGET source)
+ 			if (Percent_Chance(25)) {
+ 				new SmudgeClass(Random_Pick(SMUDGE_SCORCH1, SMUDGE_SCORCH6), Cell_Coord(newcell));
+ 			} else {
+-				new SmudgeClass(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Coord_Scatter(Cell_Coord(newcell), 0x0080, false));
++				New_Smudge(Random_Pick(SMUDGE_CRATER1, SMUDGE_CRATER6), Coord_Scatter(Cell_Coord(newcell), 0x0080, false));
+ 			}
+ 		}
+ 	}
 diff --git a/RA/conquer.cpp b/RA/conquer.cpp
-index b830874..869716c 100644
+index b830874..756c04c 100644
 --- a/RA/conquer.cpp
 +++ b/RA/conquer.cpp
 @@ -86,6 +86,7 @@ B<A> test;
@@ -34,7 +133,15 @@ index b830874..869716c 100644
  #ifdef WIN32
  #ifdef WINSOCK_IPX
  #include	"wsproto.h"
-@@ -2232,6 +2233,8 @@ Mono_Set_Cursor(0,0);
+@@ -2097,6 +2098,7 @@ static void Sync_Delay(void)
+ 	**	Accumulate the number of 'spare' ticks that are frittered away here.
+ 	*/
+ 	SpareTicks += FrameTimer;
++	FrameTimer = 0;		// no waiting here
+ 
+ 	/*
+ 	**	Delay until the frame timer expires. This forces the game loop to be regulated to a
+@@ -2232,6 +2234,8 @@ Mono_Set_Cursor(0,0);
  		}
  	}
  
@@ -43,7 +150,7 @@ index b830874..869716c 100644
  	/*
  	**	Update the display, unless we're inside a dialog.
  	*/
-@@ -2303,6 +2306,8 @@ Mono_Set_Cursor(0,0);
+@@ -2303,6 +2307,8 @@ Mono_Set_Cursor(0,0);
  	*/
  	Queue_AI();
  
@@ -52,7 +159,7 @@ index b830874..869716c 100644
  	/*
  	**	Keep track of elapsed time in the game.
  	*/
-@@ -2832,6 +2837,8 @@ extern GraphicBufferClass VQ640;
+@@ -2832,6 +2838,8 @@ extern GraphicBufferClass VQ640;
  #endif
  void Play_Movie(char const * name, ThemeType theme, bool clrscrn)
  	{
@@ -61,6 +168,48 @@ index b830874..869716c 100644
  	#ifdef MPEGMOVIE
  	//theme = theme;
  	//clrscrn = clrscrn;
+diff --git a/RA/house.cpp b/RA/house.cpp
+index d56c47b..651d1b8 100644
+--- a/RA/house.cpp
++++ b/RA/house.cpp
+@@ -134,6 +134,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #include	"vortex.h"
+ 
+ //#include "WolDebug.h"
+@@ -7705,25 +7706,25 @@ CELL HouseClass::Random_Cell_In_Zone(ZoneType zone) const
+ 		case ZONE_NORTH:
+ 			maxdist = min(Radius*3, (Coord_Y(Center) - Cell_To_Lepton(Map.MapCellY)) - CELL_LEPTON_H);
+ 			if (maxdist < 0) break;
+-			coord = Coord_Move(Center, (DirType)(Random_Pick(DIR_N, DIR_E)-((DirType)32)), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
++			coord = Coord_Move_Last_First(Center, (DirType)(Random_Pick(DIR_N, DIR_E)-((DirType)32)), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+ 			break;
+ 
+ 		case ZONE_EAST:
+ 			maxdist = min(Radius*3, (Cell_To_Lepton(Map.MapCellX + Map.MapCellWidth) - Coord_X(Center)) - CELL_LEPTON_W);
+ 			if (maxdist < 0) break;
+-			coord = Coord_Move(Center, Random_Pick(DIR_NE, DIR_SE), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
++			coord = Coord_Move_Last_First(Center, Random_Pick(DIR_NE, DIR_SE), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+ 			break;
+ 
+ 		case ZONE_SOUTH:
+ 			maxdist = min(Radius*3, (Cell_To_Lepton(Map.MapCellY + Map.MapCellHeight) - Coord_Y(Center)) - CELL_LEPTON_H);
+ 			if (maxdist < 0) break;
+-			coord = Coord_Move(Center, Random_Pick(DIR_SE, DIR_SW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
++			coord = Coord_Move_Last_First(Center, Random_Pick(DIR_SE, DIR_SW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+ 			break;
+ 
+ 		case ZONE_WEST:
+ 			maxdist = min(Radius*3, (Coord_X(Center) - Cell_To_Lepton(Map.MapCellX)) - CELL_LEPTON_W);
+ 			if (maxdist < 0) break;
+-			coord = Coord_Move(Center, Random_Pick(DIR_SW, DIR_NW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
++			coord = Coord_Move_Last_First(Center, Random_Pick(DIR_SW, DIR_NW), Random_Pick(min(Radius*2, maxdist), min(Radius*3, maxdist)));
+ 			break;
+ 	}
+ 
 diff --git a/RA/init.cpp b/RA/init.cpp
 index ec6986e..d7eaa84 100644
 --- a/RA/init.cpp
@@ -143,10 +292,18 @@ index 7020a62..4b928b0 100644
  }
  
 diff --git a/RA/scenario.cpp b/RA/scenario.cpp
-index 5464cb2..57a6f0f 100644
+index 5464cb2..0ab0113 100644
 --- a/RA/scenario.cpp
 +++ b/RA/scenario.cpp
-@@ -1281,6 +1281,8 @@ void Do_Restart(void)
+@@ -63,6 +63,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"judge.h"
+ #ifdef WIN32
+ #include "tcpip.h"
+ #include "ccdde.h"
+@@ -1281,6 +1282,8 @@ void Do_Restart(void)
   *=============================================================================================*/
  bool Restate_Mission(char const * name, int button1, int button2)
  {
@@ -155,6 +312,15 @@ index 5464cb2..57a6f0f 100644
  	if (name) {
  
  		bool brief = true;
+@@ -2895,7 +2898,7 @@ static void Create_Units(bool official)
+ //	int deficiency = (Session.Players.Count() + Session.Options.AIPlayers) - num_waypts;
+ 	if (deficiency > 0) {
+ 		for (int index = 0; index < deficiency; index++) {
+-			CELL trycell = XY_Cell(Map.MapCellX + Random_Pick(0, Map.MapCellWidth-1), Map.MapCellY + Random_Pick(0, Map.MapCellHeight-1));
++			CELL trycell = XY_Cell_Last_First(Map.MapCellX + Random_Pick(0, Map.MapCellWidth-1), Map.MapCellY + Random_Pick(0, Map.MapCellHeight-1));
+ 
+ 			trycell = Map.Nearby_Location(trycell, SPEED_TRACK);
+ 			waypts[num_waypts] = trycell;
 diff --git a/RA/startup.cpp b/RA/startup.cpp
 index ae4f278..9608b37 100644
 --- a/RA/startup.cpp

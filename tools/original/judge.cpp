@@ -515,7 +515,8 @@ static EventClass Event(std::vector<std::string> const &w)
 		case EventClass::MEGAMISSION: words = 5; break;
 		case EventClass::MEGAMISSION_F: words = 7; break;
 		case EventClass::ANIMATION: words = 4; break;
-		case EventClass::ARCHIVE: case EventClass::PRODUCE: case EventClass::PLACE: case EventClass::SPECIAL_PLACE: words = 3; break;
+		case EventClass::ARCHIVE: case EventClass::PRODUCE: case EventClass::PLACE: words = 3; break;
+		case EventClass::SPECIAL_PLACE: words = 5; break;
 		case EventClass::DESTRUCT: words = 1; break;
 		default: break;
 	}
@@ -540,6 +541,9 @@ static EventClass Event(std::vector<std::string> const &w)
 		case EventClass::PLACE:
 			return(EventClass(type, (RTTIType)Number(w[1]), (CELL)Number(w[2])));
 		case EventClass::SPECIAL_PLACE:
+			// The iron curtain and the chronosphere look for their target where the mouse was last clicked: a pixel of the map's view
+			Keyboard->MouseQX = Map.TacPixelX + Number(w[3]);
+			Keyboard->MouseQY = Map.TacPixelY + Number(w[4]);
 			return(EventClass(type, Number(w[1]), (CELL)Number(w[2])));
 		case EventClass::ANIMATION:
 			return(EventClass((AnimType)Number(w[1]), (HousesType)Number(w[2]), (COORDINATE)Number(w[3])));
