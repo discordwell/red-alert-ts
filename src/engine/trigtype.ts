@@ -20,7 +20,7 @@
 
 import {
   AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerTokens, G, TriggerTypes, Attaches_To,
-  HOUSE_SPAIN, MULTI_ONLY, RTTI_TRIGGERTYPE, TARGET_MANTISSA, TriggerTypeClass_VOLATILE, TXT_NONE,
+  HOUSE_SPAIN, MULTI_ONLY, RTTI_TRIGGERTYPE, TriggerTypeClass_VOLATILE, TXT_NONE,
 } from './all.ts'
 
 export class TriggerTypeClass extends AbstractTypeClass {
@@ -85,16 +85,6 @@ export class TriggerTypeClass extends AbstractTypeClass {
 
   Destruct_TriggerType(): void {
     this.Destruct_AbstractType()
-  }
-
-  /** Build_Target of DEFINES.H, written out. */
-  override As_Target(): number {
-    return (RTTI_TRIGGERTYPE << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
-  }
-
-  Detach_Target_Bool(target: number, _all: boolean = true): void {
-    this.Action1.Detach_Target(target)
-    this.Action2.Detach_Target(target)
   }
 
   /** What a trigger of this type can be attached to: ATTACH_ bits. */
@@ -162,19 +152,6 @@ export class TriggerTypeClass extends AbstractTypeClass {
     this.Event2.Read_INI(tokens)
     this.Action1.Read_INI(tokens)
     this.Action2.Read_INI(tokens)
-  }
-
-  /** Its entry for the INI file. The C++ writes it into a buffer. */
-  Build_INI_Entry(): string {
-    /*
-    **	Build the root portion of the trigger event.
-    */
-    const root = `${this.IsPersistant},${this.House},${this.EventControl},${this.ActionControl}`
-
-    /*
-    **	Append the event and action values.
-    */
-    return [root, this.Event1.Build_INI_Entry(), this.Event2.Build_INI_Entry(), this.Action1.Build_INI_Entry(), this.Action2.Build_INI_Entry()].join(',')
   }
 
   static INI_Name(): string {

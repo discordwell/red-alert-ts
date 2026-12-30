@@ -21,7 +21,7 @@
 import {
   Coord_Whole, HouseClass, ObjectClass, ObjectTypeClass, Retrieve, TemplateClass, TemplateTypes, Theaters,
   LAND_BEACH, LAND_CLEAR, LAND_RIVER, LAND_ROAD, LAND_ROCK, LAND_ROUGH, LAND_WATER, MAP_CELL_W, REFRESH_EOL, RTTI_TEMPLATETYPE,
-  TEMPLATE_COUNT, TEMPLATE_FIRST, TEMPLATE_NONE, THEATERF_INTERIOR, THEATERF_SNOW, THEATERF_TEMPERATE,
+  TEMPLATE_COUNT, TEMPLATE_FIRST, THEATERF_INTERIOR, THEATERF_SNOW, THEATERF_TEMPERATE,
   TXT_BRIDGE, TXT_CLEAR, TXT_INTERIOR, TXT_PATCH, TXT_RIVER, TXT_ROAD, TXT_ROCK, TXT_SHORE, TXT_SLOPE, TXT_WATER,
 } from './all.ts'
 import { Get_IconSet_ControlMap, Get_IconSet_MapHeight, Get_IconSet_MapWidth, Get_Icon_Set_Map } from '../formats/iconset.ts'
@@ -109,11 +109,6 @@ export class TemplateTypeClass extends ObjectTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    TemplateTypes.Free(this)
-  }
-
   Construct_TemplateType(iconset: number, theater: number, ininame: string, fullname: number): void {
     this.Construct_ObjectType(RTTI_TEMPLATETYPE, iconset, false, true, false, false, true, true, false, fullname, ininame)
     this.Type = iconset
@@ -144,15 +139,6 @@ export class TemplateTypeClass extends ObjectTypeClass {
       return _land[map[icon % (Get_IconSet_MapWidth(icontrol) * Get_IconSet_MapHeight(icontrol))]!]!
     }
     return LAND_CLEAR
-  }
-
-  static From_Name(name: string): number {
-    for (let index = TEMPLATE_FIRST; index < TEMPLATE_COUNT; index++) {
-      if (TemplateTypeClass.As_Reference(index).IniName.toLowerCase() === name.toLowerCase()) {
-        return index
-      }
-    }
-    return TEMPLATE_NONE
   }
 
   /** The cells that the template covers, as offsets from its first one. REFRESH_EOL ends the list. The next call overwrites it. */

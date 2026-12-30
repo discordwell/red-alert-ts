@@ -25,18 +25,18 @@ import {
   Coord_Fraction, Coord_Mid, Coord_Scatter, Coord_Whole, Coord_X, Coord_Y, CrateAnims, CrateData, CrateShares, Detach_This_From_All, DisplayClass, Distance, Explosion_Damage,
   FACING_COUNT, FACING_E, FACING_FIRST, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_W, Fixed_Times, FootClass, G, GAME_INTERNET, GAME_NORMAL, Ground,
   HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NONE, HouseClass, HouseTypes, Houses, INFANTRY_COUNT, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_RENOVATOR,
-  InfantryClass, InfantryTypeClass, Int_Times_Fixed, Inverse, LAND_CLEAR, LAND_ROCK, LAND_TIBERIUM, LAYER_GROUND, Logic, MAP_CELL_TOTAL, MARK_CHANGE,
+  InfantryTypeClass, Int_Times_Fixed, Inverse, LAND_CLEAR, LAND_ROCK, LAND_TIBERIUM, LAYER_GROUND, Logic, MAP_CELL_TOTAL, MARK_CHANGE,
   MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_COUNT, MZONE_CRUSHER, MZONE_DESTROYER, MZONE_NORMAL, Map, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL,
   OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_GEMS1, OVERLAY_GEMS2, OVERLAY_GEMS3, OVERLAY_GEMS4, OVERLAY_GOLD1, OVERLAY_GOLD2, OVERLAY_GOLD3, OVERLAY_GOLD4,
   OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_STEEL_CRATE, OVERLAY_WATER_CRATE, OVERLAY_WOOD_CRATE, ObjectClass, OverlayClass, OverlayTypeClass, Overlays,
-  Pixel_To_Lepton, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_CELL, RTTI_INFANTRY, RTTI_SPECIAL, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
+  Pixel_To_Lepton, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_CELL, RTTI_SPECIAL, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
   SMUDGE_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_SONAR_PULSE, SPEED_NONE, SPEED_TRACK, SPEED_WINGED, STRUCTF_CONST, STRUCTF_REFINERY, STRUCT_COUNT,
   STRUCT_POWER, STRUCT_REFINERY, Score, Session, SmudgeTypeClass, Sound_Effect_Coordinate, Speak, StoppingCoordAbs, TEMPLATE_BRIDGE1, TEMPLATE_BRIDGE1D,
   TEMPLATE_BRIDGE1H, TEMPLATE_BRIDGE2, TEMPLATE_BRIDGE2D, TEMPLATE_BRIDGE2H, TEMPLATE_BRIDGE_1A, TEMPLATE_BRIDGE_1B, TEMPLATE_BRIDGE_2A, TEMPLATE_BRIDGE_2B,
   TEMPLATE_BRIDGE_3A, TEMPLATE_BRIDGE_3B, TEMPLATE_BRIDGE_3C, TEMPLATE_BRIDGE_3D, TEMPLATE_BRIDGE_3E, TEMPLATE_BRIDGE_3F, TEMPLATE_CLEAR1, TEMPLATE_NONE,
   THEATER_INTERIOR, TICKS_PER_MINUTE, TIMER_MINUTE, TechnoClass, TemplateTypeClass, TerrainClass, UNITF_HARVESTER, UNITF_MCV, UNIT_COUNT, UNIT_FIRST,
   UNIT_HARVESTER, UNIT_MCV, UNIT_NONE, UNIT_RA_COUNT, UnitClass, UnitTypeClass, UnitTypes, Untranslated, VESSEL_COUNT, VOC_HEAL, VOC_TESLA_ZAP,
-  VOX_UPGRADE_ARMOR, VOX_UPGRADE_FIREPOWER, VOX_UPGRADE_SPEED, VesselClass, WARHEAD_FIRE, WARHEAD_HE, XY_Coord, fixed,
+  VOX_UPGRADE_ARMOR, VOX_UPGRADE_FIREPOWER, VOX_UPGRADE_SPEED, WARHEAD_FIRE, WARHEAD_HE, XY_Coord, fixed,
   type CCPtr, type LayerClass,
 } from './all.ts'
 
@@ -99,10 +99,6 @@ export class CellClass {
 
   Cell_Number(): number {
     return this.ID
-  }
-
-  Free_Spot(): number {
-    return this.Closest_Free_Spot(this.Cell_Coord())
   }
 
   Land_Type(): number {
@@ -458,20 +454,9 @@ export class CellClass {
     return this.Cell_Find_Object(RTTI_UNIT) as UnitClass | null
   }
 
-  Cell_Vessel(): VesselClass | null {
-    return this.Cell_Find_Object(RTTI_VESSEL) as VesselClass | null
-  }
-
-  Cell_Infantry(): InfantryClass | null {
-    return this.Cell_Find_Object(RTTI_INFANTRY) as InfantryClass | null
-  }
-
   Draw_It(_x: number, _y: number, _objects: boolean = false): void {
     throw new Untranslated('CellClass::Draw_It')
   }
-
-  /** The original's body is switched off: there is no concrete in this game. */
-  Concrete_Calc(): void {}
 
   /** Joins the walls in this cell and the four beside it to their neighbours, and removes a wall stage that has no picture. */
   Wall_Update(): void {

@@ -94,22 +94,12 @@ export class OverlayTypeClass extends ObjectTypeClass {
     this.IsCrushable = iscrushable
   }
 
-  Destruct_OverlayType(): void {
-    this.Destruct_ObjectType()
-  }
-
   /** C++ new: null when the heap is full. */
   static New(...type: Parameters<OverlayTypeClass['Construct_OverlayType']>): OverlayTypeClass | null {
     const object = OverlayTypes.Allocate()
     if (object === null) return null
     object.Construct_OverlayType(...type)
     return object
-  }
-
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_OverlayType()
-    OverlayTypes.Free(this)
   }
 
   /** The place in the heap is also the number of the type. */

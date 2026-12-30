@@ -34,7 +34,7 @@ import {
   AbstractClass, Aircraft, AircraftTypes, As_Cell, As_Coord, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingTypes, Buildings,
   CDTimerClass, CELL_LEPTON_W, Cell_Coord, Coord_Cell, Coord_X, Coord_Y, Distance, DriveClass, Frame, G, HouseClass, HouseTypes, Houses,
   Infantry, InfantryTypes, Int_Times_Fixed, Is_Target_Cell, Is_Target_Object, LogicTriggers, Map, MissionClass, Percent_Chance, Rule, Scen,
-  Session, Sound_Effect_Coordinate, Target_Legal, TeamSpeed, TeamTypes, Teams, TriggerClass, TriggerTypes, Triggers, UnitTypes, Units,
+  Session, Sound_Effect_Coordinate, Target_Legal, TeamTypes, Teams, TriggerClass, TriggerTypes, Triggers, UnitTypes, Units,
   VesselTypes, Vessels, XY_Coord,
   type AircraftClass, type CCPtr, type FootClass, type InfantryClass, type Ref, type TeamTypeClass, type TechnoClass, type TechnoTypeClass,
   type UnitClass, type VesselClass,
@@ -54,17 +54,6 @@ function Mission_At(teamtype: TeamTypeClass, index: number): number {
 /** C++ `object->What_Am_I() == RTTI_UNIT && *(UnitClass *)object == type`. */
 function Is_Unit_Of_Type(object: FootClass, type: number): boolean {
   return object.What_Am_I() === RTTI_UNIT && UnitTypes.Raw_Ptr((object as UnitClass).Class).Type === type
-}
-
-/**
- * What the C++ overwrites with `TeamMaxSpeed[index] = value` when the index lies behind its ten places: TeamSpeed with its ten, then FormMove,
- * FormSpeed, FormMaxSpeed and a buffer for pictures. The arrays here have more places than that, so the effect is written out.
- */
-function Write_Behind_TeamMaxSpeed(index: number, value: number): void {
-  if (index < 20) TeamSpeed[index - 10] = value
-  else if (index === 20) G.FormMove = (value & 0xFF) !== 0
-  else if (index === 21) G.FormSpeed = value
-  else if (index === 22) G.FormMaxSpeed = value
 }
 
 /**
@@ -111,7 +100,6 @@ export class TeamClass extends AbstractClass {
   IsFullStrength: boolean = false
   IsUnderStrength: boolean = false
   IsReforming: boolean = false
-  IsLagging: boolean = false
   IsAltered: boolean = false
   JustAltered: boolean = false
   IsMoving: boolean = false
@@ -183,7 +171,6 @@ export class TeamClass extends AbstractClass {
     this.IsFullStrength = false
     this.IsUnderStrength = true
     this.IsReforming = false
-    this.IsLagging = false
     this.IsAltered = true
     this.JustAltered = false
     this.IsMoving = false
@@ -1422,103 +1409,100 @@ export class TeamClass extends AbstractClass {
     }
 
     if (Target_Legal(this.Target)) {
-      if (!this.Lagging_Units()) {
-        while (unit !== null) {
-          /*
-          **	Tell the unit, if necessary, that it should regroup
-          **	with the main team location. If the unit is regrouping, then
-          **	the team should continue NOT qualify as fully reaching the desired
-          **	location.
-          */
-          if (this.Coordinate_Conscript(unit)) {
-            finished = false
+      // The C++ asks Lagging_Units() first, whether somebody has to catch up. The answer is always no, since nothing ever sets IsLagging.
+      while (unit !== null) {
+        /*
+        **	Tell the unit, if necessary, that it should regroup
+        **	with the main team location. If the unit is regrouping, then
+        **	the team should continue NOT qualify as fully reaching the desired
+        **	location.
+        */
+        if (this.Coordinate_Conscript(unit)) {
+          finished = false
+        }
+
+        if (unit.Mission === MISSION_UNLOAD || unit.MissionQueue === MISSION_UNLOAD) {
+          finished = false
+        }
+
+        if (_Is_It_Playing(unit) && unit.Mission !== MISSION_UNLOAD && unit.MissionQueue !== MISSION_UNLOAD) {
+          let stray = Rule.StrayDistance
+          if (unit.What_Am_I() === RTTI_AIRCRAFT) {
+            stray *= 3
+          }
+          if (unit.What_Am_I() === RTTI_INFANTRY && InfantryTypes.Raw_Ptr((unit as InfantryClass).Class).IsDog) {
+            if (Target_Legal(unit.TarCom)) stray = unit.Techno_Type_Class()!.ThreatRange
+            if (Target_Legal(unit.TarCom) && unit.Distance_Target(unit.TarCom) > stray) {
+              unit.Assign_Target(TARGET_NONE)
+            }
+          }
+          found = true
+
+          let dist = unit.Distance_Target(this.Target)
+          if (unit.IsFormationMove) {
+            if (As_Target_Cell(Coord_Cell(unit.Coord)) !== unit.NavCom) {
+              dist = Rule.StrayDistance + 1 // formation moves must be exact.
+            }
           }
 
-          if (unit.Mission === MISSION_UNLOAD || unit.MissionQueue === MISSION_UNLOAD) {
-            finished = false
-          }
+          if (
+            dist > stray ||
+            (unit.What_Am_I() === RTTI_AIRCRAFT &&
+              unit.Height > 0 &&
+              Coord_Cell(unit.Center_Coord()) !== As_Cell(this.Target) &&
+              !AircraftTypes.Raw_Ptr((unit as AircraftClass).Class).IsFixedWing &&
+              Mission_At(teamtype, this.CurrentMission + 1) !== TMISSION_MOVE)
+          ) {
+            let wasform = false
 
-          if (_Is_It_Playing(unit) && unit.Mission !== MISSION_UNLOAD && unit.MissionQueue !== MISSION_UNLOAD) {
-            let stray = Rule.StrayDistance
-            if (unit.What_Am_I() === RTTI_AIRCRAFT) {
-              stray *= 3
-            }
-            if (unit.What_Am_I() === RTTI_INFANTRY && InfantryTypes.Raw_Ptr((unit as InfantryClass).Class).IsDog) {
-              if (Target_Legal(unit.TarCom)) stray = unit.Techno_Type_Class()!.ThreatRange
-              if (Target_Legal(unit.TarCom) && unit.Distance_Target(unit.TarCom) > stray) {
-                unit.Assign_Target(TARGET_NONE)
-              }
-            }
-            found = true
-
-            let dist = unit.Distance_Target(this.Target)
-            if (unit.IsFormationMove) {
-              if (As_Target_Cell(Coord_Cell(unit.Coord)) !== unit.NavCom) {
-                dist = Rule.StrayDistance + 1 // formation moves must be exact.
-              }
+            if (unit.Mission !== MISSION_MOVE) {
+              unit.Assign_Mission(MISSION_MOVE)
             }
 
-            if (
-              dist > stray ||
-              (unit.What_Am_I() === RTTI_AIRCRAFT &&
-                unit.Height > 0 &&
-                Coord_Cell(unit.Center_Coord()) !== As_Cell(this.Target) &&
-                !AircraftTypes.Raw_Ptr((unit as AircraftClass).Class).IsFixedWing &&
-                Mission_At(teamtype, this.CurrentMission + 1) !== TMISSION_MOVE)
-            ) {
-              let wasform = false
-
-              if (unit.Mission !== MISSION_MOVE) {
-                unit.Assign_Mission(MISSION_MOVE)
-              }
-
-              if (unit.NavCom !== this.Target) {
-                /*
-                ** Check if this destination should be adjusted for
-                ** a formation move
-                */
-                if (Is_Target_Cell(this.Target) && unit.IsFormationMove) {
-                  const newcell = unit.Adjust_Dest(As_Cell(this.Target))
-                  if (Coord_Cell(unit.Coord) !== newcell) {
-                    unit.Assign_Destination(As_Target_Cell(newcell))
-                  } else {
-                    unit.Assign_Mission(MISSION_GUARD)
-                    unit.Assign_Destination(TARGET_NONE)
-                    wasform = true
-                  }
+            if (unit.NavCom !== this.Target) {
+              /*
+              ** Check if this destination should be adjusted for
+              ** a formation move
+              */
+              if (Is_Target_Cell(this.Target) && unit.IsFormationMove) {
+                const newcell = unit.Adjust_Dest(As_Cell(this.Target))
+                if (Coord_Cell(unit.Coord) !== newcell) {
+                  unit.Assign_Destination(As_Target_Cell(newcell))
                 } else {
-                  unit.Assign_Destination(this.Target)
+                  unit.Assign_Mission(MISSION_GUARD)
+                  unit.Assign_Destination(TARGET_NONE)
+                  wasform = true
                 }
-              }
-
-              if (!wasform) {
-                finished = false
-              }
-            } else {
-              // The C++ asks for the team's own distance, not for the unit's, and a team stands nowhere: its Coord is always 0xFFFFFFFF.
-              if (unit.Mission === MISSION_MOVE && (!Target_Legal(unit.NavCom) || this.Distance_Target(unit.NavCom) < CELL_LEPTON_W)) {
-                unit.Assign_Destination(TARGET_NONE)
-                unit.Enter_Idle_Mode()
+              } else {
+                unit.Assign_Destination(this.Target)
               }
             }
 
-            /*
-            **	If any member still has a valid NavCom then consider this
-            **	movement mission to still be in progress. This will ensure
-            **	that the members come to a complete stop before the next
-            **	mission commences. Without this, the team will prematurely
-            **	start on the next mission even when all members aren't yet
-            **	in their proper spot.
-            */
-            if (Target_Legal(unit.NavCom)) {
+            if (!wasform) {
               finished = false
             }
+          } else {
+            // The C++ asks for the team's own distance, not for the unit's, and a team stands nowhere: its Coord is always 0xFFFFFFFF.
+            if (unit.Mission === MISSION_MOVE && (!Target_Legal(unit.NavCom) || this.Distance_Target(unit.NavCom) < CELL_LEPTON_W)) {
+              unit.Assign_Destination(TARGET_NONE)
+              unit.Enter_Idle_Mode()
+            }
           }
 
-          unit = unit.Member
+          /*
+          **	If any member still has a valid NavCom then consider this
+          **	movement mission to still be in progress. This will ensure
+          **	that the members come to a complete stop before the next
+          **	mission commences. Without this, the team will prematurely
+          **	start on the next mission even when all members aren't yet
+          **	in their proper spot.
+          */
+          if (Target_Legal(unit.NavCom)) {
+            finished = false
+          }
         }
-      } else {
-        finished = false
+
+        unit = unit.Member
       }
     }
 
@@ -1537,65 +1521,6 @@ export class TeamClass extends AbstractClass {
     if (finished && this.IsMoving) {
       this.IsNextMission = true
     }
-  }
-
-  /** Orders members that fell behind to the one that is closest to the target, and the others to wait. Returns whether there are any. */
-  Lagging_Units(): boolean {
-    let unit = this.Member
-    let lag = false
-
-    // If it's in a formation move, then disable the check for
-    // laggers, 'cause they're all moving simultaneously.
-    if (unit !== null && unit.IsFormationMove) this.IsLagging = false
-
-    /*
-    ** If the IsLagging bit is not set, then obviously there are no lagging
-    ** units.
-    */
-    if (!this.IsLagging) return false
-
-    /*
-    **	Scan through all of the units, searching for units who are having
-    ** trouble keeping up with the pack.
-    */
-    while (unit !== null) {
-      if (_Is_It_Playing(unit)) {
-        let stray = Rule.StrayDistance
-        if (unit.What_Am_I() === RTTI_AIRCRAFT) {
-          stray *= 3
-        }
-
-        /*
-        ** If we find a unit who has fallen too far away from the center of
-        ** the pack, then we need to order that unit to catch up with the
-        ** first unit.
-        */
-        if (unit.Distance_Target(this.ClosestMember) > stray) {
-          if (!Target_Legal(unit.NavCom)) {
-            unit.Assign_Mission(MISSION_MOVE)
-            unit.Assign_Destination(this.ClosestMember)
-          }
-          lag = true
-        } else {
-          /*
-          ** We need to order all of the other units to hold their
-          ** position until all lagging units catch up.
-          */
-          if (unit.Mission !== MISSION_GUARD) {
-            unit.Assign_Mission(MISSION_GUARD)
-            unit.Assign_Destination(TARGET_NONE)
-          }
-        }
-      }
-      unit = unit.Member
-    }
-
-    /*
-    ** Once we have handled the loop we know whether there are any lagging
-    ** units or not.
-    */
-    this.IsLagging = lag
-    return lag
   }
 
   TMission_Unload(): number {
@@ -1931,7 +1856,7 @@ export class TeamClass extends AbstractClass {
     ** Now calculate the group's movement type and speed
     */
     if (this.Formation !== FORMATION_NONE) {
-      // TeamSpeed[group] and TeamMaxSpeed[group] in the C++. The group is 10 or more, so both lie behind the ends of these arrays.
+      // TeamSpeed[group] and TeamMaxSpeed[group] in the C++. The group is 10 or more, so both lie behind the player's ten, and nobody else reads them.
       let speed: number = SPEED_WHEEL
       let maxspeed: number = MPH_LIGHT_SPEED
       member = this.Member
@@ -1966,8 +1891,6 @@ export class TeamClass extends AbstractClass {
         }
         member = member.Member
       }
-      Write_Behind_TeamMaxSpeed(group + 10, speed) // TeamSpeed lies ten places behind TeamMaxSpeed.
-      Write_Behind_TeamMaxSpeed(group, maxspeed)
 
       /*
       ** Now that it's all calculated, assign the movement type and

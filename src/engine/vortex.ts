@@ -46,8 +46,6 @@ export class ChronalVortexClass {
   LightningRemap: Uint8Array = new Uint8Array(256)
   /** Is vortex currently active? */
   Active: boolean = false
-  /** Is the vortex winding down? */
-  StartShutdown: boolean = false
   /** Is the vortex about to hide from view? */
   StartHiding: boolean = false
   /** Is the vortex active but hidden? */
@@ -103,7 +101,6 @@ export class ChronalVortexClass {
     this.State = STATE_GROW
     this.Active = true
     this.Animate = 0
-    this.StartShutdown = false
     this.LastAttackFrame = Frame
     this.TargetObject = TARGET_NONE
     this.ZapFrame = 0
@@ -119,49 +116,19 @@ export class ChronalVortexClass {
     this.DesiredYDir = Random_Pick(-this.Speed, this.Speed)
   }
 
-  /** Makes the chronal vortex go away. */
-  Disappear(): void {
-    if (this.Hidden) {
-      this.Active = false
-    } else {
-      this.StartShutdown = true
-    }
-  }
-
   /** Makes the vortex hide. It might come back later. */
   Hide(): void {
-    if (!this.StartShutdown) {
-      this.StartHiding = true
-    }
+    this.StartHiding = true
   }
 
-  /** Makes a hidden vortex visible again. */
+  /** Makes a hidden vortex visible again. (The C++ can also turn back one that is about to hide, and end one that is to be seen. Only its keys for testing did that.) */
   Show(): void {
-    /*
-    ** Dont do anything if vortx is dying.
-    */
-    if (!this.StartShutdown) {
-      /*
-      ** If the vortex is hidden then show it again.
-      */
-      if (this.Hidden) {
-        this.Hidden = false
-        this.StartHiding = false
-        this.AnimateFrame = 0
-        this.State = STATE_GROW
-        this.XDir = 0
-        this.YDir = 0
-      } else {
-        /*
-        ** If the vortex is in the process of hiding then reverse it.
-        */
-        this.StartHiding = false
-        if (this.State === STATE_SHRINK) {
-          this.State = STATE_GROW
-          this.AnimateFrame = VORTEX_FRAMES - this.AnimateFrame
-        }
-      }
-    }
+    this.Hidden = false
+    this.StartHiding = false
+    this.AnimateFrame = 0
+    this.State = STATE_GROW
+    this.XDir = 0
+    this.YDir = 0
   }
 
   /** Stops the vortex without going through the hide animation. */
@@ -206,46 +173,32 @@ export class ChronalVortexClass {
             */
             this.AnimateFrame = 1
 
-            if (this.StartShutdown) {
+            if (this.StartHiding) {
               /*
-              ** Vortex is in the process of dying.
+              ** Vortex wants to hide.
               */
               if (this.State === STATE_SHRINK) {
+                /*
+                ** Hide the vortex now.
+                */
                 this.Set_Redraw()
-                this.Active = false
-                this.AnimateFrame = 0
+                this.StartHiding = false
+                this.Hidden = true
+                this.HiddenFrame = Frame
+                if (Random_Pick(0, 4) === 4) {
+                  this.Active = false
+                }
               } else {
+                /*
+                ** Start hiding the vortex.
+                */
                 this.Attack()
                 this.State = STATE_SHRINK
               }
             } else {
-              if (this.StartHiding) {
-                /*
-                ** Vortex wants to hide.
-                */
-                if (this.State === STATE_SHRINK) {
-                  /*
-                  ** Hide the vortex now.
-                  */
-                  this.Set_Redraw()
-                  this.StartHiding = false
-                  this.Hidden = true
-                  this.HiddenFrame = Frame
-                  if (Random_Pick(0, 4) === 4) {
-                    this.Disappear()
-                  }
-                } else {
-                  /*
-                  ** Start hiding the vortex.
-                  */
-                  this.Attack()
-                  this.State = STATE_SHRINK
-                }
-              } else {
-                this.Attack()
-                if (this.State === STATE_GROW) {
-                  this.State = STATE_ROTATE
-                }
+              this.Attack()
+              if (this.State === STATE_GROW) {
+                this.State = STATE_ROTATE
               }
             }
           } else {
@@ -487,18 +440,6 @@ export class ChronalVortexClass {
 
   Is_Active(): boolean {
     return this.Active
-  }
-
-  Get_Range(): number {
-    return this.Range
-  }
-
-  Get_Speed(): number {
-    return this.Speed
-  }
-
-  Get_Damage(): number {
-    return this.Damage
   }
 
   Set_Range(range: number): void {

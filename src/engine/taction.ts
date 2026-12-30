@@ -21,10 +21,9 @@
 import {
   AnimClass, HouseClass, ObjectClass, TeamTypeClass, TriggerClass, TriggerTokens,
   Aircraft, Buildings, BuildingTypes, G, HouseTypes, Infantry, Map, Rule, Scen, Session, TeamTypes, Theme, Triggers, TriggerTypes, TutorialText, Units,
-  As_TeamType, As_TriggerType, Cell_Coord, Detach_This_From_All, Do_Reinforcements, Find_Or_Make, Int_Times_Fixed, Is_Target_TeamType, Is_Target_TriggerType,
+  Cell_Coord, Detach_This_From_All, Do_Reinforcements, Find_Or_Make, Int_Times_Fixed,
   Play_Movie, Sound_Effect, Speak, type CCPtr,
   ANIM_LZ_SMOKE, HOUSE_NONE, MAP_CELL_TOTAL, MISSION_MISSILE, MZONE_CRUSHER, PCOLOR_GREEN, RTTI_SPECIAL, STATE_ENDGAME, STRUCT_MSLO, TEVENT_ANY,
-  NEED_BOOL, NEED_HOUSE, NEED_MOVIE, NEED_NONE, NEED_NUMBER, NEED_QUARRY, NEED_SOUND, NEED_SPECIAL, NEED_SPEECH, NEED_TEAM, NEED_THEME, NEED_TRIGGER, NEED_WAYPOINT,
   TACTION_1_SPECIAL, TACTION_ADD_TIMER, TACTION_ALL_HUNT, TACTION_AUTOCREATE, TACTION_BASE_BUILDING, TACTION_BEGIN_PRODUCTION, TACTION_CLEAR_GLOBAL,
   TACTION_CREATE_TEAM, TACTION_CREEP_SHADOW, TACTION_DESTROY_OBJECT, TACTION_DESTROY_TEAM, TACTION_DESTROY_TRIGGER, TACTION_DZ, TACTION_FIRE_SALE,
   TACTION_FORCE_TRIGGER, TACTION_FULL_SPECIAL, TACTION_LAUNCH_NUKES, TACTION_LOSE, TACTION_NONE, TACTION_PLAY_MOVIE, TACTION_PLAY_MUSIC, TACTION_PLAY_SOUND,
@@ -32,50 +31,6 @@ import {
   TACTION_SET_GLOBAL, TACTION_SET_TIMER, TACTION_START_TIMER, TACTION_STOP_TIMER, TACTION_SUB_TIMER, TACTION_TEXT_TRIGGER, TACTION_WIN,
   TICKS_PER_MINUTE, TPF_6PT_GRAD, TPF_FULLSHADOW, TPF_USE_GRAD_PAL, WARHEAD_AP,
 } from './all.ts'
-
-/*
-**	These are the text names for the various actions. If the action name ends with "..." then
-**	this means that additional data is probably required.
-*/
-const ActionText: readonly string[] = [
-  '-No Action-',
-  'Winner is...',
-  'Loser is...',
-  'Production Begins',
-  'Create Team...',
-  'Destroy All Teams',
-  'All to Hunt...',
-  'Reinforcement (team)...',
-  'Drop Zone Flare (waypoint)...',
-  'Fire Sale...',
-  'Play Movie...',
-  'Text Trigger (ID num)...',
-  'Destroy Trigger...',
-  'Autocreate Begins...',
-  '~don\'t use~',
-  'Allow Win',
-  'Reveal all map',
-  'Reveal around waypoint...',
-  'Reveal zone of waypoint...',
-  'Play sound effect...',
-  'Play music theme...',
-  'Play speech...',
-  'Force Trigger...',
-  'Timer Start',
-  'Timer Stop',
-  'Timer Extend (1/10th min)...',
-  'Timer Shorten (1/10th min)...',
-  'Timer Set (1/10th min)...',
-  'Global Set...',
-  'Global Clear...',
-  'Auto Base Building...',
-  'Grow shroud one \'step\'',
-  'Destroy attached building',
-  'Add 1-time special weapon...',
-  'Add repeating special weapon...',
-  'Preferred target...',
-  'Launch Nukes',
-]
 
 /*
 **	This elaborates the information necessary to carry out
@@ -100,21 +55,6 @@ export class TActionClass {
    */
   Data_Enum(): number {
     return (this.Data << 24) >> 24
-  }
-
-  /** Forgets a team type or a trigger type that is about to go. */
-  Detach_Target(target: number): void {
-    if (Is_Target_TeamType(target) && TeamTypes.Deref(this.Team) === As_TeamType(target)) {
-      this.Team = -1
-    }
-    if (Is_Target_TriggerType(target) && TriggerTypes.Deref(this.Trigger) === As_TriggerType(target)) {
-      this.Trigger = -1
-    }
-  }
-
-  /** The text of this action for a trigger's entry in the INI file. The C++ writes it into a buffer. */
-  Build_INI_Entry(): string {
-    return `${this.Action},${TeamTypes.Logical_ID(TeamTypes.Deref(this.Team))},${TriggerTypes.Logical_ID(TriggerTypes.Deref(this.Trigger))},${this.Data}`
   }
 
   /** Takes its values from the entry. */
@@ -556,85 +496,4 @@ export class TActionClass {
     }
     return success
   }
-}
-
-export function Action_From_Name(name: string | null): number {
-  if (name === null) {
-    return TACTION_NONE
-  }
-
-  for (let i = TACTION_NONE; i < ActionText.length; i++) {
-    if (name.toLowerCase() === ActionText[i]!.toLowerCase()) {
-      return i
-    }
-  }
-
-  return TACTION_NONE
-}
-
-export function Name_From_Action(action: number): string {
-  return ActionText[action]!
-}
-
-/** What kind of data an action needs. */
-export function Action_Needs(action: number): number {
-  switch (action) {
-    case TACTION_1_SPECIAL:
-    case TACTION_FULL_SPECIAL:
-      return NEED_SPECIAL
-
-    case TACTION_FIRE_SALE:
-    case TACTION_WIN:
-    case TACTION_LOSE:
-    case TACTION_ALL_HUNT:
-    case TACTION_BEGIN_PRODUCTION:
-    case TACTION_AUTOCREATE:
-      return NEED_HOUSE
-
-    case TACTION_BASE_BUILDING:
-      return NEED_BOOL
-
-    case TACTION_CREATE_TEAM:
-    case TACTION_DESTROY_TEAM:
-    case TACTION_REINFORCEMENTS:
-      return NEED_TEAM
-
-    case TACTION_FORCE_TRIGGER:
-    case TACTION_DESTROY_TRIGGER:
-      return NEED_TRIGGER
-
-    case TACTION_DZ:
-      return NEED_WAYPOINT
-
-    case TACTION_REVEAL_SOME:
-    case TACTION_REVEAL_ZONE:
-      return NEED_WAYPOINT
-
-    case TACTION_PLAY_MUSIC:
-      return NEED_THEME
-
-    case TACTION_PLAY_MOVIE:
-      return NEED_MOVIE
-
-    case TACTION_PLAY_SOUND:
-      return NEED_SOUND
-
-    case TACTION_PLAY_SPEECH:
-      return NEED_SPEECH
-
-    case TACTION_TEXT_TRIGGER:
-    case TACTION_ADD_TIMER:
-    case TACTION_SUB_TIMER:
-    case TACTION_SET_TIMER:
-    case TACTION_SET_GLOBAL:
-    case TACTION_CLEAR_GLOBAL:
-      return NEED_NUMBER
-
-    case TACTION_PREFERRED_TARGET:
-      return NEED_QUARRY
-
-    default:
-      break
-  }
-  return NEED_NONE
 }

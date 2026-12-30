@@ -19,8 +19,8 @@
 // Translated to TypeScript and changed: TRACKER.CPP.
 
 import {
-  Aircraft, Anims, As_TriggerType, Buildings, Bullets, ChronalVortex, Houses, Infantry, Logic, Map, Target_Legal, TeamTypes, Teams, Triggers,
-  TriggerTypes, Units, Vessels,
+  Aircraft, Anims, Buildings, Bullets, ChronalVortex, Houses, Infantry, Logic, Map, Target_Legal, Teams,
+  Units, Vessels,
 } from './all.ts'
 
 /** Lets go of an object everywhere. `all` is false when it only cloaks: then its friends still know it. */
@@ -31,9 +31,6 @@ export function Detach_This_From_All(target: number, all = true): void {
     }
     for (let index = 0; index < Teams.Count(); index++) {
       Teams.Ptr(index).Detach_Target_Bool(target, all)
-    }
-    for (let index = 0; index < TeamTypes.Count(); index++) {
-      TeamTypes.Ptr(index).Detach_Target_Bool(target, all)
     }
     for (let index = 0; index < Units.Count(); index++) {
       Units.Ptr(index).Detach_Target_Bool(target, all)
@@ -62,28 +59,5 @@ export function Detach_This_From_All(target: number, all = true): void {
     Logic.Detach_Target_Bool(target, all)
 
     ChronalVortex.Detach_Target(target)
-
-    /*
-    **	Removing a trigger type must also remove all triggers that are dependant
-    **	upon that type.
-    */
-    if (As_TriggerType(target) !== null) {
-      for (let index = 0; index < Triggers.Count(); index++) {
-        const tp = Triggers.Ptr(index)
-
-        if (TriggerTypes.Raw_Ptr(tp.Class).As_Target() === target) {
-          Detach_This_From_All(tp.As_Target())
-          tp.Delete()
-          index--
-        }
-      }
-    }
-
-    for (let index = 0; index < Triggers.Count(); index++) {
-      Triggers.Ptr(index).Detach_Target_Bool(target, all)
-    }
-    for (let index = 0; index < TriggerTypes.Count(); index++) {
-      TriggerTypes.Ptr(index).Detach_Target_Bool(target, all)
-    }
   }
 }

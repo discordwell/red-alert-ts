@@ -263,13 +263,6 @@ export class TriggerClass {
   As_Target(): number {
     return (RTTI_TRIGGER << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
   }
-
-  /** The only thing a trigger holds is its type, and that is never taken from it. */
-  Detach_Target_Bool(_target: number, _all: boolean = true): void {}
-
-  Name(): string {
-    return TriggerTypes.Raw_Ptr(this.Class).Name()
-  }
 }
 
 /** The first trigger of a type, or a new one if there is none. Null when the heap is full. */

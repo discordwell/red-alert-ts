@@ -66,22 +66,12 @@ export class SmudgeTypeClass extends ObjectTypeClass {
     this.IsBib = isbib
   }
 
-  Destruct_SmudgeType(): void {
-    this.Destruct_ObjectType()
-  }
-
   /** C++ new: null when the heap is full. */
   static New(...type: Parameters<SmudgeTypeClass['Construct_SmudgeType']>): SmudgeTypeClass | null {
     const object = SmudgeTypes.Allocate()
     if (object === null) return null
     object.Construct_SmudgeType(...type)
     return object
-  }
-
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_SmudgeType()
-    SmudgeTypes.Free(this)
   }
 
   /** The place in the heap is also the number of the type. */

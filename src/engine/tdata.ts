@@ -114,22 +114,12 @@ export class TerrainTypeClass extends ObjectTypeClass {
     this.Armor = ARMOR_WOOD
   }
 
-  Destruct_TerrainType(): void {
-    this.Destruct_ObjectType()
-  }
-
   /** C++ new: null when the heap is full. */
   static New(...type: Parameters<TerrainTypeClass['Construct_TerrainType']>): TerrainTypeClass | null {
     const object = TerrainTypes.Allocate()
     if (object === null) return null
     object.Construct_TerrainType(...type)
     return object
-  }
-
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_TerrainType()
-    TerrainTypes.Free(this)
   }
 
   /** The place in the heap is also the number of the type. */

@@ -19,11 +19,10 @@
 // Translated to TypeScript and changed: TEAMTYPE.CPP and its header.
 
 import {
-  AIRCRAFT_NONE, HOUSE_NONE, INFANTRY_NONE, NEED_FORMATION, NEED_HEX_NUMBER, NEED_MISSION, NEED_NONE, NEED_NUMBER, NEED_QUARRY, NEED_WAYPOINT, RTTI_TEAMTYPE,
-  TMISSION_ATTACK, TMISSION_ATT_WAYPT, TMISSION_COUNT, TMISSION_DO, TMISSION_FIRST, TMISSION_FORMATION, TMISSION_GUARD, TMISSION_LOOP, TMISSION_MOVE,
-  TMISSION_MOVECELL, TMISSION_NONE, TMISSION_PATROL, TMISSION_SET_GLOBAL, TMISSION_SPY, TXT_NONE, UNIT_NONE, VESSEL_NONE,
+  AIRCRAFT_NONE, HOUSE_NONE, INFANTRY_NONE, RTTI_TEAMTYPE,
+  TXT_NONE, UNIT_NONE, VESSEL_NONE,
   AbstractTypeClass, AircraftTypeClass, CCINIClass, G, HouseClass, HouseTypes, InfantryTypeClass, Random_Pick, TeamClass, TeamTypes, Teams, TechnoTypeClass,
-  TriggerTypes, UnitTypeClass, VesselTypeClass, As_TriggerType, Is_Target_TriggerType, type CCPtr,
+  UnitTypeClass, VesselTypeClass, type CCPtr,
 } from './all.ts'
 
 const stricmp = (a: string, b: string): number => (a.toLowerCase() === b.toLowerCase() ? 0 : 1)
@@ -157,21 +156,6 @@ export class TeamTypeClass extends AbstractTypeClass {
     return null
   }
 
-  static Mission_From_Name(name: string | null): number {
-    if (name !== null) {
-      for (let order = TMISSION_FIRST; order < TMISSION_COUNT; order++) {
-        if (stricmp(TeamTypeClass.TMissions[order]!, name) === 0) {
-          return order
-        }
-      }
-    }
-    return TMISSION_NONE
-  }
-
-  static Name_From_Mission(order: number): string {
-    return TeamTypeClass.TMissions[order]!
-  }
-
   /** Creates a team of this type. Null when there are as many as allowed, or when the heap is full. */
   Create_One_Of(): TeamClass | null {
     if (G.ScenarioInit || this.Number < this.MaxAllowed) {
@@ -228,12 +212,6 @@ export class TeamTypeClass extends AbstractTypeClass {
       }
     }
     return null
-  }
-
-  Detach_Target_Bool(target: number, _all: boolean = true): void {
-    if (Is_Target_TriggerType(target) && this.Trigger !== -1 && TriggerTypes.Deref(this.Trigger) === As_TriggerType(target)) {
-      this.Trigger = -1
-    }
   }
 
   static Read_INI(ini: CCINIClass): void {
@@ -372,97 +350,4 @@ export class TeamTypeClass extends AbstractTypeClass {
       this.Trigger = atoi(strtok(','))
     }
   }
-
-  static Write_INI(ini: CCINIClass): void {
-    ini.Clear('TeamTypes')
-    ini.Clear(TeamTypeClass.INI_Name())
-
-    /*
-    **	Now write all the team data out
-    */
-    for (let index = 0; index < TeamTypes.Count(); index++) {
-      const team = TeamTypes.Ptr(index)
-      ini.Put_String(TeamTypeClass.INI_Name(), team.IniName, team.Build_INI_Entry())
-    }
-  }
-
-  /** The text that Fill_In reads. */
-  Build_INI_Entry(): string {
-    let code = 0
-    code |= this.IsRoundAbout ? 0x0001 : 0
-    code |= this.IsSuicide ? 0x0002 : 0
-    code |= this.IsAutocreate ? 0x0004 : 0
-    code |= this.IsPrebuilt ? 0x0008 : 0
-    code |= this.IsReinforcable ? 0x0010 : 0
-
-    /*
-    **	Output the general data for this team type.
-    */
-    const trigger = TriggerTypes.Logical_ID(TriggerTypes.Deref(this.Trigger))
-    let buf = `${this.House},${code},${this.RecruitPriority},${this.InitNum},${this.MaxAllowed},${this.Origin},${trigger}`
-
-    /*
-    **	For every class in the team, record the class's name & desired count
-    */
-    buf += `,${this.ClassCount}`
-    for (let i = 0; i < this.ClassCount; i++) {
-      buf += `,${this.Members[i]!.Class!.IniName}:${this.Members[i]!.Quantity}`
-    }
-
-    /*
-    **	Record the # of missions, and each mission name & argument value.
-    */
-    buf += `,${this.MissionCount}`
-    for (let i = 0; i < this.MissionCount; i++) {
-      buf += `,${this.MissionList[i]!.Mission}:${this.MissionList[i]!.Data}`
-    }
-    return buf
-  }
-}
-
-/** The kind of data that a team mission needs. */
-export function TeamMission_Needs(tmtype: number): number {
-  switch (tmtype) {
-    /*
-    **	Requires a formation type.
-    */
-    case TMISSION_FORMATION:
-      return NEED_FORMATION
-
-    /*
-    **	Team mission requires a target quarry value.
-    */
-    case TMISSION_ATTACK:
-      return NEED_QUARRY
-
-    /*
-    **	Team mission requires a data value.
-    */
-    case TMISSION_MOVECELL:
-      return NEED_HEX_NUMBER
-
-    case TMISSION_SET_GLOBAL:
-    case TMISSION_GUARD:
-    case TMISSION_LOOP:
-      return NEED_NUMBER
-
-    /*
-    **	Team mission requires a waypoint.
-    */
-    case TMISSION_PATROL:
-    case TMISSION_MOVE:
-    case TMISSION_ATT_WAYPT:
-    case TMISSION_SPY:
-      return NEED_WAYPOINT
-
-    /*
-    **	Team mission requires a general mission type.
-    */
-    case TMISSION_DO:
-      return NEED_MISSION
-
-    default:
-      break
-  }
-  return NEED_NONE
 }

@@ -21,11 +21,11 @@
 
 import { INIClass } from '../formats/ini.ts'
 import {
-  ANIM_NONE, Anim_From_Name, Anim_Name, Armor_From_Name, ArmorName, As_ASCII, BULLET_COUNT, BULLET_FIRST, BULLET_NONE, BuildingTypeClass, BulletTypeClass,
-  CELL_LEPTON_W, CrateNames, Crate_From_Name, Fixed_From_ASCII, HOUSEF_ALLIES, HOUSEF_SOVIET, HOUSE_COUNT, HOUSE_FIRST, HouseTypeClass, Int_Times_Fixed,
-  OverlayTypeClass, Owner_From_Name, STRUCT_COUNT, STRUCT_FIRST, STRUCT_NONE, SourceName, Source_From_Name, TerrainTypeClass, Theaters, Theater_From_Name,
-  Theme, TriggerTypeClass, UNIT_NONE, UnitTypeClass, VOC_NONE, VQName, VQ_COUNT, VQ_FIRST, VQ_NONE, Voc_From_Name, Voc_Name, WARHEAD_COUNT, WARHEAD_FIRST,
-  WARHEAD_NONE, WEAPON_NONE, WarheadTypeClass, WeaponTypeClass, Weapon_From_Name, fixed,
+  Anim_From_Name, Anim_Name, Armor_From_Name, ArmorName, As_ASCII, BULLET_COUNT, BULLET_FIRST, BuildingTypeClass, BulletTypeClass,
+  CELL_LEPTON_W, Crate_From_Name, Fixed_From_ASCII, HouseTypeClass, Int_Times_Fixed,
+  OverlayTypeClass, Owner_From_Name, STRUCT_NONE, Source_From_Name, TerrainTypeClass, Theater_From_Name,
+  Theme, TriggerTypeClass, UNIT_NONE, UnitTypeClass, VQName, VQ_COUNT, VQ_FIRST, Voc_From_Name, Voc_Name, WARHEAD_COUNT, WARHEAD_FIRST,
+  WarheadTypeClass, Weapon_From_Name, fixed,
   type AnimType, type ArmorType, type BulletType, type CrateType, type HousesType, type LEPTON, type MPHType, type OverlayType, type SourceType,
   type TerrainType, type TheaterType, type ThemeType, type UnitType, type VQType, type VocType, type WarheadType, type WeaponType,
 } from './all.ts'
@@ -68,19 +68,10 @@ export class CCINIClass extends INIClass {
     return Int_Times_Fixed(CELL_LEPTON_W, result) & 0xFFFF
   }
 
-  Put_Lepton(section: string, entry: string, value: LEPTON): boolean {
-    return this.Put_Fixed(section, entry, fixed(value, CELL_LEPTON_W))
-  }
-
   /** A speed, written as 0 to 100. */
   Get_MPHType(section: string, entry: string, defvalue: MPHType): MPHType {
     const val = this.Get_Int(section, entry, Math.trunc((defvalue * 100) / 256))
     return _Scale_To_256(val)
-  }
-
-  Put_MPHType(section: string, entry: string, value: MPHType): boolean {
-    this.Put_Int(section, entry, Math.trunc((value * 100) / 256))
-    return true
   }
 
   /** Houses, one bit for each. */
@@ -94,47 +85,16 @@ export class CCINIClass extends INIClass {
     return ownable
   }
 
-  Put_Owners(section: string, entry: string, value: number): boolean {
-    const names: string[] = []
-    if ((value & HOUSEF_ALLIES) === HOUSEF_ALLIES) {
-      names.push('allies')
-      value &= ~HOUSEF_ALLIES
-    }
-    if ((value & HOUSEF_SOVIET) === HOUSEF_SOVIET) {
-      names.push('soviet')
-      value &= ~HOUSEF_SOVIET
-    }
-    for (let house = HOUSE_FIRST; house < HOUSE_COUNT; house++) {
-      if ((value & (1 << house)) !== 0) names.push(HouseTypeClass.As_Reference(house).Name())
-    }
-    if (names.length > 0) return this.Put_String(section, entry, names.join(','))
-    return true
-  }
-
   Get_ArmorType(section: string, entry: string, defvalue: ArmorType): ArmorType {
     return Armor_From_Name(this.Get_String(section, entry, ArmorName[defvalue]!))
-  }
-
-  Put_ArmorType(section: string, entry: string, value: ArmorType): boolean {
-    return this.Put_String(section, entry, ArmorName[value]!)
   }
 
   Get_VocType(section: string, entry: string, defvalue: VocType): VocType {
     return Voc_From_Name(this.Get_String(section, entry, Voc_Name(defvalue)))
   }
 
-  Put_VocType(section: string, entry: string, value: VocType): boolean {
-    if (value === VOC_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, Voc_Name(value))
-  }
-
   Get_AnimType(section: string, entry: string, defvalue: AnimType): AnimType {
     return Anim_From_Name(this.Get_String(section, entry, Anim_Name(defvalue)))
-  }
-
-  Put_AnimType(section: string, entry: string, value: AnimType): boolean {
-    if (value === ANIM_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, Anim_Name(value))
   }
 
   Get_UnitType(section: string, entry: string, defvalue: UnitType): UnitType {
@@ -143,20 +103,10 @@ export class CCINIClass extends INIClass {
     return UnitTypeClass.From_Name(this.Get_String(section, entry, def))
   }
 
-  Put_UnitType(section: string, entry: string, value: UnitType): boolean {
-    if (value === UNIT_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, UnitTypeClass.As_Reference(value).Name())
-  }
-
   Get_WeaponType(section: string, entry: string, defvalue: WeaponType): WeaponType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return Weapon_From_Name(buffer)
     return defvalue
-  }
-
-  Put_WeaponType(section: string, entry: string, value: WeaponType): boolean {
-    if (value === WEAPON_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, WeaponTypeClass.As_Pointer(value)!.Name())
   }
 
   Get_WarheadType(section: string, entry: string, defvalue: WarheadType): WarheadType {
@@ -169,19 +119,10 @@ export class CCINIClass extends INIClass {
     return defvalue
   }
 
-  Put_WarheadType(section: string, entry: string, value: WarheadType): boolean {
-    if (value === WARHEAD_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, WarheadTypeClass.As_Pointer(value)!.Name())
-  }
-
   Get_OverlayType(section: string, entry: string, defvalue: OverlayType): OverlayType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return OverlayTypeClass.From_Name(buffer)
     return defvalue
-  }
-
-  Put_OverlayType(section: string, entry: string, value: OverlayType): boolean {
-    return this.Put_String(section, entry, OverlayTypeClass.As_Reference(value).Name())
   }
 
   Get_BulletType(section: string, entry: string, defvalue: BulletType): BulletType {
@@ -194,19 +135,10 @@ export class CCINIClass extends INIClass {
     return defvalue
   }
 
-  Put_BulletType(section: string, entry: string, value: BulletType): boolean {
-    if (value === BULLET_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, BulletTypeClass.As_Reference(value).Name())
-  }
-
   Get_HousesType(section: string, entry: string, defvalue: HousesType): HousesType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return HouseTypeClass.From_Name(buffer)
     return defvalue
-  }
-
-  Put_HousesType(section: string, entry: string, value: HousesType): boolean {
-    return this.Put_String(section, entry, HouseTypeClass.As_Reference(value).Name())
   }
 
   Get_VQType(section: string, entry: string, defvalue: VQType): VQType {
@@ -219,19 +151,10 @@ export class CCINIClass extends INIClass {
     return defvalue
   }
 
-  Put_VQType(section: string, entry: string, value: VQType): boolean {
-    if (value === VQ_NONE) return this.Put_String(section, entry, '<none>')
-    return this.Put_String(section, entry, VQName[value]!)
-  }
-
   Get_TheaterType(section: string, entry: string, defvalue: TheaterType): TheaterType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return Theater_From_Name(buffer)
     return defvalue
-  }
-
-  Put_TheaterType(section: string, entry: string, value: TheaterType): boolean {
-    return this.Put_String(section, entry, Theaters[value]!.Name)
   }
 
   Get_TriggerType(section: string, entry: string): TriggerTypeClass | null {
@@ -240,18 +163,10 @@ export class CCINIClass extends INIClass {
     return null
   }
 
-  Put_TriggerType(section: string, entry: string, value: TriggerTypeClass | null): boolean {
-    return this.Put_String(section, entry, value!.Name())
-  }
-
   Get_ThemeType(section: string, entry: string, defvalue: ThemeType): ThemeType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return Theme.From_Name(buffer)
     return defvalue
-  }
-
-  Put_ThemeType(section: string, entry: string, value: ThemeType): boolean {
-    return this.Put_String(section, entry, Theme.Base_Name(value))
   }
 
   Get_SourceType(section: string, entry: string, defvalue: SourceType): SourceType {
@@ -260,28 +175,16 @@ export class CCINIClass extends INIClass {
     return defvalue
   }
 
-  Put_SourceType(section: string, entry: string, value: SourceType): boolean {
-    return this.Put_String(section, entry, SourceName[value]!)
-  }
-
   Get_CrateType(section: string, entry: string, defvalue: CrateType): CrateType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return Crate_From_Name(buffer)
     return defvalue
   }
 
-  Put_CrateType(section: string, entry: string, value: CrateType): boolean {
-    return this.Put_String(section, entry, CrateNames[value]!)
-  }
-
   Get_TerrainType(section: string, entry: string, defvalue: TerrainType): TerrainType {
     const buffer = this.Get_String(section, entry, '')
     if (buffer !== '') return TerrainTypeClass.From_Name(Tokens(buffer)[0] ?? '')
     return defvalue
-  }
-
-  Put_TerrainType(section: string, entry: string, value: TerrainType): boolean {
-    return this.Put_String(section, entry, TerrainTypeClass.As_Reference(value).Name())
   }
 
   /** Buildings, one bit for each. There is room for 32: building 32 takes the bit of building 0, and so on. */
@@ -294,14 +197,5 @@ export class CCINIClass extends INIClass {
       if (building !== STRUCT_NONE) pre |= 1 << building
     }
     return pre
-  }
-
-  Put_Buildings(section: string, entry: string, value: number): boolean {
-    const names: string[] = []
-    const maxi = Math.min(32, STRUCT_COUNT)
-    for (let index = STRUCT_FIRST; index < maxi; index++) {
-      if ((value & (1 << index)) !== 0) names.push(BuildingTypeClass.As_Reference(index).IniName)
-    }
-    return this.Put_String(section, entry, names.join(','))
   }
 }

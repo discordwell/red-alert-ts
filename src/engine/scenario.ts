@@ -25,18 +25,18 @@ import {
   AftermathINI, AircraftClass, AnimClass, ATTACH_GENERAL, ATTACH_HOUSE, ATTACH_MAP, Base, BuildingClass, Buildings, BuildingTypeClass, BulletClass,
   CarryoverClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_X, Cell_Y, CurrentObject, DESCRIP_MAX, DIFF_EASY, DIFF_NORMAL, DIR_N, Distance, FACING_E,
   FACING_N, FACING_NE, FACING_NW, FACING_S, FACING_SE, FACING_SW, FACING_W, FactoryClass, Find_Or_Make, fixed, G, GAME_NORMAL, GAME_SKIRMISH,
-  GRAYFADETIME, HOUSE_COUNT, HOUSE_FIRST, HOUSE_GREECE, HOUSE_JP, HOUSE_MULTI1, HOUSE_SPAIN, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTriggers,
-  HouseTypeClass, Infantry, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_GENERAL, INFANTRY_SPY, INFANTRY_THIEF, InfantryClass,
-  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Is_Available, Load_Alloc_Data, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers, Multi_Score_Presentation,
+  GRAYFADETIME, HOUSE_COUNT, HOUSE_FIRST, HOUSE_GREECE, HOUSE_MULTI1, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTriggers,
+  Infantry, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_GENERAL, INFANTRY_SPY, INFANTRY_THIEF, InfantryClass,
+  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Load_Alloc_Data, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers, Multi_Score_Presentation,
   MAX_PLAYERS, MISSION_GUARD, MISSION_GUARD_AREA, MOUSE_NORMAL, MULTI_ONLY, MZONEF_ALL, NameIDOverride, NameOverride, ObjectClass, Options, OverlayClass, Percent_Chance, Random_Pick,
-  RandomClass, RandomNumber, RESFACTOR, RTTI_INFANTRY, Rule, RuleINI, Saturate, Scen, SCEN_DIR_EAST, SCEN_DIR_NONE, SCEN_DIR_WEST,
-  SCEN_PLAYER_GREECE, SCEN_PLAYER_JP, SCEN_PLAYER_SPAIN, SCEN_PLAYER_USSR, SCEN_VAR_A, SCEN_VAR_COUNT, SCEN_VAR_FIRST, SCEN_VAR_NONE, Score, Session,
+  RandomClass, RandomNumber, RESFACTOR, RTTI_INFANTRY, Rule, RuleINI, Saturate, Scen,
+  Score, Session,
   SmudgeClass, Speak, Special, SPEED_TRACK, STRUCT_LARVA1, STRUCT_LARVA2, STRUCT_QUEEN, TACTION_ALLOWWIN, TeamClass, TeamTypeClass, TechnoClass,
   TemplateClass, TerrainClass, TEVENT_GLOBAL_CLEAR, TEVENT_GLOBAL_SET, Text_String, THEATER_TEMPERATE, Theme, THEME_FIRST, THEME_NONE, THEME_QUIET,
   TICKS_PER_MINUTE, TICKS_PER_SECOND, TriggerClass, Triggers, TriggerTypeClass, TriggerTypes, TTimerClass, TXT_COMPUTER, UNIT_ANT1, UNIT_ANT2,
   UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP, UNIT_LTANK, UNIT_MCV, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_V2_LAUNCHER,
   UnitClass, Units, UnitTypeClass, Untranslated, VesselClass, Vessels, VOC_NONE, VOX_ACCOMPLISHED, VOX_FAIL, VQ_NONE, WAYPT_COUNT, WAYPT_HOME,
-  WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type LayerClass, type Ref,
+  WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type LayerClass,
 } from './all.ts'
 
 /** From the build level that is chosen for a game of several players to the technology level of its houses. */
@@ -157,88 +157,6 @@ export class ScenarioClass {
       return previous
     }
     return false
-  }
-
-  Set_Scenario_Name_Int_Scenarioplayertype_Scenariodirtype_Scenariovartype(scenario: number, player: number, dir: number = SCEN_DIR_NONE, variation: number = SCEN_VAR_NONE): void {
-    this.Scenario = scenario
-
-    /*
-    ** Set the player-type value.
-    */
-    let house = HOUSE_MULTI1
-    switch (player) {
-      case SCEN_PLAYER_SPAIN:
-        house = HOUSE_SPAIN
-        break
-
-      case SCEN_PLAYER_GREECE:
-        house = HOUSE_GREECE
-        break
-
-      case SCEN_PLAYER_USSR:
-        house = HOUSE_USSR
-        break
-
-      case SCEN_PLAYER_JP:
-        house = HOUSE_JP
-        break
-    }
-    const c_player = String.fromCharCode(HouseTypeClass.As_Reference(house).Prefix)
-
-    /*
-    ** Set the directional character value.
-    ** If SCEN_DIR_NONE is specified, randomly pick a direction; otherwise, use 'E' or 'W'
-    */
-    let c_dir: string
-    switch (dir) {
-      case SCEN_DIR_EAST:
-        c_dir = 'E'
-        break
-
-      case SCEN_DIR_WEST:
-        c_dir = 'W'
-        break
-
-      default:
-        c_dir = Percent_Chance(50) ? 'W' : 'E'
-        break
-    }
-
-    /*
-    ** Set the variation value.
-    */
-    const number = String(scenario).padStart(2, '0')
-    let c_var: string
-    if (variation === SCEN_VAR_NONE) {
-      /*
-      ** Find which variations are available for this scenario
-      */
-      let i: number
-      for (i = SCEN_VAR_FIRST; i < SCEN_VAR_COUNT; i++) {
-        if (!Is_Available(`SC${c_player}${number}${c_dir}${'ABCD'[i]}.INI`)) {
-          break
-        }
-      }
-
-      if (i === SCEN_VAR_FIRST) {
-        c_var = 'X' // indicates an error
-      } else {
-        c_var = 'ABCD'[Random_Pick(0, i - 1)]!
-      }
-    } else {
-      c_var = 'ABCD'[variation] ?? 'L'
-    }
-
-    /*
-    ** generate the filename
-    */
-    if (scenario < 100) {
-      this.ScenarioName = `SC${c_player}${number}${c_dir}${c_var}.INI`
-    } else {
-      const first = String.fromCharCode(((scenario / 36) | 0) + 65)
-      const second = (scenario % 36).toString(36).toUpperCase()
-      this.ScenarioName = `SC${c_player}${first}${second}${c_dir}${c_var}.INI`
-    }
   }
 
   Set_Scenario_Name_Char(name: string): void {
@@ -428,20 +346,6 @@ export function Fill_In_Data(): void {
   Scen.BridgeCount = Map.Intact_Bridge_Count()
 
   Map.All_To_Look(true)
-}
-
-/** Fill in an inferred data from the game state, after a game has been loaded. */
-export function Post_Load_Game(load_multi: number): void {
-  //
-  // Do NOT call Overpass if we're loading a multiplayer game; it calls the
-  // random # generator, which throws the games out of sync if they were
-  // saved on different frame #'s.
-  //
-  if (!load_multi) {
-    Map.Overpass()
-  }
-  Scen.BridgeCount = Map.Intact_Bridge_Count()
-  Map.Zone_Reset(MZONEF_ALL)
 }
 
 /** Clears all data in preparation for scenario load. IsToInherit is not among it: a mission that does not say keeps that of the one before. */
@@ -973,9 +877,6 @@ export function Read_Scenario_INI(fname: string): boolean {
   G.ScenarioInit--
   return true
 }
-
-/** Only the editor writes missions. In a build without it, this does nothing in the C++ too. */
-export function Write_Scenario_INI(_fname: string): void {}
 
 /** Assigns multiplayer houses to various players. PlayerPtr is also set here. */
 export function Assign_Houses(): void {
@@ -1550,36 +1451,4 @@ function Clip_Move(cell: number, facing: number, dist: number): number {
   if (y < ymin) y = ymin
 
   return XY_Cell(x, y)
-}
-
-export function Disect_Scenario_Name(name: string, scenario: Ref<number>, player: Ref<number>, dir: Ref<number>, variation: Ref<number>): void {
-  /*
-  **	Fetch the scenario number.
-  */
-  scenario.Value = Scenario_Number(name.slice(3, 5).toUpperCase())
-
-  /*
-  **	Fetch the scenario player (side).
-  */
-  const side = name.charCodeAt(2)
-  player.Value = SCEN_PLAYER_GREECE
-  if (side === HouseTypeClass.As_Reference(HOUSE_SPAIN).Prefix) {
-    player.Value = SCEN_PLAYER_SPAIN
-  }
-  if (side === HouseTypeClass.As_Reference(HOUSE_GREECE).Prefix) {
-    player.Value = SCEN_PLAYER_GREECE
-  }
-  if (side === HouseTypeClass.As_Reference(HOUSE_USSR).Prefix) {
-    player.Value = SCEN_PLAYER_USSR
-  }
-
-  /*
-  **	Fetch the direction.
-  */
-  dir.Value = name[5] === 'E' ? SCEN_DIR_EAST : SCEN_DIR_WEST
-
-  /*
-  **	Fetch the variation.
-  */
-  variation.Value = name.charCodeAt(6) - 65 + SCEN_VAR_A
 }

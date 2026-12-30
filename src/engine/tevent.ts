@@ -30,45 +30,6 @@ import {
   TEVENT_NONE, TEVENT_NUNITS_DESTROYED, TEVENT_PLAYER_ENTERED, TEVENT_SPIED, TEVENT_THIEVED, TEVENT_TIME, TEVENT_UNITS_DESTROYED,
 } from './all.ts'
 
-/*
-**	This is the text name for all of the trigger events. These are used by the scenario editor
-*/
-const EventText: readonly string[] = [
-  '-No Event-',
-  'Entered by...',
-  'Spied by...',
-  'Thieved by...',
-  'Discovered by player',
-  'House Discovered...',
-  'Attacked by anybody',
-  'Destroyed by anybody',
-  'Any Event',
-  'Destroyed, Units, All...',
-  'Destroyed, Buildings, All...',
-  'Destroyed, All...',
-  'Credits exceed (x100)...',
-  'Elapsed Time (1/10th min)...',
-  'Mission Timer Expired',
-  'Destroyed, Buildings, #...',
-  'Destroyed, Units, #...',
-  'No Factories left',
-  'Civilians Evacuated',
-  'Build Building Type...',
-  'Build Unit Type...',
-  'Build Infantry Type...',
-  'Build Aircraft Type...',
-  'Leaves map (team)...',
-  'Zone Entry by...',
-  'Crosses Horizontal Line...',
-  'Crosses Vertical Line...',
-  'Global is set...',
-  'Global is clear...',
-  'Destroyed, Fakes, All...',
-  'Low Power...',
-  'All bridges destroyed',
-  'Building exists...',
-]
-
 /** What the original's `strtok(NULL, ",")` gives, one after the other: the values of a trigger's entry. As there, an empty one is passed over. */
 export class TriggerTokens {
   private readonly Tokens: string[]
@@ -385,11 +346,6 @@ export class TEventClass {
     return true
   }
 
-  /** The text of this event for a trigger's entry in the INI file. The C++ writes it into a buffer. */
-  Build_INI_Entry(): string {
-    return `${this.Event},${TeamTypes.Logical_ID(TeamTypes.Deref(this.Team))},${this.Data}`
-  }
-
   /** Takes its values from the entry. */
   Read_INI(tokens: TriggerTokens): void {
     switch (G.NewINIFormat) {
@@ -474,22 +430,6 @@ export function Event_Needs(event: number): number {
       break
   }
   return NEED_NONE
-}
-
-export function Event_From_Name(name: string | null): number {
-  if (name !== null) {
-    for (let i = TEVENT_NONE; i < EventText.length; i++) {
-      if (name.toLowerCase() === EventText[i]!.toLowerCase()) {
-        return i
-      }
-    }
-  }
-
-  return TEVENT_NONE
-}
-
-export function Name_From_Event(event: number): string {
-  return EventText[event]!
 }
 
 /** What an event can be attached to: ATTACH_ bits. */

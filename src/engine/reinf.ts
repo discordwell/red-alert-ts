@@ -19,9 +19,9 @@
 // Translated to TypeScript and changed: REINF.CPP.
 
 import {
-  AIRCRAFT_MIG, AIRCRAFT_TRANSPORT, AIRCRAFT_YAK, DIR_MAX, DIR_N, FACING_COUNT, FACING_N, INFANTRY_NONE, INFANTRY_TANYA, MISSION_GUARD, MISSION_UNLOAD, MOVE_OK, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, SOURCE_EAST, SOURCE_NONE, SOURCE_NORTH, SOURCE_SOUTH, SOURCE_WEST, SPEED_WINGED, STRUCT_AIRSTRIP, TARGET_NONE, TEMPLATE_HILL01, TMISSION_ATT_WAYPT, TMISSION_MOVECELL, TMISSION_NONE, TMISSION_UNLOAD, UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, VOX_REINFORCEMENTS, WAYPT_REINF,
+  AIRCRAFT_MIG, AIRCRAFT_TRANSPORT, AIRCRAFT_YAK, DIR_MAX, DIR_N, FACING_COUNT, FACING_N, INFANTRY_NONE, INFANTRY_TANYA, MISSION_GUARD, MISSION_UNLOAD, MOVE_OK, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, SOURCE_EAST, SOURCE_NONE, SOURCE_NORTH, SOURCE_SOUTH, SOURCE_WEST, SPEED_WINGED, STRUCT_AIRSTRIP, TARGET_NONE, TEMPLATE_HILL01, TMISSION_ATT_WAYPT, TMISSION_UNLOAD, UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, VOX_REINFORCEMENTS,
   Adjacent_Cell, Aircraft, AircraftClass, AircraftTypeClass, AircraftTypes, BuildingClass, Cell_Coord, Facing_Dir, FootClass, G, HouseClass, HouseTypes, Houses, Map, Random_Pick, Scen, Speak, TeamClass, TeamTypeClass, TechnoClass, TechnoTypeClass, UnitClass, UnitTypes,
-  type AircraftType, type CELL, type InfantryType, type MissionType, type TeamMissionType,
+  type AircraftType, type CELL, type InfantryType, type MissionType,
 } from './all.ts'
 
 /** Lets the group that begins with `group` come out of a building or a transport. */
@@ -377,57 +377,6 @@ export function Do_Reinforcements(teamtype: TeamTypeClass | null): boolean {
   }
 
   return true
-}
-
-/**
- * Brings on a reinforcement that no trigger of the mission has foreseen, such as another harvester. `another` is the transport if it
- * must be a certain one, and `argument` belongs to `mission`.
- */
-export function Create_Special_Reinforcement(house: HouseClass | null, type: TechnoTypeClass | null, another: TechnoTypeClass | null, mission: TeamMissionType = TMISSION_NONE, argument = 0): boolean {
-  if (house !== null && type !== null) {
-    const team = TeamTypeClass.New()
-
-    if (team !== null) {
-      /*
-      **	If there is no overridden mission assign to this special reinforcement, then
-      **	we must assign something. If not, the reinforcement will just sit at the edge
-      **	of the map.
-      */
-      if (another === null && mission === TMISSION_NONE) {
-        mission = TMISSION_MOVECELL
-        argument = Map.Calculated_Cell(house.Control.Edge)
-      }
-
-      /*
-      **	Fill in the team characteristics.
-      */
-      team.IniName = 'TEMP'
-      team.IsReinforcable = false
-      team.IsTransient = true
-      team.ClassCount = 1
-      team.Members[0]!.Class = type
-      team.Members[0]!.Quantity = 1
-      team.MissionCount = 1
-      if (mission === TMISSION_NONE) {
-        team.MissionList[0]!.Mission = TMISSION_UNLOAD
-        team.MissionList[0]!.Data = WAYPT_REINF
-      } else {
-        team.MissionList[0]!.Mission = mission
-        team.MissionList[0]!.Data = argument
-      }
-      team.House = HouseTypes.Raw_Ptr(house.Class).House
-      if (another !== null) {
-        team.ClassCount++
-        team.Members[1]!.Class = another
-        team.Members[1]!.Quantity = 1
-      }
-
-      const ok = Do_Reinforcements(team)
-      if (!ok) team.Delete()
-      return ok
-    }
-  }
-  return false
 }
 
 /** Creates the aircraft of an air strike, puts them at the edge of the map and gives them their orders. Returns how many there are. */

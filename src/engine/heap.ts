@@ -91,10 +91,6 @@ export class TFixedIHeapClass<T extends object> {
     return object === null ? -1 : (this.Places.get(object) ?? -1)
   }
 
-  Logical_ID(object: T | null): number {
-    return object === null ? -1 : this.ActivePointers.indexOf(object)
-  }
-
   /** The object at position `index` of the active ones. */
   Ptr(index: number): T {
     return this.ActivePointers[index]!

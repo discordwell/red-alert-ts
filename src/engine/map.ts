@@ -23,12 +23,12 @@ import { LCWStraw } from '../formats/lcw.ts'
 import type { Straw } from '../formats/straw.ts'
 import {
   ANIM_NAPALM3, AnimClass, Cell_Coord, CELL_LEPTON_W, Cell_X, Cell_Y, CellClass, CLOAKED, Coord_Cell, CrateClass, Detach_This_From_All, DisplayClass, Distance, Frame, G,
-  GAME_NORMAL, GScreenClass, HOUSE_COUNT, HOUSE_FIRST, HouseClass, Houses, Int_Times_Fixed, Is_Target_Trigger, As_Target_Cell, As_Trigger, LAND_RIVER, LAND_WATER, LAYER_GROUND,
+  GAME_NORMAL, GScreenClass, HouseClass, Houses, Int_Times_Fixed, Is_Target_Trigger, As_Target_Cell, As_Trigger, LAND_RIVER, LAND_WATER, LAYER_GROUND,
   Map, MAP_CELL_H, MAP_CELL_TOTAL, MAP_CELL_W, MAP_REGION_WIDTH, MapTriggers, MZONE_CRUSHER, MZONE_DESTROYER, MZONE_NORMAL, MZONE_WATER, MZONEF_ALL, MZONEF_CRUSHER,
   MZONEF_DESTROYER, MZONEF_NORMAL, MZONEF_WATER, ObjectClass, OVERLAY_NONE, OverlayTypeClass, Random_Pick, REFRESH_EOL, REGION_HEIGHT, REGION_WIDTH, RTTI_BUILDING, Rule, Scen,
   Session, Shake_The_Screen, Special, SPEED_FLOAT, SPEED_TRACK, TEMPLATE_BRIDGE1, TEMPLATE_BRIDGE1D, TEMPLATE_BRIDGE1H, TEMPLATE_BRIDGE2, TEMPLATE_BRIDGE2D, TEMPLATE_BRIDGE2H,
   TEMPLATE_BRIDGE_1A, TEMPLATE_BRIDGE_1B, TEMPLATE_BRIDGE_1C, TEMPLATE_BRIDGE_2A, TEMPLATE_BRIDGE_2B, TEMPLATE_BRIDGE_2C, TEMPLATE_BRIDGE_3A, TEMPLATE_BRIDGE_3B, TEMPLATE_BRIDGE_3C,
-  TEMPLATE_BRIDGE_3D, TEMPLATE_BRIDGE_3E, TEMPLATE_BRIDGE_3F, TechnoClass, TemplateClass, TemplateTypeClass, TICKS_PER_MINUTE, Triggers, WARHEAD_HE, XY_Cell, ZONE_NONE, type Ref,
+  TEMPLATE_BRIDGE_3D, TEMPLATE_BRIDGE_3E, TEMPLATE_BRIDGE_3F, TechnoClass, TemplateClass, TemplateTypeClass, TICKS_PER_MINUTE, Triggers, WARHEAD_HE, XY_Cell,
 } from './all.ts'
 
 /** Offsets of the cells around a cell, from the inside out. */
@@ -154,10 +154,6 @@ export class MapClass extends GScreenClass {
     this.Array = Array.from({ length: this.Size }, (_, index) => New_Cell(index))
   }
 
-  Free_Cells(): void {
-    this.Array = []
-  }
-
   Init_Cells(): void {
     this.TotalValue = 0
     for (let index = 0; index < MAP_CELL_TOTAL; index++) {
@@ -189,18 +185,6 @@ export class MapClass extends GScreenClass {
       if (!this.Array[newcell]!.IsMapped) {
         Map.Map_Cell(newcell, house)
       }
-    })
-  }
-
-  Shroud_From(cell: number, sightrange: number): void {
-    /*
-    **	Units that are off-map cannot sight.
-    */
-    if (!this.In_Radar(cell)) return
-    if (sightrange === 0 || sightrange > Rule.GapShroudRadius) return
-
-    Scan_Radius(cell, sightrange, 0, (newcell) => {
-      Map.Shroud_Cell(newcell)
     })
   }
 
@@ -755,23 +739,6 @@ export class MapClass extends GScreenClass {
     return 0
   }
 
-  /** Whose base is near the cell, and in which part of the base the cell lies. */
-  Base_Region(cell: number, house: Ref<number>, zone: Ref<number>): boolean {
-    if (cell >>> 0 < MAP_CELL_TOTAL && this.In_Radar(cell)) {
-      for (house.Value = HOUSE_FIRST; house.Value < HOUSE_COUNT; house.Value++) {
-        const h = HouseClass.As_Pointer(house.Value)
-
-        if (h !== null && h.IsActive && !h.IsDefeated && h.Center !== 0) {
-          zone.Value = h.Which_Zone_Cell(cell)
-          if (zone.Value !== ZONE_NONE) {
-            return true
-          }
-        }
-      }
-    }
-    return false
-  }
-
   Destroy_Bridge_At(cell: number): boolean {
     if (this.In_Radar(cell) && !Special.IsCaptureTheFlag) {
       const cellptr = this.Array[cell]!
@@ -1038,9 +1005,5 @@ export class MapClass extends GScreenClass {
       }
     }
     this.Flag_To_Redraw(true)
-  }
-
-  ID(ptr: CellClass): number {
-    return ptr.ID
   }
 }
