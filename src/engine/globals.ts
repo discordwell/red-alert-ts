@@ -76,9 +76,8 @@ export const MissionControl = Array.from({ length: MISSION_COUNT }, () => new Mi
 /** The objects that the player has selected. */
 export const CurrentObject: ObjectClass[] = []
 const MAX_EVENTS = 64
-/** Orders given in this tick, and orders that wait for theirs. */
+/** The orders that the player has given since the last tick. */
 export const OutList = new QueueClass<EventClass>(MAX_EVENTS)
-export const DoList = new QueueClass<EventClass>(MAX_EVENTS * 64)
 
 export const HouseTriggers: TriggerClass[][] = Array.from({ length: HOUSE_COUNT }, () => [])
 export const MapTriggers: TriggerClass[] = []

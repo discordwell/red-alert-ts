@@ -1008,9 +1008,6 @@ export function Handle_View(view: number, action = 0): void {
   }
 }
 
-/** Everything lies in the folder of the game, so no CD is ever missing. The build of the original that is compared here thinks so too. */
-export const Force_CD_Available = (_cd: number): boolean => true
-
 /** CrateType by its name. */
 export function Crate_From_Name(name: string | null): number {
   if (name !== null) {

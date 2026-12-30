@@ -28,25 +28,6 @@ export function Set_Frame(value: number): void {
 /** What `Started` holds while a timer stands still: the C++ value 0xFFFFFFFF, as a signed integer. */
 const STOPPED = -1
 
-/** Counts up by one for each game tick: the C++ `TTimerClass<FrameTimerClass>`. The game never stops one. */
-export class TTimerClass {
-  Started: number
-
-  constructor(set = 0) {
-    this.Started = (Frame - set) | 0
-  }
-
-  /** C++ `timer = value`. */
-  Set(value: number): void {
-    this.Started = (Frame - value) | 0
-  }
-
-  /** Setting it to one more than Frame gives STOPPED by accident, in C++ too. */
-  Value(): number {
-    return this.Started === STOPPED ? 0 : (Frame - this.Started) >>> 0
-  }
-}
-
 /**
  * Counts down to zero by one for each game tick: the C++ `CDTimerClass<FrameTimerClass>`.
  *

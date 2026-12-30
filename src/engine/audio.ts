@@ -356,11 +356,6 @@ export const Speech: readonly string[] = [
   'LOAD1', // VOX_LOAD1
 ]
 
-export function Speech_Name(speech: number): string {
-  if (speech === VOX_NONE) return 'none'
-  return Speech[speech]!
-}
-
 /** Whether the message is heard, waits or is dropped depends on the one that speaks. So SpeechClass of the browser decides it. */
 export function Speak(voice: number): void {
   if (Options.Volume !== 0 && G.SampleType !== SAMPLE_NONE && voice !== VOX_NONE) SoundQueue.push({ What: 'Speak', voice })
@@ -371,9 +366,4 @@ export function Speak_AI(): void {}
 
 export function Stop_Speaking(): void {
   if (G.SampleType !== SAMPLE_NONE) SoundQueue.push({ What: 'Stop_Speaking' })
-}
-
-/** The engine never waits for a voice: loops such as the one in EventClass::Execute would not end. Whoever shows the end of a mission waits. */
-export function Is_Speaking(): boolean {
-  return false
 }

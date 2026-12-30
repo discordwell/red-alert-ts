@@ -33,7 +33,7 @@ import {
   Score, Session,
   SmudgeClass, Speak, Special, SPEED_TRACK, STRUCT_LARVA1, STRUCT_LARVA2, STRUCT_QUEEN, TACTION_ALLOWWIN, TeamClass, TeamTypeClass, TechnoClass,
   TemplateClass, TerrainClass, TEVENT_GLOBAL_CLEAR, TEVENT_GLOBAL_SET, Text_String, THEATER_TEMPERATE, Theme, THEME_FIRST, THEME_NONE, THEME_QUIET,
-  TICKS_PER_MINUTE, TICKS_PER_SECOND, TriggerClass, Triggers, TriggerTypeClass, TriggerTypes, TTimerClass, TXT_COMPUTER, UNIT_ANT1, UNIT_ANT2,
+  TICKS_PER_MINUTE, TICKS_PER_SECOND, TriggerClass, Triggers, TriggerTypeClass, TriggerTypes, TXT_COMPUTER, UNIT_ANT1, UNIT_ANT2,
   UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP, UNIT_LTANK, UNIT_MCV, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_V2_LAUNCHER,
   UnitClass, Units, UnitTypeClass, Untranslated, VesselClass, Vessels, VOC_NONE, VOX_ACCOMPLISHED, VOX_FAIL, VQ_NONE, WAYPT_COUNT, WAYPT_HOME,
   WEAPON_FLAMER, WeaponTypeClass, XY_Cell, type LayerClass,
@@ -54,7 +54,6 @@ export class ScenarioClass {
   RandomNumber: RandomClass = RandomNumber
   Difficulty: number = DIFF_NORMAL // For human player.
   CDifficulty: number = DIFF_NORMAL // For computer players.
-  Timer: TTimerClass = new TTimerClass(0)
   /** Cells, by letter. -1 means unassigned. */
   Waypoint: Int16Array = new Int16Array(WAYPT_COUNT).fill(-1)
   MissionTimer: CDTimerClass = new CDTimerClass(0)
@@ -352,7 +351,6 @@ export function Fill_In_Data(): void {
 export function Clear_Scenario(): void {
   Scen.MissionTimer.Set(0)
   Scen.MissionTimer.Stop()
-  Scen.Timer.Set(0)
   Scen.ShroudTimer.Set(0)
   Scen.IntroMovie = VQ_NONE
   Scen.BriefMovie = VQ_NONE

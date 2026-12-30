@@ -29,7 +29,7 @@ import {
   HOUSE_NONE, MISSION_GUARD_AREA, MISSION_MOVE, MISSION_QMOVE, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_BUILDING,
   RTTI_INFANTRY, RTTI_NONE, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, SDLG_OPTIONS, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
   TARGET_NONE, THEME_NONE, VOX_CONTROL_EXIT,
-  Aircraft, AnimClass, BuildingClass, BuildingTypes, Buildings, Coord_Cell, FootClass, Frame, G, HouseTypes, Houses, Infantry,
+  Aircraft, AnimClass, BuildingClass, BuildingTypes, Buildings, Coord_Cell, FootClass, G, HouseTypes, Houses, Infantry,
   Map, ObjectClass, Options, Session, Speak, Stop_Speaking, Target_Kind, Target_Value, Teams,
   TechnoClass, Terrains, Theme, Units, VesselClass, Vessels,
 } from './all.ts'
@@ -90,11 +90,8 @@ function As_Any_Object(target: number): ObjectClass | null {
 
 export class EventClass {
   Type: number = EventClass_EMPTY
-  /** The tick in which the order is carried out. 26 bits. */
-  Frame: number = 0
   /** The place in Houses of the house that gives the order. 5 bits. */
   ID: number = 0
-  IsExecuted: boolean = false
   Data = new EventDataClass()
 
   Execute(): void {
@@ -426,7 +423,6 @@ function New_Event(type: number): EventClass {
   const event = new EventClass()
   event.ID = G.PlayerPtr!.ID & 0x1F
   event.Type = type
-  event.Frame = Frame & 0x3FFFFFF
   return event
 }
 

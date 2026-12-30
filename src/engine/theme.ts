@@ -255,17 +255,6 @@ export class ThemeClass {
     }
   }
 
-  /** Stops the song, and lets it start again later. */
-  Suspend(): void {
-    const sound = this.Sound()
-    if (sound !== null && this.Current !== -1) {
-      sound.Stop_Sample(this.Current)
-      this.Current = -1
-      this.Pending = this.Score
-      this.Score = THEME_NONE
-    }
-  }
-
   Still_Playing(): boolean {
     const sound = this.Sound()
     if (sound !== null && this.Current !== -1) {

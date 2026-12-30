@@ -24,7 +24,7 @@ import { INIClass } from '../formats/ini.ts'
 import { MixFileClass } from '../formats/mixfile.ts'
 import {
   AIRCRAFT_COUNT, ANIM_COUNT, AftermathINI, Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, AnimTypes, Anims, BULLET_COUNT,
-  BuildingTypeClass, BuildingTypes, Buildings, BulletTypeClass, BulletTypes, Bullets, CCINIClass, DIFF_EASY, DIFF_HARD, DIFF_NORMAL, DoList,
+  BuildingTypeClass, BuildingTypes, Buildings, BulletTypeClass, BulletTypes, Bullets, CCINIClass, DIFF_EASY, DIFF_HARD, DIFF_NORMAL,
   Factories, Find_Files, G, GAME_NORMAL, GAME_SKIRMISH, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MAX, HOUSE_NONE, HouseClass, HouseTypeClass, HouseTypes,
   Houses, INFANTRY_COUNT, Infantry, InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Is_Mission_Counterstrike, Language_Name,
   Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT, ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes,
@@ -161,7 +161,6 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
   **	[Re]set any globals that need it, in preparation for a new scenario
   */
   G.GameActive = true
-  DoList.Init()
   OutList.Init()
   Set_Frame(0)
   Scen.MissionTimer.Set(0)

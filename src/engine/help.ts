@@ -55,13 +55,6 @@ export class HelpClass extends TabClass {
     this.Set_Text(TXT_NONE)
   }
 
-  Overlap_List_Void(): readonly number[] {
-    if (this.Text === TXT_NONE || this.Is_Waiting()) {
-      HelpClass.OverlapList[0] = REFRESH_EOL
-    }
-    return HelpClass.OverlapList
-  }
-
   override AI(key: Ref<number>, x: number, y: number): void {
     if (!this.Is_Waiting() && !this.IsRight && (x !== this.X || y !== this.Y)) {
       this.Help_Text(TXT_NONE)

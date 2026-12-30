@@ -321,13 +321,6 @@ export class TacticalClass extends GadgetClass {
       }
 
       /*
-      **	Move any cursor displayed.
-      */
-      if (cell !== Map.ZoneCell) {
-        Map.Set_Cursor_Pos(cell)
-      }
-
-      /*
       **	A right mouse button press cancels the current action or selection.
       */
       if (flags & GadgetClass_RIGHTPRESS) {
