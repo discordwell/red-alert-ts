@@ -13,6 +13,7 @@ import type { Browser, Page } from 'playwright'
 import { Calculate_CRC } from '../../src/formats/crc.ts'
 import { FastKey, MixFileClass } from '../../src/formats/mixfile.ts'
 import { Serve } from '../../tools/page.ts'
+import { Make_VQA } from '../formats/vqa-maker.ts'
 import { Start_Browsers, Test } from './browsers.ts'
 
 const data = process.env.RA_DATA
@@ -310,8 +311,11 @@ function Mix(parts: Files): Buffer {
   return Buffer.concat([header, ...parts.map(([, data]) => data)])
 }
 
-/** What stands for a film: nobody plays it here. */
-const Made_Up = (name: string, disc: number): [string, Uint8Array] => [`${name}.VQA`, Buffer.from(`The film ${name} of disc ${disc}. `.repeat(1000))]
+/** A film of three seconds, all red, whose end says what it is. */
+const Made_Up = (name: string, disc: number): [string, Uint8Array] => {
+  const film = Make_VQA({ Frames: 45, Picture: () => 1, Palette: (frame) => (frame === 0 ? Array.from({ length: 768 }, (_, index) => (index === 3 ? 63 : 0)) : null) })
+  return [`${name}.VQA`, Buffer.concat([film, Buffer.from(`The film ${name} of disc ${disc}. `.repeat(10))])]
+}
 /** The last bytes of a film, as the page reads them. */
 const Film_End = (page: Page, name: string): Promise<string | null> =>
   page.evaluate(`(async () => { const film = folder.Film('${name}.VQA'); return film && new TextDecoder().decode(await film.Read(film.Size - 100, film.Size)) })()`)
@@ -381,6 +385,16 @@ Test('the player gives one disc after the other, and has the films and missions 
     assert.equal(await Film_End(page, 'ALLYEND'), End('ALLYEND', 1))
     assert.equal(await Film_End(page, 'SOVFINAL'), End('SOVFINAL', 2))
     assert.equal(await Film_End(page, 'ALLY2'), null)
+
+    // The briefing of the first mission.
+    await page.selectOption('#mission', 'SCG01EA.INI')
+    await page.click('text=Play')
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas')!
+      const [red, green, blue] = canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data
+      return red! > 200 && green === 0 && blue === 0
+    }, undefined, { polling: 50 })
+    page.on('dialog', (dialog) => dialog.accept()) // Whether to leave the game.
 
     // The films are gone with the page, unless the browser has a copy of them.
     await page.reload()
