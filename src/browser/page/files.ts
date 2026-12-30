@@ -1,4 +1,5 @@
-// The game's files. The player gives them from their own disk, and the browser keeps them for the next time. Nothing is ever fetched or sent.
+// The game's files. The player gives them from their own disk, and the browser keeps them for the next time. Nothing is ever sent. Whoever builds the page can
+// name an address that has them instead.
 
 import { Is_Available, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import { Calculate_CRC } from '../../formats/crc.ts'
@@ -65,10 +66,21 @@ export class PlayerFolder implements FolderType {
     await this.Keep([...chosen.keys()])
   }
 
-  /** For tests: takes the files of a folder that the local server hands out, and keeps none. */
+  /**
+   * Takes the files from an address, a folder with an index.json that lists their names. What the player has given goes before them, and the browser keeps
+   * none of these.
+   */
   async Fetch(address: string): Promise<void> {
-    const names = (await (await fetch(address)).json()) as string[]
-    await Promise.all(names.map(async (name) => this.Files.set(name.toUpperCase(), new Uint8Array(await (await fetch(`${address}${name}`)).arrayBuffer()))))
+    const Get = async (name: string): Promise<Response> => {
+      const response = await fetch(new URL(name, new URL(address, location.href)))
+      if (!response.ok) throw new Error(`${response.url} answers ${response.status}`)
+      return response
+    }
+    const names = (await (await Get('index.json')).json()) as string[]
+    await Promise.all(names.map(async (name) => {
+      const known = name.toUpperCase()
+      if (Wanted.test(known) && !Films.test(known) && !this.Files.has(known)) this.Files.set(known, new Uint8Array(await (await Get(name)).arrayBuffer()))
+    }))
   }
 
   /** Writes a file, such as REDALERT.INI with the player's settings. */

@@ -18,8 +18,10 @@ import { Ask, Make, Tell } from './panel.ts'
 import { PageSound } from './sound.ts'
 import { ViewClass } from './view.ts'
 
-/** Set by tools/page.ts --data, for tests: the address of a folder with the game's files. What is built for players has none. */
-declare const DEVELOPMENT_DATA: string | null
+/** Set by tools/page.ts --files: an address with the game's files, or nothing. */
+declare const FILES_ADDRESS: string
+/** Whether tools/page.ts --serve made this page, for whoever works on it. */
+declare const DEVELOPMENT: boolean
 
 const canvas = document.querySelector('canvas')!
 const folder = new PlayerFolder()
@@ -37,11 +39,12 @@ const FADE_PALETTE_MEDIUM = 15
 const FAME = 'red-alert-ts fame'
 
 async function Main(): Promise<void> {
-  if (DEVELOPMENT_DATA !== null) await folder.Fetch(DEVELOPMENT_DATA)
-  else await folder.Load().catch(() => {}) // A browser that keeps nothing asks for the files each time.
+  await folder.Load().catch(() => {}) // A browser that keeps nothing asks for the files each time.
+  if (FILES_ADDRESS !== '' && folder.Missing().length > 0) await folder.Fetch(FILES_ADDRESS).catch(console.error)
   for (let missing = folder.Missing(); missing.length > 0; missing = folder.Missing()) await Choose_Files(missing)
   if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
   sound.Start_Music()
+  document.querySelector('#loading')!.remove()
 
   const view = new ViewClass(canvas)
   const Picture = (now: number): void => {
@@ -51,7 +54,7 @@ async function Main(): Promise<void> {
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
 
-  if (DEVELOPMENT_DATA !== null) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
+  if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
 
   for (;;) {
     const choice = await Main_Menu()

@@ -7,6 +7,7 @@
   :root { color-scheme: dark; font: 16px/1.4 system-ui, sans-serif; background: #111; color: #ddd }
   body { margin: 0; height: 100vh; display: grid; grid-template-rows: 1fr auto }
   main { position: relative; overflow: hidden }
+  #loading { text-align: center }
   footer { padding: 4px 12px; font-size: 12px; color: #999 }
   footer a { color: inherit }
   .playing main { cursor: none }
@@ -23,7 +24,7 @@
   button { font: inherit; padding: .3rem 1rem }
   td, th { padding: .1rem 1.5rem .1rem 0; text-align: left }
 </style>
-<main><canvas></canvas></main>
+<main><canvas></canvas><p id="loading">Loading …</p></main>
 <footer>The engine of a game of 1996, translated from the source that Electronic Arts published, and changed. This page is not made or supported by Electronic Arts.
 It is free software under the <a href="LICENSE.md">GPL v3 with additional terms</a> and comes without warranty.</footer>
 <script type="module" src="page.js"></script>
