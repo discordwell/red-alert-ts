@@ -26,7 +26,8 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
 - A `TARGET` is the packed 32-bit number of the original: kind in the upper 8 bits, value in the lower 24.
 - Bit fields of one bit are booleans. A `COORDINATE` is unsigned wherever the C++ compares it.
 - The original writes past the end of some arrays and works with what lies behind them. `HouseClass::BQuantity` is three places too short, for example. Keep the effect, and say so in a comment.
-- The C++ leaves open in which order the arguments of a call are evaluated. Where two of them draw a random number, follow what the judge's build does.
+- The C++ leaves open in which order the arguments of a call are evaluated, and 16 calls draw two random numbers in one argument list. Watcom, which built the original, evaluates
+  the last argument first. So does the port: draw for the last argument, then for the one before it, each into a `const`. JavaScript by itself would go from left to right.
 - `DirType` is an unsigned 8-bit number: a direction wraps at 256 wherever it is stored.
 
 ## Files and names
