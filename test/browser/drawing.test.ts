@@ -71,7 +71,7 @@ const Fonts = [Letters]
 const Cases = `
 attach 0 0 0 0 640 400 | attach 1 0 -5 390 200 90 | attach 2 0 100 50 200 120 | attach 3 1 0 0 320 200 | attach 4 2 3 4 40 30
 clear 1 9 | put 2 199 119 5 | put 2 200 3 5 | get 2 199 119 | get 2 -1 0
-line 2 5 5 150 40 1 | line 2 150 90 5 7 2 | line 2 -50 -30 260 140 3 | line 2 -9 60 90 -40 4 | line 2 -20 100 70 300 5 | line 2 120 -7 260 90 6 | line 2 -37 171 88 11 6 | line 2 251 -43 77 101 6 | line 2 -61 133 263 -29 6 | line 2 30 119 30 -8 7 | line 2 250 8 -3 8 8 | line 2 9 9 9 9 9 | line 2 300 5 250 9 9
+line 2 5 5 150 40 1 | line 2 150 90 5 7 2 | line 2 -50 -30 260 140 3 | line 2 -9 60 90 -40 4 | line 2 -20 100 70 300 5 | line 2 120 -7 260 90 6 | line 2 -32 153 42 66 6 | line 2 279 -42 146 11 6 | line 2 -61 133 263 -29 6 | line 2 30 119 30 -8 7 | line 2 250 8 -3 8 8 | line 2 9 9 9 9 9 | line 2 300 5 250 9 9
 fill 2 180 100 260 90 10 | fill 2 -5 -5 3 2 11 | fill 2 65546 20 14 23 12 | fill 2 -9 5 -2 8 13
 remap 2 -4 30 60 200 0 | noise 3 77 | tobuffer 2 -3 -2 50 40 2000 | tobuffer 2 170 100 50 40 999 | noise 3 78 | topage 2 -7 -9 60 50 | topage 2 170 90 60 50
 blit 2 2 10 10 14 12 90 60 0 | blit 2 2 14 12 10 10 90 60 0 | blit 2 2 10 10 13 10 90 60 1 | blit 2 2 13 10 10 10 90 60 1 | blit 3 2 -8 -6 -20 -10 150 90 0 | blit 3 2 100 50 90 60 300 300 1
@@ -84,10 +84,10 @@ fadetable 0 12 130 | fadetable 0 200 300 | interp 4 0 0 | interp 4 0 1
 
 const Expected = `
 fdbc0529 fdbc0529 fdbc0529 c771b0fe dffc71f5 db20bc6c d56cc007 d56cc007 000c5540 050c5d1f 31b137ae 57a8af5f 96ddca06 e16d5b48
-e16d5b48 b8eb49b4 b68fcea9 49324838 258a401d 258a401d 6e7bd13c 66a58d69 c21526ba c21526ba e2fefed4 811c9dc5 ac8d96ac 661c1af1
-811c9dc5 1d0374e3 4b015fe9 295125f5 5047b9ee fc915ae3 1262924d 8018d94d 0fd98f74 6cffdbe4 299fe718 09173ed3 46059f71 9100e049
-811c9dc5 6c623eba e152349c e152349c 5b1354dd 6a6eac0c 620ee629 620ee629 5a2b6475 220bf465 a2945e01 a2945e01 7fc60dc0 f28d26f2
-04ef203e 33354772 177f7654 7c467159 00cc2b35 da3a12b1 ef1fee37 34b58fb1 7d941080 c47b14a7 aef6b05f
+e16d5b48 b8eb49b4 06156f2f 3587db32 29a91ce6 146cae66 bc3b6e76 2c1a5d1b 2c1a5d1b d1629de6 241ca76f 5bc52728 5bc52728 df5dd96f
+811c9dc5 ac8d96ac d71f0085 811c9dc5 ed029654 853b844e fd279ee6 e83fb38e b682d39c 48693522 2d5d441c 7f848775 b202608f 694957c7
+06b90344 e80cdaaa 9100e049 811c9dc5 6c623eba e152349c e152349c 5b1354dd 6a6eac0c 620ee629 620ee629 5a2b6475 220bf465 a2945e01
+a2945e01 7fc60dc0 f28d26f2 04ef203e 33354772 177f7654 7c467159 00cc2b35 da3a12b1 ef1fee37 34b58fb1 7d941080 c47b14a7 aef6b05f
 `.trim().split(/\s/)
 
 /** What the assembly's caller does for a line of Cases. Returns the bytes to look at. */
