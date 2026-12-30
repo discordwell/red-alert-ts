@@ -29,6 +29,16 @@ function cell(results: Results | null | undefined, mission: string): string {
   return `${where}: ${result.field}${result.function ? `, \`${result.function}\`` : ''}`
 }
 
+/**
+ * The older port differs in small things from the start, such as the strength of a tree, and goes on like the original all the same. So its results also hold
+ * `draws`: the first tick in which the random generator is asked in another way, which is when the game itself takes another course.
+ */
+function course(mission: string): string {
+  const result = older?.missions[mission] as (Results['missions'][string] & { draws?: number | null }) | undefined
+  if (!result || result.failure) return '-'
+  return result.draws === undefined || result.draws === null ? `all ${result.of}` : String(result.draws)
+}
+
 const names = [...new Set([...Object.keys(older?.missions ?? {}), ...Object.keys(port?.missions ?? {})])].sort()
 const whole = (results: Results | null | undefined) =>
   Object.values(results?.missions ?? {}).filter((result) => result.failure === null && result.field === null).length
@@ -46,9 +56,9 @@ const lines = run
       '',
       ...missing('the older port', older),
       ...missing('this port', port),
-      '| Mission | Older port | This port |',
-      '|---|---|---|',
-      ...names.map((name) => `| ${name} | ${cell(older, name)} | ${cell(port, name)} |`),
+      '| Mission | Older port: first difference | Older port: the game takes another course at | This port |',
+      '|---|---|---|---|',
+      ...names.map((name) => `| ${name} | ${cell(older, name)} | ${course(name)} | ${cell(port, name)} |`),
     ]
   : ['No mission has been judged yet.']
 
