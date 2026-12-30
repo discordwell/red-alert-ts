@@ -2052,7 +2052,7 @@ export class BuildingClass extends TechnoClass {
   }
 
   /** Whether the building can fire this weapon at the target, or the reason why it cannot. */
-  override Can_Fire(target: number, which: number): number {
+  override Can_Fire(target: number, which: number = 0): number {
     const canfire = super.Can_Fire(target, which)
 
     if (canfire === FIRE_OK) {
@@ -3337,7 +3337,7 @@ export class BuildingClass extends TechnoClass {
   }
 
   /** Called when the target is about to be removed from the game. */
-  override Detach_Target_Bool(target: number, all: boolean): void {
+  override Detach_Target_Bool(target: number, all: boolean = true): void {
     super.Detach_Target_Bool(target, all)
     if (target === this.WhomToRepay) {
       this.WhomToRepay = TARGET_NONE
