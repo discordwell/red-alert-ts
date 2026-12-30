@@ -4,6 +4,7 @@
 import { Is_Available, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import { Calculate_CRC } from '../../formats/crc.ts'
 import { FastKey, MixFileClass } from '../../formats/mixfile.ts'
+import { Finished, Store } from './storage.ts'
 
 /** What the engine looks for beside the files of the game itself: maps, their lists, texts and settings. */
 const Wanted = /\.(MIX|INI|ENG|PKT|MPR|AUD)$/
@@ -17,21 +18,6 @@ const HEADER = 1 << 16
 
 /** No mission runs without these. They lie open in the folder, or in REDALERT.MIX or MAIN.MIX. */
 const Needed = ['LOCAL', 'HIRES', 'CONQUER', 'GENERAL', 'SOUNDS', 'ALLIES', 'RUSSIAN', 'TEMPERAT', 'SNOW', 'INTERIOR'].map((name) => `${name}.MIX`)
-
-const DATABASE = 'red-alert-ts'
-const STORE = 'files'
-
-const Finished = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-
-async function Store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
-  const open = indexedDB.open(DATABASE, 1)
-  open.onupgradeneeded = () => void open.result.createObjectStore(STORE)
-  return (await Finished(open)).transaction(STORE, mode).objectStore(STORE)
-}
 
 /** The folder of the game, as the engine sees it. */
 export class PlayerFolder implements FolderType {
@@ -47,7 +33,7 @@ export class PlayerFolder implements FolderType {
 
   /** Takes in what the browser has kept. */
   async Load(): Promise<void> {
-    const store = await Store('readonly')
+    const store = await Store('files', 'readonly')
     const [names, files] = await Promise.all([Finished(store.getAllKeys()), Finished<Blob[]>(store.getAll())])
     const data = await Promise.all(files.map((file) => file.arrayBuffer()))
     names.forEach((name, index) => this.Files.set(String(name), new Uint8Array(data[index]!)))
@@ -90,15 +76,13 @@ export class PlayerFolder implements FolderType {
   }
 
   private async Keep(names: string[]): Promise<void> {
-    const store = await Store('readwrite')
+    const store = await Store('files', 'readwrite')
     await Promise.all(names.map((name) => Finished(store.put(new Blob([this.Files.get(name)! as Uint8Array<ArrayBuffer>]), name))))
-    // Without this the browser may throw the files away when the disk fills up.
-    void navigator.storage?.persist?.()
   }
 
   async Forget(): Promise<void> {
     this.Files.clear()
-    await Finished((await Store('readwrite')).clear())
+    await Finished((await Store('files', 'readwrite')).clear())
   }
 
   /** The names of the files without which the game cannot start. */

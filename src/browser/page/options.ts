@@ -7,6 +7,7 @@ import {
 } from '../../engine/all.ts'
 import { FilePipe } from '../../formats/pipe.ts'
 import type { PlayerFolder } from './files.ts'
+import { Load_Dialog, Save_Dialog } from './games.ts'
 import { Ask, Choice, Labelled, Make, Slider, Tell, type AnswerType } from './panel.ts'
 
 const SPEEDS = OptionsClass.MAX_SPEED_SETTING - 1
@@ -87,8 +88,8 @@ export async function Special_Dialog(folder: PlayerFolder): Promise<void> {
 
 async function Options_Dialog(folder: PlayerFolder): Promise<void> {
   const mission = Session.Type === GAME_NORMAL
-  const answers: AnswerType<'resume' | 'briefing' | 'restart' | 'resign' | 'quit'>[] = [
-    { Value: 'resume', Label: 'Resume', IsEscape: true },
+  const answers: AnswerType<'resume' | 'save' | 'load' | 'briefing' | 'restart' | 'resign' | 'quit'>[] = [
+    { Value: 'resume', Label: 'Resume', IsEscape: true }, { Value: 'save', Label: 'Save' }, { Value: 'load', Label: 'Load' },
     ...(mission ? [{ Value: 'briefing', Label: 'Briefing' }, { Value: 'restart', Label: 'Restart' }] as const : [{ Value: 'resign', Label: 'Give up' }] as const),
     { Value: 'quit', Label: 'Leave' },
   ]
@@ -100,6 +101,12 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
     if (answer === 'resume') return
     if (answer === 'briefing') return Restate_Mission()
+    if (answer === 'save') await Save_Dialog()
+    if (answer === 'load') {
+      const result = await Load_Dialog()
+      if (result === 'lost') G.GameActive = false
+      if (result !== 'back') return
+    }
     if (answer === 'restart' && (await Sure('Start this mission again?', 'Restart'))) {
       G.PlayerRestarts = true
       return

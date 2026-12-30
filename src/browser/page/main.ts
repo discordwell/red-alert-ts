@@ -10,6 +10,7 @@ import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } 
 import { Attach_Input, Follow_Mouse } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
+import { Load_Dialog } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Fade_To, Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
@@ -59,8 +60,11 @@ async function Main(): Promise<void> {
 
   for (;;) {
     const choice = await Main_Menu()
-    if (choice !== 'files') await Play(choice)
-    else if (await Change_Files()) return location.reload()
+    if (choice === 'files') {
+      if (await Change_Files()) return location.reload()
+    } else if (choice === 'load') {
+      if ((await Load_Dialog()) === 'loaded') await Play()
+    } else if (await Start(choice)) await Play()
   }
 }
 
@@ -86,16 +90,22 @@ async function Change_Files(): Promise<boolean> {
   return answer === 'forget'
 }
 
-/** Main_Game of the original, from the choice of a game to its end. */
-async function Play(choice: GameChoice): Promise<void> {
+/** Returns whether the game is there. */
+async function Start(choice: GameChoice): Promise<boolean> {
   // The original takes the seed from the clock.
   G.CustomSeed = 1 + Math.floor(Math.random() * 0x7ffffffe)
-  if (!Main_Game(choice.Name, choice.Difficulty)) {
-    await Tell('This mission does not load', [])
-    return
+  if (Main_Game(choice.Name, choice.Difficulty)) {
+    await Begin()
+    return true
   }
-  await Begin()
+  await Tell('This mission does not load', [])
+  return false
+}
+
+/** The loop of Main_Game, from one dialog to the next until the player leaves. */
+async function Play(): Promise<void> {
   while (G.GameActive) {
+    GamePalette.Set() // A game that was loaded may have others.
     switch (await With_Input(() => loop.Run())) {
       case 'dialog':
         await Special_Dialog(folder)

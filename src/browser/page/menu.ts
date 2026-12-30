@@ -3,6 +3,7 @@
 import {
   CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String,
 } from '../../engine/all.ts'
+import { Has_Games } from './games.ts'
 import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
 
 /** What Select_Game of the engine takes. A skirmish has no name; its settings are in Session. */
@@ -64,16 +65,17 @@ const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTM
 
 let missions: HTMLSelectElement | null = null
 
-export async function Main_Menu(): Promise<GameChoice | 'files'> {
+export async function Main_Menu(): Promise<GameChoice | 'files' | 'load'> {
   missions ??= Mission_Choice()
   const difficulty = Difficulty_Choice()
   for (;;) {
     const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty)], [
       { Value: 'mission', Label: 'Play' },
       ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
+      ...((await Has_Games()) ? [{ Value: 'load', Label: 'Load' }] : []),
       { Value: 'files', Label: 'Files' },
     ])
-    if (answer === 'files') return 'files'
+    if (answer === 'files' || answer === 'load') return answer
     if (answer === 'mission') return { Name: missions.value, Difficulty: Number(difficulty.value) }
     const chosen = await Skirmish_Menu()
     if (chosen !== null) return { Name: null, Difficulty: chosen }
