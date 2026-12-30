@@ -88,15 +88,21 @@ function* enter(g: General, who: Foot, building: ra.ObjectClass): Script {
 
 /** Takes one man over the water with a landing craft of his own. */
 function* ferry(g: General, who: Foot, to: number): Script {
-  const craft = yield* g.meet(/^LST$/)
+  const near = () => g.men.filter((o) => nameOf(o) === 'LST' && o.Cargo.How_Many() === 0).sort((a, b) => who.Distance_Abstract(a) - who.Distance_Abstract(b))[0] as Foot | undefined
+  while (near() === undefined) yield
+  const craft = near()!
+  g.led.add(craft)
   yield* g.walk([craft], shore(ways(craft), zoneOf(who), (land) => ways(who).cost[land]!, []), { near: 0, shoot: false })
   yield* g.press([who], craft)
-  const dangers = danger(g.foes, craft)
-  const berth = shore(ways(craft, dangers, 1), zoneAt(to), (land) => 3 * apart(land, to) + 5 * dangers[land]!, [])
-  yield* g.walk([craft], berth, { near: 0, fear: 2, shoot: false })
-  while (alive(craft) && craft.Cargo.How_Many() > 0) {
-    if (ra.Frame % 60 === 0) g.hands.click([craft], craft)
-    yield
+  while (alive(craft) && who.IsActive && who.IsInLimbo) {
+    const dangers = danger(g.foes, craft)
+    const others = g.men.filter((o) => o !== craft && o.What_Am_I() === ra.RTTI_VESSEL).map(cellOf)
+    const berth = shore(ways(craft, dangers, 1), zoneAt(to), (land) => 3 * apart(land, to) + 5 * dangers[land]!, others)
+    yield* g.walk([craft], berth, { near: 0, fear: 2, shoot: false })
+    for (let i = 0; i < 300 && who.IsInLimbo; i++) {
+      if (i % 60 === 0) g.hands.click([craft], craft)
+      yield
+    }
   }
   g.led.delete(craft)
 }
@@ -133,17 +139,20 @@ function* defector(g: General): Script {
 
 /** The enemy sits on the other shore, and a spy has to see one of his laboratories before the last of them falls. */
 function* espionage(g: General): Script {
-  Object.assign(g.plan, { shore: true, ships: true, guns: 2, escort: g.dice.pick([1, 3, 5]) })
+  Object.assign(g.plan, { shore: true, ships: true, guns: 2, escort: 3 })
   const SEEN = 24
   g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && (Scen.GlobalFlags[SEEN]! || nameOf(foe) !== 'STEK')
-  yield* g.wait(g.dice.pick([5000, 15000, 25000]))
+  const free = () => g.foes.find((foe) => nameOf(foe) === 'STEK' && !g.foes.some((o) => o.Is_Weapon_Equipped() && o.What_Am_I() !== ra.RTTI_VESSEL && apart(cellOf(o), cellOf(foe)) < 12))
   while (!Scen.GlobalFlags[SEEN]) {
-    const spy = yield* train(g, ra.INFANTRY_SPY, /^SPY$/)
-    const laboratory = g.dice.pick(g.foes.filter((foe) => nameOf(foe) === 'STEK'))
-    yield* ferry(g, spy, cellOf(laboratory) + 256)
-    if (alive(spy)) yield* enter(g, spy, laboratory)
+    const laboratory = free()
+    if (laboratory !== undefined) {
+      const spy = yield* train(g, ra.INFANTRY_SPY, /^SPY$/)
+      yield* ferry(g, spy, cellOf(laboratory) + 256)
+      if (alive(spy)) yield* enter(g, spy, laboratory)
+    }
     yield* g.wait(30)
   }
+  g.plan.landed = 1 // now the last ones, with whoever is there
 }
 
 /** Several scripts side by side, until each of them has ended. */

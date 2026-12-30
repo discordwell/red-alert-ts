@@ -353,6 +353,13 @@ export class General extends Player {
       // A lane of one cell around each building keeps the base open
       let tight = 0
       for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) if (map.Array[cell + 128 * y + x]?.Cell_Building() != null) tight++
+      // Nor may it close a way, or whoever is behind it never gets out
+      const ring: number[] = []
+      for (let x = -1; x < w; x++) ring.push(cell - 128 + x)
+      for (let y = -1; y < h; y++) ring.push(cell + 128 * y + w)
+      for (let x = w; x > -1; x--) ring.push(cell + 128 * h + x)
+      for (let y = h; y > -1; y--) ring.push(cell + 128 * y - 1)
+      if (ring.filter((at, i) => zoneAt(at) !== 0 && zoneAt(ring.at(i - 1)!) === 0).length > 1) tight += 10
       const score = shore !== null && shore[cell]! < Infinity ? 4 * shore[cell]! + tight : tight * 2 + (ore.length > 0 ? 2 * nearest(cell, ore) : foesAt.length > 0 ? nearest(cell, foesAt) : apart(cell, middle))
       if (score < least) [best, least] = [cell, score]
     }
@@ -365,6 +372,8 @@ export class General extends Player {
     const start = (rtti: number, type: number | undefined) => {
       if (type !== undefined && this.house.Fetch_Factory(rtti) === null) this.hands.give('PRODUCE', rtti, type)
     }
+    // Who found the door blocked waits inside for another click
+    if (ra.Frame % 60 === 3) for (const rtti of [ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.RTTI_VESSELTYPE]) if (this.house.Fetch_Factory(rtti)?.Has_Completed()) this.hands.give('PLACE', rtti, -1)
     const army = men.filter((o) => o.What_Am_I() === ra.RTTI_UNIT && o.Is_Weapon_Equipped()).length
     const craft = men.filter((o) => nameOf(o) === 'LST').length
     const warships = men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL).length - craft
