@@ -370,7 +370,10 @@ export class General extends Player {
     const money = this.house.Available_Money()
     const men = this.men
     const start = (rtti: number, type: number | undefined) => {
-      if (type !== undefined && this.house.Fetch_Factory(rtti) === null) this.hands.give('PRODUCE', rtti, type)
+      const factory = this.house.Fetch_Factory(rtti)
+      if (factory === null) {
+        if (type !== undefined) this.hands.give('PRODUCE', rtti, type)
+      } else if (factory.Has_Completed()) this.hands.give('PLACE', rtti, -1) // The way out was blocked when it was ready, and the game does not try again by itself
     }
     // Who found the door blocked waits inside for another click
     if (ra.Frame % 60 === 3) for (const rtti of [ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.RTTI_VESSELTYPE]) if (this.house.Fetch_Factory(rtti)?.Has_Completed()) this.hands.give('PLACE', rtti, -1)
