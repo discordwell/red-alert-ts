@@ -129,9 +129,11 @@ let automatic: number | null = null
 /** How many milliseconds that took, and how many nobody sees: at the usual speed a tick is shown for 50. */
 let cost = Infinity
 const UNSEEN = 50
+/** Where it takes longer, as on a slow computer or late in a large battle, it comes seldom. Never would be worse: an error or a dead tab would take the whole mission. */
+const SELDOM = 5 * 60_000
 
-/** While somebody plays. On a slow computer nothing is saved then. */
-export const Keep_In_Play = (): void => void (cost < UNSEEN && Keep_By_Itself())
+/** While somebody plays, every two minutes. */
+export const Keep_In_Play = (): void => void ((cost < UNSEEN || Date.now() - (kept[0]?.Time ?? 0) > SELDOM) && Keep_By_Itself())
 
 /** Another mission begins, and an error does not lead back into the last one. */
 export function Keep_From_Now_On(): void {

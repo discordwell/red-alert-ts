@@ -144,6 +144,25 @@ Test('after an error in the game it goes on from where it was saved, or back to 
   await page.close()
 })
 
+Test('a slow computer saves the game in play too, but seldom', skip, async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 860 } })
+  // Whatever the page measures takes 100 ms longer.
+  await page.addInitScript(`{ const now = performance.now.bind(performance); let asked = 0; performance.now = () => now() + 100 * asked++ }`)
+  await Start(browser, 'SCG01EA', page)
+  await page.evaluate(`{
+    const now = Date.now
+    let steps = 0
+    Date.now = () => now() + (steps * 1000) / 60
+    for (; steps < 7 * 3600; steps++) loop.Step()
+    Engine.Logic.AI = () => { delete Engine.Logic.AI; throw new Error('made up') }
+    loop.Advance = () => { loop.Step(); return true }
+  }`)
+  await page.click('dialog >> text=/Go on from .* ago/')
+  await page.waitForSelector('.playing')
+  assert.ok(((await page.evaluate('Engine.Frame')) as number) > 1000)
+  await page.close()
+})
+
 Test('the first mission is lost with the mouse, and starts again', skip, async (browser) => {
   const page = await Start(browser, 'SCG01EA')
   assert.equal((await Play(page, 'SCG01EA-lost')).end, 'lost 747')

@@ -17,7 +17,7 @@ The files stay in your browser. With `--data FOLDER` the page takes them from a 
 It runs in Chrome, Firefox and Safari from 2023 or later. Safari deletes what a page has kept, files and games, after seven days of use without a visit to it; a game that is saved to a file stays.
 There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
-Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees a pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes on a computer that needs less than a twentieth of a second for it.
+Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees more than a short pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes in play, or every six where it takes more than a twentieth of a second.
 
 The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
 
