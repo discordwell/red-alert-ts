@@ -42,16 +42,20 @@ export function* clicks(cell: number): Generator<Click, undefined> {
   if (map.IsRadarActive) yield { cell, object: IsMapped ? map.Array[cell]!.Cell_Object(12, 12) : null, radar: true }
 }
 
-/** The cells where the pointer may find an object: those that it stands on, and of those around them the ones in its reach. */
-function around(o: ra.ObjectClass): number[] {
-  const middle = ra.Coord_Cell(o.Center_Coord())
-  const near = [0, -1, 1, -128, 128, -129, -127, 127, 129].map((offset) => middle + offset)
-  if (o.What_Am_I() === ra.RTTI_BUILDING) return o.Occupy_List().filter((offset) => offset !== ra.REFRESH_EOL).map((offset) => ra.Coord_Cell(o.Coord) + offset)
+const BESIDE = [0, -1, 1, -128, 128, -129, -127, 127, 129]
+
+/** The cells in which the pointer may find an object: those where it stands, and those around them, since a little beside it is near enough. */
+function around(o: ra.ObjectClass): Iterable<number> {
+  if (o.What_Am_I() === ra.RTTI_BUILDING) {
+    const own = o.Occupy_List().filter((offset) => offset !== ra.REFRESH_EOL).map((offset) => ra.Coord_Cell(o.Coord) + offset)
+    return new Set([...own, ...own.flatMap((cell) => BESIDE.map((offset) => cell + offset))])
+  }
   // MapClass::Close_Object looks for what stands in a cell. So nobody can click on a plane in the air, or on a man who hangs on his parachute
   const stands = (cell: number) => {
     for (let one = map.In_Radar(cell) ? map.Array[cell]!.Cell_Occupier() : null; one !== null; one = one.Next) if (one === o) return true
     return false
   }
+  const near = BESIDE.map((offset) => ra.Coord_Cell(o.Center_Coord()) + offset)
   return near.some(stands) ? near : []
 }
 

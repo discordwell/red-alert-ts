@@ -123,6 +123,7 @@ function check(type: string, values: readonly number[], others: readonly number[
     // The mark on the ground where somebody was sent. It comes with the order
     case 'ANIMATION': return values[0] === ra.ANIM_MOVE_FLASH && values[1] === G.PlayerPtr!.Class && others.length > 0 ? null : 'no click makes this mark'
     case 'UNSELECT': case 'TEAM': case 'FORMATION': case 'GAMESPEED': case 'ALLY': case 'DESTRUCT': return null // keys and menus
+    case 'WIN': return null // it stands only in campaign-ways-*, which are no plays
     default: return `${type} is not looked at`
   }
 }
