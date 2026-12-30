@@ -5,7 +5,7 @@ import {
 } from '../../engine/all.ts'
 import type { PlayerFolder } from './files.ts'
 import { Has_Games } from './games.ts'
-import { Save_Settings } from './options.ts'
+import { Full_Screen_Control, Save_Settings } from './options.ts'
 import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
 
 /** What Select_Game of the engine takes. A skirmish has no name; its settings are in Session. */
@@ -72,7 +72,7 @@ export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'fil
   missions ??= Mission_Choice()
   const difficulty = Difficulty_Choice()
   for (;;) {
-    const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty)], [
+    const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty), Full_Screen_Control()], [
       { Value: 'mission', Label: 'Play' },
       ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
       ...((await Has_Games()) ? [{ Value: 'load', Label: 'Load' }] : []),

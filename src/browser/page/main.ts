@@ -56,6 +56,12 @@ async function Main(): Promise<void> {
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
+  // Held down, as browsers ask for to leave the full screen, Escape would open and close the options all the time.
+  addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !event.repeat) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }, { capture: true })
   addEventListener('beforeunload', (event) => void (G.GameActive && !failed && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })

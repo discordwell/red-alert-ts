@@ -85,6 +85,19 @@ export function Save_Settings(folder: PlayerFolder): Promise<void> {
   return folder.Write('REDALERT.INI', pipe.Result())
 }
 
+/** The Escape key would leave the full screen, but the game needs it for its options. Browsers that lend it to the page let go when it is held down. */
+async function Set_Full_Screen(on: boolean): Promise<void> {
+  if (!on) return document.exitFullscreen()
+  await document.documentElement.requestFullscreen()
+  const { keyboard } = navigator as { keyboard?: { lock(keys: string[]): Promise<void> } }
+  await keyboard?.lock(['Escape'])
+}
+
+export function Full_Screen_Control(): HTMLElement {
+  const screen = Make('input', { type: 'checkbox', checked: document.fullscreenElement !== null, onchange: () => void Set_Full_Screen(screen.checked) })
+  return Labelled('Full screen', screen)
+}
+
 const Sure = async (question: string, yes: string): Promise<boolean> =>
   (await Ask(question, [], [{ Value: 'yes', Label: yes }, { Value: 'no', Label: 'Cancel', IsEscape: true }])) === 'yes'
 
@@ -111,10 +124,8 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
   for (;;) {
     const speed = Slider(SPEEDS - Options.GameSpeed, SPEEDS)
     const scrolling = Slider(SCROLLS - Options.ScrollRate, SCROLLS)
-    const screen = Make('input', { type: 'checkbox', checked: document.fullscreenElement !== null })
-    screen.addEventListener('change', () => void (screen.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()))
     const answer = await Ask('Options', [
-      Labelled('Speed', speed), Labelled('Scrolling', scrolling), Labelled('Full screen', screen), ...Sound_Controls(), ...Visual_Controls(),
+      Labelled('Speed', speed), Labelled('Scrolling', scrolling), Full_Screen_Control(), ...Sound_Controls(), ...Visual_Controls(),
     ], answers)
     Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
