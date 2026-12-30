@@ -48,9 +48,9 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 
 | Mission | Older port: first difference | Older port: the game takes another course at | This port | With orders | A won play | A lost play |
 |---|---|---|---|---|---|---|
-| SCA01EA | - | - | **all 5000** | **all 12000** | **all 27742** | **all 7481** |
+| SCA01EA | - | - | **all 5000** | **all 12000** | **all 27742** | **all 7894** |
 | SCA02EA | - | - | **all 5000** | **all 12000** | **all 49243** | **all 34349** |
-| SCA03EA | - | - | **all 5000** | **all 12000** | **all 28646** | **all 2544** |
+| SCA03EA | - | - | **all 5000** | **all 12000** | **all 25585** | **all 2544** |
 | SCA04EA | - | - | **all 5000** | **all 12000** | **all 11608** | **all 1003** |
 | SCG01EA | differs at loading: TERRAIN.strength | 247 | **all 5000** | **all 12000** | **all 1743** | **all 203** |
 | SCG02EA | differs at loading: TERRAIN.strength | 1076 | **all 5000** | **all 12000** | **all 10406** | **all 4035** |
@@ -73,7 +73,7 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | **all 116023** | **all 2170** |
 | SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** | **all 12000** | **all 27321** | **all 3067** |
 | SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** | **all 12000** | **all 24513** | **all 887** |
-| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | **all 38639** | **all 154** |
+| SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | **all 43740** | **all 154** |
 | SCU01EA | differs at loading: HOUSE.blockage | 103 | **all 5000** | **all 12000** | **all 1795** | **all 3393** |
 | SCU02EA | differs at loading: TERRAIN.strength | 208 | **all 5000** | **all 12000** | **all 10082** | **all 754** |
 | SCU02EB | differs at loading: TERRAIN.strength | 587 | **all 5000** | **all 12000** | **all 8157** | **all 1947** |
