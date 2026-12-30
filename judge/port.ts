@@ -2,7 +2,7 @@
 //
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
 //
-// With -clicks it is played with mouse and keyboard: see clicks.ts. With -pages, -every, -input or -pixel it also draws: see picture-port.ts.
+// With -clicks it is played with mouse and keyboard: see clicks-port.ts. With -pages, -every or -pixel it also draws: see picture-port.ts.
 
 import { closeSync, openSync, writeSync } from 'node:fs'
 import * as ra from '../src/engine/all.ts'
@@ -23,7 +23,7 @@ export interface Engine {
   Sprung: string[]
 }
 
-const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'clicks', 'given', 'pages', 'every', 'input', 'pixel')
+const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'clicks', 'given', 'pages', 'every', 'pixel')
 const { record = '/dev/null', clicks, given, ...show } = rest
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
@@ -134,7 +134,6 @@ for (let tick = 0; tick < run.ticks; tick++) {
   Main_Loop(
     () => {
       player?.read()
-      shown?.read(tick)
       for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
     },
     () => {

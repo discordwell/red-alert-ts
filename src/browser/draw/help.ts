@@ -32,7 +32,7 @@ const STYLE = TPF_MAP | TPF_NOSHADOW
 HelpClass.prototype.Draw_It = function (this: HelpClass, forced = false): void {
   TabClass.prototype.Draw_It.call(this, forced)
 
-  if (this.Text !== TXT_NONE && !this.CountDownTimer.Value()) {
+  if (this.Text !== TXT_NONE && !this.Is_Waiting()) {
     const { DrawX, DrawY, Width, Color, Cost } = this
 
     Plain_Text_Print(this.Text, DrawX, DrawY, Color, BLACK, STYLE)

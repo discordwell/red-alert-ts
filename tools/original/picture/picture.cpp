@@ -16,21 +16,15 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Not part of the original. Writes what the game shows, moves the mouse and presses keys. judge/picture.ts reads it and says what the options mean.
+// Not part of the original. Writes what the game shows. judge/picture-port.ts says what the options mean.
 
 #include "function.h"
-#include "timer.h"
-#include "judge.h"
 #include "picture.h"
 #include <string>
 
 static int const WIDTH = 640, HEIGHT = 400;
 
-bool Picture_Clock_Stands = false;
-int Picture_Buttons = 0;
-
 static FILE *Pages;
-static FILE *InputFile;
 static int Every = 1;
 static int FaultTick = -1, FaultX, FaultY;
 
@@ -40,20 +34,15 @@ static void Fail(char const *why, char const *what)
 	exit(3);
 }
 
-static FILE *Open(char const *name, char const *mode)
-{
-	FILE *file = fopen(name, mode);
-	if (!file) Fail("cannot open", name);
-	return(file);
-}
-
 void Picture_Command_Line(int &argc, char *argv[])
 {
 	int kept = 1;
 	for (int i = 1; i < argc; i++) {
 		std::string option = argv[i];
-		if (option == "-pages" && i + 1 < argc) Pages = Open(argv[++i], "wb");
-		else if (option == "-input" && i + 1 < argc) InputFile = Open(argv[++i], "r");
+		if (option == "-pages" && i + 1 < argc) {
+			Pages = fopen(argv[++i], "wb");
+			if (!Pages) Fail("cannot write", argv[i]);
+		}
 		else if (option == "-every" && i + 1 < argc) Every = atoi(argv[++i]);
 		else if (option == "-pixel" && i + 1 < argc) {
 			if (sscanf(argv[++i], "%d %d %d", &FaultTick, &FaultX, &FaultY) != 3) Fail("not a tick, x and y", argv[i]);
@@ -63,50 +52,8 @@ void Picture_Command_Line(int &argc, char *argv[])
 	if (Every < 1) Fail("-every", "is a number from 1 on");
 }
 
-void Picture_Sixtieth(void)
-{
-	WindowsTimer->SysTicks++;
-}
-
-static void Button(int key, int button, bool up, int x, int y)
-{
-	if (up) Picture_Buttons &= ~(1 << (button - 1)); else Picture_Buttons |= 1 << (button - 1);
-	Update_Mouse_Pos(x, y);
-	Keyboard->Put(up ? key | WWKEY_RLS_BIT : key);
-	Keyboard->Put(x);
-	Keyboard->Put(y);
-}
-
-void Picture_Input(void)
-{
-	static int _tick = -1;
-	static char _line[200];
-	Picture_Clock_Stands = true;
-	while (InputFile) {
-		if (_tick < 0) {
-			if (!fgets(_line, sizeof(_line), InputFile)) return;
-			if (sscanf(_line, "%d", &_tick) != 1) { _tick = -1; continue; }
-		}
-		if (_tick > Frame) return;
-		_tick = -1;
-		char what[20];
-		int x = 0, y = 0;
-		int const words = sscanf(_line, "%*d %19s %d %d", what, &x, &y);
-		std::string const kind = what;
-		if (kind == "KEY" && words == 2) Keyboard->Put(x);
-		else if (words != 3) Fail("not an input", _line);
-		else if (kind == "MOUSE") Update_Mouse_Pos(x, y);
-		else if (kind == "LEFT") Button(KN_LMOUSE, 1, false, x, y);
-		else if (kind == "LEFTUP") Button(KN_LMOUSE, 1, true, x, y);
-		else if (kind == "RIGHT") Button(KN_RMOUSE, 3, false, x, y);
-		else if (kind == "RIGHTUP") Button(KN_RMOUSE, 3, true, x, y);
-		else Fail("not an input", _line);
-	}
-}
-
 void Picture_Write(void)
 {
-	SpecialDialog = SDLG_NONE;		// nobody is there to answer a dialog
 	if (!Pages || Frame % Every != 0) return;
 	static unsigned char _page[HEIGHT][WIDTH];
 	if (SeenBuff.Get_Width() != WIDTH || SeenBuff.Get_Height() != HEIGHT) Fail("the page", "has another size");

@@ -18,13 +18,12 @@
 
 // Translated to TypeScript and changed: HELP.CPP and its header. The text is drawn on the browser's side, which alone knows the fonts.
 
-import { FrameTimer, REFRESH_EOL, TIMER_SECOND, TXT_NONE, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
+import { REFRESH_EOL, SystemTicks, TIMER_SECOND, TXT_NONE, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
 
 const LTGREY = 14
 const HELP_TEXT_COLOR = 80
 
-/** One second. The original counts it with the system's clock, which the engine does not read, so here it is the number of ticks shown in that time. */
-const HELP_DELAY = () => Math.ceil(TIMER_SECOND / Math.max(FrameTimer, 1))
+const HELP_DELAY = TIMER_SECOND
 
 export class HelpClass extends TabClass {
   HelpX: number = 0
@@ -39,10 +38,16 @@ export class HelpClass extends TabClass {
   Width: number = 0
   Text: number = TXT_NONE
   Color: number = LTGREY
-  CountDownTimer: CDTimerClass = new CDTimerClass()
+  /** The value of SystemTicks at which the text appears. The original counts down to it with a timer of its system clock, CountDownTimer. */
+  CountDownEnd: number = 0
 
   /** The cells under the text, counted from the upper left cell of the view. Whoever draws the text fills it in. */
   static OverlapList: number[] = [REFRESH_EOL]
+
+  /** C++ `CountDownTimer != 0`: the mouse has not rested for long enough. */
+  Is_Waiting(): boolean {
+    return SystemTicks < this.CountDownEnd
+  }
 
   override Init_Clear(): void {
     super.Init_Clear()
@@ -51,23 +56,23 @@ export class HelpClass extends TabClass {
   }
 
   Overlap_List_Void(): readonly number[] {
-    if (this.Text === TXT_NONE || this.CountDownTimer.Value()) {
+    if (this.Text === TXT_NONE || this.Is_Waiting()) {
       HelpClass.OverlapList[0] = REFRESH_EOL
     }
     return HelpClass.OverlapList
   }
 
   override AI(key: Ref<number>, x: number, y: number): void {
-    if (!this.CountDownTimer.Value() && !this.IsRight && (x !== this.X || y !== this.Y)) {
+    if (!this.Is_Waiting() && !this.IsRight && (x !== this.X || y !== this.Y)) {
       this.Help_Text(TXT_NONE)
     }
 
     // The original also asks for !HelpText, a pointer that it never sets.
-    if (this.CountDownTimer.Value() && this.Text !== TXT_NONE) {
+    if (this.Is_Waiting() && this.Text !== TXT_NONE) {
       if (!this.IsRight && (this.X !== x || this.Y !== y)) {
         this.X = x
         this.Y = y
-        this.CountDownTimer.Set(HELP_DELAY())
+        this.CountDownEnd = SystemTicks + HELP_DELAY
         this.Help_Text(TXT_NONE)
       } else {
         this.Set_Text(this.Text)
@@ -91,9 +96,9 @@ export class HelpClass extends TabClass {
       this.IsRight = y !== -1 || x !== -1
 
       if (quick) {
-        this.CountDownTimer.Set(1)
+        this.CountDownEnd = SystemTicks + 1
       } else {
-        this.CountDownTimer.Set(HELP_DELAY())
+        this.CountDownEnd = SystemTicks + HELP_DELAY
       }
 
       this.Color = HELP_TEXT_COLOR

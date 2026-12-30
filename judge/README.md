@@ -40,7 +40,7 @@ What both show is compared by another program. It needs `python3`, `nasm` and th
 tools/original/build.sh ../original-source build/original picture
 node judge/picture.ts                                    # every mission, the first 1000 ticks
 node judge/picture.ts SCG01EA --ticks 5000 --save ../pages
-node judge/picture.ts SCG01EA --input clicks.txt         # with the mouse and the keys (see picture-port.ts)
+node judge/picture.ts --player 7 --clicker 7             # with orders and clicks by chance
 ```
 
 For the bar at the top, the field, the radar, the sidebar and the palette it names the first tick that differs, how many pixels do, and the rectangle
@@ -61,7 +61,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `options.ts` | The command line that the original, the port and the players share |
 | `original.ts` | Starts the programs and reads the original's log of a tick |
 | `picture.ts` | Holds what both show against each other |
-| `picture-port.ts` | What `port.ts` loads to draw: the pages, the mouse and the keys |
+| `picture-port.ts` | What `port.ts` loads to draw |
 | `writers.ts` | Which C++ functions write which field, made by `find-writers.ts` from the original's logs |
 | `../tools/original` | The changes to the C++: `changes.patch`, `judge.cpp` and a stand-in for SDL |
 | `../tools/original/picture` | What the variant `picture` changes besides |
@@ -96,6 +96,7 @@ is built with the original's own assembly, which is still in the source. `tasm2n
 - Unpacked frames are kept, as on any PC with more than 16 MB. The original then notes for each line of a frame which way to draw it.
 - `PaletteClass` has no source in the first release. `Adjust`, `Partial_Adjust` and `Closest_Color` follow Electronic Arts' release of 2020 (`PALETTEC.CPP`).
 
-**Its clock stands still within a tick**, and goes on by the length of the tick between two of them. So water, glowing colours, help texts and messages come
-at the same tick in every run. The page is taken when `Map.Render` is done. What the game draws later in the tick, straight onto the screen and only for a
+**Nobody waits in it for the clock** when a tesla coil flashes or the screen shakes, so that the clock stays with the ticks.
+
+The page is taken when `Map.Render` is done. What the game draws later in the tick, straight onto the screen and only for a
 moment, is not in it: the flash of a tesla coil and the shaking of the screen. The pointer is not in it either, since the SDL port gives it to the system.
