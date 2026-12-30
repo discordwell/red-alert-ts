@@ -32,15 +32,16 @@ import {
   MOUSE_SELL_UNIT, MOUSE_STAY_ATTACK, MPH_LIGHT_SPEED, MZONE_NORMAL, OVERLAY_NONE, PINK, REFRESH_EOL, REFRESH_SIDEBAR, RESFACTOR, RTTI_AIRCRAFT, RTTI_BUILDING,
   RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_TERRAIN, RTTI_UNIT, SMUDGE_NONE, SOURCE_EAST, SOURCE_NORTH, SOURCE_SOUTH, SOURCE_WEST, SPC_CHRONO2, SPC_CHRONOSPHERE, SPC_IRON_CURTAIN,
   SPC_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_PARA_INFANTRY, SPC_SPY_MISSION, SPEED_FOOT, SPEED_WHEEL, TARGET_NONE, THEATER_TEMPERATE, TXT_ENEMY_SOLDIER,
-  TXT_ENEMY_STRUCTURE, TXT_ENEMY_VEHICLE, TXT_MINERALS, TXT_NONE, TXT_SHADOW, VOX_DEPLOY, WAYPT_COUNT, WAYPT_HOME, YELLOW,
+  TXT_ENEMY_STRUCTURE, TXT_ENEMY_VEHICLE, TXT_MINERALS, TXT_NONE, TXT_SHADOW, VOX_DEPLOY, WAYPT_COUNT, WAYPT_HOME,
   Adjacent_Cell, CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Cell_Coord, Cell_To_Lepton, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Coord_Whole, Coord_X,
   Coord_XCell, Coord_Y, Coord_YCell, Distance, Lepton_To_Cell, Lepton_To_Pixel, Pixel_To_Lepton, XYP_Coord, XY_Cell, XY_Coord,
   Aircraft, AircraftTypeClass, AircraftTypes, AnimTypeClass, As_Object, As_Target_Cell, BuildingClass, BuildingTypeClass, BuildingTypes, Buildings, BulletTypeClass, CCINIClass,
   CellClass, CurrentObject, Dir_Facing, EventClass_Cell, EventClass_Int_Cell, EventClass_Rtti_Cell, EventClass_Target, Find_Or_Make, FootClass, G, GadgetClass, Get_Mouse_X,
-  Get_Mouse_Y, HouseClass, HouseTypes, Houses, Infantry, InfantryTypeClass, Keyboard, LayerClass, Logic, Map, MapClass, ObjectClass, ObjectTypeClass, OutList, OverlayTypeClass,
-  Random_Pick, Rule, Scen, Session, SmudgeTypeClass, Speak, Target_Legal, TechnoClass, TechnoTypeClass, TemplateTypeClass, TerrainTypeClass, Triggers, UnitTypeClass, Units,
+  Get_Mouse_Y, HouseClass, HouseTypes, Houses, Infantry, InfantryTypeClass, Keyboard, LayerClass, Logic, Map, MapClass, New_MFCD, ObjectClass, ObjectTypeClass, OutList, OverlayTypeClass,
+  Random_Pick, Rule, Scen, Session, SmudgeTypeClass, Speak, Target_Legal, TechnoClass, TechnoTypeClass, TemplateTypeClass, TerrainTypeClass, Theaters, Triggers, UnitTypeClass, Units,
   Unselect_All, Untranslated, VesselTypeClass, Vessels, type Ref,
 } from './all.ts'
+import type { MixFileClass } from '../formats/mixfile.ts'
 import { BufferStraw } from '../formats/straw.ts'
 
 /** What an int becomes when it is stored in a CELL. */
@@ -100,6 +101,81 @@ const EDGE_ZONE = CELL_LEPTON_W * 2
 
 /** What FootClass::XFormOffset holds outside a formation: the C++ value 0x80000000, as a signed integer. */
 const NO_FORMATION = 0x80000000 | 0
+
+/** The MIX file of the theater that was read last. */
+let TheaterData: MixFileClass | null = null
+
+/** The pointer over a cell under the shroud. It must not tell what is there. */
+function Mouse_Over_Shadow(action: number): number {
+  switch (action) {
+    case ACTION_NO_DEPLOY: return MOUSE_NO_DEPLOY
+    case ACTION_NO_ENTER: return MOUSE_NO_ENTER
+    case ACTION_NO_GREPAIR: return MOUSE_NO_GREPAIR
+    case ACTION_DAMAGE: return MOUSE_NORMAL
+    case ACTION_GREPAIR: return MOUSE_NORMAL
+    case ACTION_GUARD_AREA: return MOUSE_AREA_GUARD
+    case ACTION_NONE: return MOUSE_NORMAL
+    case ACTION_NO_SELL:
+    case ACTION_SELL:
+    case ACTION_SELL_UNIT: return MOUSE_NO_SELL_BACK
+    case ACTION_NO_REPAIR:
+    case ACTION_REPAIR: return MOUSE_NO_REPAIR
+    case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
+    case ACTION_AIR_STRIKE:
+    case ACTION_PARA_BOMB:
+    case ACTION_PARA_INFANTRY:
+    case ACTION_SPY_MISSION:
+    case ACTION_IRON_CURTAIN: return MOUSE_AIR_STRIKE
+    case ACTION_CHRONOSPHERE: return MOUSE_CHRONO_SELECT
+    case ACTION_CHRONO2: return MOUSE_CHRONO_DEST
+    case ACTION_HEAL: return MOUSE_HEAL
+    case ACTION_NOMOVE:
+      if (CurrentObject.length && CurrentObject[0]!.What_Am_I() === RTTI_AIRCRAFT) return MOUSE_NO_MOVE
+      return MOUSE_CAN_MOVE
+    default: return MOUSE_CAN_MOVE
+  }
+}
+
+/** The pointer for what a click would do. */
+function Mouse_Over_Clear(action: number, target: number): number {
+  switch (action) {
+    case ACTION_NO_DEPLOY: return MOUSE_NO_DEPLOY
+    case ACTION_NO_ENTER: return MOUSE_NO_ENTER
+    case ACTION_NO_GREPAIR: return MOUSE_NO_GREPAIR
+    case ACTION_DAMAGE: return MOUSE_DAMAGE
+    case ACTION_GREPAIR: return MOUSE_GREPAIR
+    case ACTION_TOGGLE_SELECT:
+    case ACTION_SELECT: return MOUSE_CAN_SELECT
+    case ACTION_MOVE: return MOUSE_CAN_MOVE
+    case ACTION_GUARD_AREA: return MOUSE_AREA_GUARD
+    case ACTION_ATTACK:
+      if (Target_Legal(target) && CurrentObject.length === 1 && CurrentObject[0]!.Is_Techno() && (CurrentObject[0] as TechnoClass).In_Range_Target_Int(target, 0)) {
+        return MOUSE_STAY_ATTACK
+      }
+      return MOUSE_CAN_ATTACK
+    case ACTION_HARVEST: return MOUSE_CAN_ATTACK
+    case ACTION_SABOTAGE: return MOUSE_DEMOLITIONS
+    case ACTION_ENTER:
+    case ACTION_CAPTURE: return MOUSE_ENTER
+    case ACTION_NOMOVE: return MOUSE_NO_MOVE
+    case ACTION_NO_SELL: return MOUSE_NO_SELL_BACK
+    case ACTION_NO_REPAIR: return MOUSE_NO_REPAIR
+    case ACTION_SELF: return MOUSE_DEPLOY
+    case ACTION_REPAIR: return MOUSE_REPAIR
+    case ACTION_SELL_UNIT: return MOUSE_SELL_UNIT
+    case ACTION_SELL: return MOUSE_SELL_BACK
+    case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
+    case ACTION_AIR_STRIKE:
+    case ACTION_PARA_BOMB:
+    case ACTION_PARA_INFANTRY:
+    case ACTION_SPY_MISSION:
+    case ACTION_IRON_CURTAIN: return MOUSE_AIR_STRIKE
+    case ACTION_CHRONOSPHERE: return MOUSE_CHRONO_SELECT
+    case ACTION_CHRONO2: return MOUSE_CHRONO_DEST
+    case ACTION_HEAL: return MOUSE_HEAL
+    default: return MOUSE_NORMAL
+  }
+}
 
 /** Takes the mouse over the field. In C++ this class is a member of DisplayClass. */
 export class TacticalClass extends GadgetClass {
@@ -352,7 +428,7 @@ export class DisplayClass extends MapClass {
   /*
   **	The functions of DISPLAY.H.
   */
-  Help_Text(_text: number, _x = -1, _y = -1, _color = YELLOW, _quick = false): void {}
+  Help_Text(_text: number, _x?: number, _y?: number, _color?: number, _quick?: boolean): void {}
 
   /** Has no body in C++. MouseClass has the only one. */
   Get_Mouse_Shape(): number {
@@ -410,7 +486,7 @@ export class DisplayClass extends MapClass {
     this.Add_A_Button(DisplayClass.TacButton)
   }
 
-  /** The C++ also loads the theater's MIX file, and from its palette the colour tables. Both belong to whoever serves the files and draws. */
+  /** The C++ also makes the palette and all colour tables here, which only drawing uses. */
   override Init_Theater(theater: number): void {
     super.Init_Theater(theater)
 
@@ -418,6 +494,16 @@ export class DisplayClass extends MapClass {
     ** Save the new theater value
     */
     Scen.Theater = theater
+
+    /*
+    ** Unload old mixfiles, and cache the new ones
+    */
+    if (Scen.Theater !== G.LastTheater) {
+      TheaterData?.Unlink()
+      const mixfile = New_MFCD(`${Theaters[theater]!.Root}.MIX`)
+      mixfile.Cache()
+      TheaterData = mixfile
+    }
   }
 
   /** Which cells a help text covers. Only drawing asks. */
@@ -1440,78 +1526,6 @@ export class DisplayClass extends MapClass {
     this.Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall)
   }
 
-  /** The pointer over a cell under the shroud. It must not tell what is there. */
-  private Mouse_Over_Shadow(action: number): number {
-    switch (action) {
-      case ACTION_NO_DEPLOY: return MOUSE_NO_DEPLOY
-      case ACTION_NO_ENTER: return MOUSE_NO_ENTER
-      case ACTION_NO_GREPAIR: return MOUSE_NO_GREPAIR
-      case ACTION_DAMAGE: return MOUSE_NORMAL
-      case ACTION_GREPAIR: return MOUSE_NORMAL
-      case ACTION_GUARD_AREA: return MOUSE_AREA_GUARD
-      case ACTION_NONE: return MOUSE_NORMAL
-      case ACTION_NO_SELL:
-      case ACTION_SELL:
-      case ACTION_SELL_UNIT: return MOUSE_NO_SELL_BACK
-      case ACTION_NO_REPAIR:
-      case ACTION_REPAIR: return MOUSE_NO_REPAIR
-      case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
-      case ACTION_AIR_STRIKE:
-      case ACTION_PARA_BOMB:
-      case ACTION_PARA_INFANTRY:
-      case ACTION_SPY_MISSION:
-      case ACTION_IRON_CURTAIN: return MOUSE_AIR_STRIKE
-      case ACTION_CHRONOSPHERE: return MOUSE_CHRONO_SELECT
-      case ACTION_CHRONO2: return MOUSE_CHRONO_DEST
-      case ACTION_HEAL: return MOUSE_HEAL
-      case ACTION_NOMOVE:
-        if (CurrentObject.length && CurrentObject[0]!.What_Am_I() === RTTI_AIRCRAFT) return MOUSE_NO_MOVE
-        return MOUSE_CAN_MOVE
-      default: return MOUSE_CAN_MOVE
-    }
-  }
-
-  /** The pointer for what a click would do. */
-  private Mouse_Over_Clear(action: number, target: number): number {
-    switch (action) {
-      case ACTION_NO_DEPLOY: return MOUSE_NO_DEPLOY
-      case ACTION_NO_ENTER: return MOUSE_NO_ENTER
-      case ACTION_NO_GREPAIR: return MOUSE_NO_GREPAIR
-      case ACTION_DAMAGE: return MOUSE_DAMAGE
-      case ACTION_GREPAIR: return MOUSE_GREPAIR
-      case ACTION_TOGGLE_SELECT:
-      case ACTION_SELECT: return MOUSE_CAN_SELECT
-      case ACTION_MOVE: return MOUSE_CAN_MOVE
-      case ACTION_GUARD_AREA: return MOUSE_AREA_GUARD
-      case ACTION_ATTACK:
-        if (Target_Legal(target) && CurrentObject.length === 1 && CurrentObject[0]!.Is_Techno() && (CurrentObject[0] as TechnoClass).In_Range_Target_Int(target, 0)) {
-          return MOUSE_STAY_ATTACK
-        }
-        return MOUSE_CAN_ATTACK
-      case ACTION_HARVEST: return MOUSE_CAN_ATTACK
-      case ACTION_SABOTAGE: return MOUSE_DEMOLITIONS
-      case ACTION_ENTER:
-      case ACTION_CAPTURE: return MOUSE_ENTER
-      case ACTION_NOMOVE: return MOUSE_NO_MOVE
-      case ACTION_NO_SELL: return MOUSE_NO_SELL_BACK
-      case ACTION_NO_REPAIR: return MOUSE_NO_REPAIR
-      case ACTION_SELF: return MOUSE_DEPLOY
-      case ACTION_REPAIR: return MOUSE_REPAIR
-      case ACTION_SELL_UNIT: return MOUSE_SELL_UNIT
-      case ACTION_SELL: return MOUSE_SELL_BACK
-      case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
-      case ACTION_AIR_STRIKE:
-      case ACTION_PARA_BOMB:
-      case ACTION_PARA_INFANTRY:
-      case ACTION_SPY_MISSION:
-      case ACTION_IRON_CURTAIN: return MOUSE_AIR_STRIKE
-      case ACTION_CHRONOSPHERE: return MOUSE_CHRONO_SELECT
-      case ACTION_CHRONO2: return MOUSE_CHRONO_DEST
-      case ACTION_HEAL: return MOUSE_HEAL
-      default: return MOUSE_NORMAL
-    }
-  }
-
   /** The mouse is over the field and no button is down: sets the pointer and the help text. */
   Mouse_Left_Up(cell: number, shadow: boolean, object: ObjectClass | null, action: number, wsmall = false): void {
     const player = G.PlayerPtr!
@@ -1532,7 +1546,7 @@ export class DisplayClass extends MapClass {
     **	In fact, just show the normal move cursor in order to keep the shadowed
     **	terrain a mystery.
     */
-    this.Set_Default_Mouse(shadow ? this.Mouse_Over_Shadow(action) : this.Mouse_Over_Clear(action, target), wsmall)
+    this.Set_Default_Mouse(shadow ? Mouse_Over_Shadow(action) : Mouse_Over_Clear(action, target), wsmall)
 
     /*
     **	Never display help text if the mouse is held over the radar map.
@@ -1710,7 +1724,7 @@ export class DisplayClass extends MapClass {
               **	formation offset, then it can't be a formation move.
               */
               const foot = tobject as FootClass
-              if (foot.Group !== group || foot.XFormOffset === NO_FORMATION) {
+              if (foot.Group !== group || (foot.XFormOffset | 0) === NO_FORMATION) {
                 G.FormMove = false
                 break
               }
