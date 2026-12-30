@@ -19,9 +19,9 @@
 // Translated to TypeScript and changed: the first three classes of TYPE.H, whose functions are in ABSTRACT.CPP, OBJECT.CPP and TECHNO.CPP.
 
 import {
-  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, Build_Target, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
+  AircraftTypeClass, BuildingClass, BuildingTypes, Buildings, CCINIClass, HouseClass, HouseTypes, Houses, InfantryTypeClass, Int_Times_Fixed, Map, NameIDOverride, NameOverride, ObjectClass, Retrieve, Rule, Session, WeaponTypeClass, fixed,
   ARMOR_NONE, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, MISSION_DECONSTRUCTION, MPH_IMMOBILE, MZONE_DESTROYER, MZONE_NORMAL, MZONE_WATER, REFRESH_EOL,
-  RTTI_AIRCRAFTTYPE, RTTI_BUILDINGTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_VESSELTYPE, SPEED_FLOAT, STRUCTF_NONE, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_KENNEL, TICKS_PER_MINUTE, WEAPON_NONE,
+  RTTI_AIRCRAFTTYPE, RTTI_BUILDINGTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_VESSELTYPE, SPEED_FLOAT, STRUCTF_NONE, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_KENNEL, TARGET_MANTISSA, TICKS_PER_MINUTE, WEAPON_NONE,
   type Ref,
 } from './all.ts'
 
@@ -47,8 +47,9 @@ export abstract class AbstractTypeClass {
     return this.RTTI
   }
 
+  /** Build_Target of DEFINES.H, written out. */
   As_Target(): number {
-    return Build_Target(this.RTTI, this.ID)
+    return (this.RTTI << TARGET_MANTISSA) | (this.ID & 0xFFFFFF)
   }
 
   Coord_Fixup(coord: number): number {
