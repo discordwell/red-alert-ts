@@ -374,6 +374,9 @@ export abstract class TechnoTypeClass extends ObjectTypeClass {
     return this.MaxPassengers
   }
 
+  /**
+   * A mine has less strength than a step repairs, and the original divides by zero. No click gives that order: a mine is whole or gone. Here it costs nothing.
+   */
   Repair_Cost(): number {
     if (this.Is_Foot()) {
       return Int_Times_Fixed((this.Raw_Cost() / Math.trunc(this.MaxStrength / Rule.URepairStep)) | 0, Rule.URepairPercent)

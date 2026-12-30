@@ -14,6 +14,8 @@ const names: Record<number, ra.TFixedIHeapClass<{ IniName: string } & object>> =
   [ra.RTTI_INFANTRYTYPE]: ra.InfantryTypes, [ra.RTTI_UNITTYPE]: ra.UnitTypes, [ra.RTTI_VESSELTYPE]: ra.VesselTypes, [ra.RTTI_AIRCRAFTTYPE]: ra.AircraftTypes,
 }
 const RARE = /^(E6|SPY|THF|E7|DOG|MEDI|MECH|SHOK|MNLY|APC|TRAN|LST|MCV|MRJ|MGG|TRUK|HARV|DTRK|QTNK|CTNK|TTNK|STNK|CARR|MSUB)$/
+/** What he sells seldom, or he would never fire what it takes them long to load. */
+const DEAR = /^(FACT|IRON|PDOX|MSLO|STEK|ATEK|DOME|AFLD)$/
 const CARRIERS = /^(APC|TRAN|LST|STNK)$/
 
 export class WildPlayer extends Tinkerer {
@@ -34,8 +36,11 @@ export class WildPlayer extends Tinkerer {
 
   override think(): void {
     super.think()
-    if (this.hands.room < 30) return
-    this.other.think(this.dice.chance(70))
+    // First he needs something to play with
+    const { buildings } = this
+    const is_founding = buildings.length < 14 && ra.Frame < 15000 && (buildings.some((b) => nameOf(b) === 'FACT') || this.men.some((o) => nameOf(o) === 'MCV'))
+    if (this.hands.room < 30 || (is_founding && this.dice.below(30) > 0)) return
+    this.other.think(is_founding || this.dice.chance(70))
     if (this.dice.below(5) > 0 || this.hands.room < 30) return
     if (this.victim !== undefined && (!alive(this.victim) || this.dice.chance(20))) this.victim = undefined
     for (let deeds = this.dice.pick([1, 1, 2, 3]); deeds > 0 && this.hands.room > 20; deeds--) {
@@ -70,6 +75,7 @@ export class WildPlayer extends Tinkerer {
   }
   private one(list: Mine[]): Mine | undefined {
     const { dice } = this
+    if (this.buildings.length < 5) list = list.filter((o) => nameOf(o) !== 'MCV')
     if (this.victim !== undefined && list.includes(this.victim) && dice.chance(60)) return this.victim
     const some = dice.chance(60) ? this.busy(list) : []
     const from = some.length > 0 ? some : list
@@ -115,12 +121,11 @@ export class WildPlayer extends Tinkerer {
   private trade(): void {
     const { dice, hands } = this
     const goods = ([...this.buildings, ...this.men] as Mine[]).filter((o) => o.Can_Demolish())
-    const spare = goods.filter((o) => !isBuilding(o) || typeOf(o as unknown as ra.BuildingClass).Type !== ra.STRUCT_CONST || dice.chance(10))
+    const spare = goods.filter((o) => !isBuilding(o) || !DEAR.test(nameOf(o)) || dice.chance(4))
     const object = this.one(spare)
     if (object === undefined) return
     if (isBuilding(object) && dice.chance(30) && object.Can_Repair()) hands.give('REPAIR', object.As_Target())
-    // What makes his army is sold only when he is about to do something with it, or he would soon have nothing
-    if (isBuilding(object) && this.buildings.length < 12 && !dice.chance(25)) return
+    if (isBuilding(object) && this.buildings.length < 14 && !dice.chance(5)) return
     for (let i = dice.pick([1, 1, 1, 2, 3]); i > 0; i--) hands.give('SELL', object.As_Target())
     if (dice.chance(30)) for (const man of dice.some(this.men, 3)) hands.click([man], object, { alt: dice.chance(50) })
   }
@@ -155,7 +160,7 @@ export class WildPlayer extends Tinkerer {
     const door = this.one(foreign.length > 0 && dice.chance(75) ? foreign : doors)
     if (door === undefined) return hands.click(group, this.anywhere())
     hands.click(group, door)
-    if (this.mine(door) && door.Can_Demolish() && dice.chance(10)) hands.give('SELL', door.As_Target())
+    if (this.mine(door) && door.Can_Demolish() && this.buildings.length > 14 && dice.chance(10)) hands.give('SELL', door.As_Target())
   }
 
   private mine_field(): void {

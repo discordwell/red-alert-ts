@@ -175,10 +175,12 @@ export class ThemeClass {
         **	Shuffle the theme, but never pick the same theme that was just
         **	playing.
         */
+        const Is_Another = (index: number): boolean => index !== theme && this.Is_Allowed(index)
+        if (!Themes.some((_, index) => Is_Another(index))) return theme // With a single song the original searches forever.
         let newtheme: number
         do {
           newtheme = Sim_Random_Pick(THEME_FIRST, THEME_LAST)
-        } while (newtheme === theme || !this.Is_Allowed(newtheme))
+        } while (!Is_Another(newtheme))
         theme = newtheme
       } else {
         /*
