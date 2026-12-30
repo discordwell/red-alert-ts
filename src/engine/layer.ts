@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: LAYER.CPP and LAYER.H.
 
 interface Sortable {
-  /** A COORDINATE as an unsigned number. */
+  /** A COORDINATE. It is compared unsigned. */
   Sort_Y(): number
 }
 
@@ -54,7 +54,7 @@ export class LayerClass<T extends Sortable> {
     for (let index = 0; index < list.length - 1; index++) {
       const a = list[index]!
       const b = list[index + 1]!
-      if (b.Sort_Y() < a.Sort_Y()) {
+      if (b.Sort_Y() >>> 0 < a.Sort_Y() >>> 0) {
         list[index] = b
         list[index + 1] = a
       }
@@ -62,8 +62,8 @@ export class LayerClass<T extends Sortable> {
   }
 
   Sorted_Add(object: T): boolean {
-    const y = object.Sort_Y()
-    const found = this.Objects.findIndex((other) => other.Sort_Y() > y)
+    const y = object.Sort_Y() >>> 0
+    const found = this.Objects.findIndex((other) => other.Sort_Y() >>> 0 > y)
     this.Objects.splice(found === -1 ? this.Objects.length : found, 0, object)
     return true
   }
