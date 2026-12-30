@@ -62,11 +62,10 @@ export function Char_Pixel_Width(chr: number): number {
 
 /** The width of the longest line. Only a carriage return ends a line here. */
 export function String_Pixel_Width(string: string | null): number {
-  let width = 0
   let largest = 0
-  for (let index = 0; string && index < string.length; index++) {
-    if (string[index] === '\r') width = 0
-    else width += Char_Pixel_Width(string.charCodeAt(index))
+  for (const line of (string ?? '').split('\r')) {
+    let width = 0
+    for (let index = 0; index < line.length; index++) width += Char_Pixel_Width(line.charCodeAt(index))
     largest = Math.max(largest, width)
   }
   return largest
