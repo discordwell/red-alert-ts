@@ -10,20 +10,22 @@ interface SavedGame {
   readonly Mission?: string
   /** Whether the page saved it by itself. */
   readonly IsAutomatic?: boolean
-  /** The text of Save_Game, some 4 MB, packed with gzip. A page that went away had no time to pack it. */
-  readonly Game: Blob | string
+  /** The text of Save_Game, some 4 MB, packed with gzip. A page that went away had no time to pack it, and then the type is PLAIN. */
+  readonly Game: Blob
 }
 type GameList = [time: number, game: SavedGame][]
 
 /** So many of the games that the page saved by itself are kept. Each tab that is open has one, and each that was closed in a game. */
 const MOST_AUTOMATIC = 10
+const PLAIN = 'text/plain'
 
 const Through = (blob: Blob, transform: GenericTransformStream): Response => new Response(blob.stream().pipeThrough(transform))
-const Pack = async (game: Blob | string): Promise<Blob> => (typeof game === 'string' ? Through(new Blob([game]), new CompressionStream('gzip')).blob() : game)
-const Unpack = async (game: Blob | string): Promise<string> =>
-  typeof game === 'string' ? game : Through(game, new DecompressionStream('gzip')).text().catch(() => {
+const Pack = (game: Blob): Promise<Blob> => (game.type === PLAIN ? Through(game, new CompressionStream('gzip')).blob() : Promise.resolve(game))
+const Unpack = (game: Blob): Promise<string> =>
+  game.type === PLAIN ? game.text() : Through(game, new DecompressionStream('gzip')).text().catch(() => {
     throw new Error('This is no saved game, or a part of it is missing')
   })
+const Current_Game = (): Blob => new Blob([Save_Game()], { type: PLAIN })
 
 /** What Save_Game writes before the first game. A game of another version of this page takes from it what it lacks. */
 let unplayed = ''
@@ -74,7 +76,7 @@ export async function Keep_By_Itself(): Promise<void> {
   try {
     const store = Store_Now('games')
     if (store === undefined) return
-    const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Save_Game() }
+    const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Current_Game() }
     const time = Now()
     const replaced = automatic
     automatic = time
@@ -111,7 +113,7 @@ export async function Save_Dialog(): Promise<void> {
   ])
   if (answer === 'back') return
   try {
-    const game: SavedGame = { Name: name.value || Default_Name(), Mission: Mission_Name(), Game: await Pack(Save_Game()) }
+    const game: SavedGame = { Name: name.value || Default_Name(), Mission: Mission_Name(), Game: await Pack(Current_Game()) }
     if (answer === 'file') await Write_File(game)
     else {
       const store = await Store('games', 'readwrite')
@@ -156,7 +158,7 @@ export async function Load_Dialog(): Promise<boolean> {
 }
 
 /** Returns whether the game runs now. If it does not fit, the one that was running goes on. */
-async function Go_On_With(game: Blob | string): Promise<boolean> {
+async function Go_On_With(game: Blob): Promise<boolean> {
   const before = G.GameActive ? Save_Game() : unplayed
   try {
     const strange = Load_Game(await Unpack(game), unplayed)
