@@ -71,7 +71,8 @@ const lines = run
       ...(plays
         ? [
             `Whole plays: ${names.filter((name) => plays.missions[`${name}-won`]).length} missions are won and ${names.filter((name) => plays.missions[`${name}-lost`]).length} lost by orders kept in ` +
-              `\`judge/orders\`; ${whole(plays)} of these ${Object.keys(plays.missions).length} plays agree with the original from the first tick to the last. The table says how many ticks each has.`,
+              `\`judge/orders\`. With the plays by mouse in \`judge/clicks\`, ${whole(plays)} of ${Object.keys(plays.missions).length} agree with the original from the first tick to the last. ` +
+              'The table says how many ticks each has.',
             '',
           ]
         : []),

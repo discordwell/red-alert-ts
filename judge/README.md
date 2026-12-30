@@ -28,13 +28,13 @@ node judge/run.ts SCU02EA --orders judge/orders/SCU02EA-build.txt
 node judge/run.ts --player 7 --ticks 12000     # orders by chance: the player with seed 7 plays each mission in the port, then both get his orders
 node judge/run.ts --player 7 --skirmish random # and a skirmish on each map, against 1 to 7 computers
 node judge/run.ts --clicker 7 --ticks 2000     # a player with mouse and keyboard: what each click orders, selects and scrolls has to be the same too
-node judge/run.ts SCG01EA --clicks judge/clicks/SCG01EA-won.txt --difficulty 0 --ticks 2480   # and a whole play with the mouse, made in a browser
+node judge/run.ts judge/clicks/SCM02EA-won.txt   # and a whole play with the mouse, made in a browser: here a skirmish, won against two computers
 node judge/run.ts --player 7 --saved "300 1000"  # the port saves before these ticks, plays another mission, and goes on with the saved game
 node judge/plays/generate.ts SCU04EA -plan win -difficulty 0 -ticks 60000 -watch 5000 -out play.txt    # a general plays a mission
 node judge/run.ts play.txt                      # and both sides play it again
 node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -ticks 9000 -plan nothing -look all -out part.txt        # shows the map in tick 9000
 node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -after 9000 -plan win -script my.ts -out other.txt        # goes on from there in another way
-node judge/run.ts --plays                       # every whole play that is kept in judge/orders
+node judge/run.ts --plays                       # every whole play that is kept in judge/orders and judge/clicks
 node judge/run.ts --out judge/results/port.json && node judge/table.ts    # the table in README.md
 node judge/detail.ts SCG01EA 77           # what the original does in tick 77, function by function
 node judge/detail.ts SCG01EA 77 UNIT 1    # and only to this vehicle
@@ -64,6 +64,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `compare.ts` | Holds two records against each other |
 | `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is |
+| `clicks/` | Whole plays with mouse and keyboard, made in a browser, with the same first line |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |
 | `original.ts` | Starts the programs and reads the original's log of a tick |

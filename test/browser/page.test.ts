@@ -1,7 +1,7 @@
 // The page in a real browser, with the game's files out of the folder RA_DATA. Needs Playwright and its Chromium too; without them the tests are skipped.
 //
-// The clicks are those of two whole plays, by the sixtieth of a second. judge/run.ts --clicks holds the same files against the original:
-//   node judge/run.ts SCG01EA --difficulty 0 --clicks judge/clicks/SCG01EA-won.txt --ticks 2400
+// The clicks are those of whole plays, by the sixtieth of a second. judge/run.ts --clicks holds the same files against the original:
+//   node judge/run.ts judge/clicks/*.txt
 
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -55,7 +55,7 @@ async function Play(page: Page, clicks: string): Promise<{ end: string; times: n
   await page.evaluate(`window.times = []; window.Steps = (until) => {
     for (; times.length < until && loop.IsRunning; ) { const start = performance.now(); loop.Step(); times.push(performance.now() - start) }
   }`)
-  for (const line of readFileSync(new URL(`../../judge/clicks/${clicks}.txt`, import.meta.url), 'utf8').trim().split('\n')) {
+  for (const line of readFileSync(new URL(`../../judge/clicks/${clicks}.txt`, import.meta.url), 'utf8').trim().split('\n').slice(1)) {
     const [step, what, a, b] = line.split(' ')
     await page.evaluate(`Steps(${step})`)
     if (what === 'move') await page.mouse.move(box.x + (Number(a) + 0.5) * scale, box.y + (Number(b) + 0.5) * scale)
@@ -110,6 +110,41 @@ test('the first mission is lost with the mouse, and starts again', options, asyn
   await page.click('dialog >> text=Yes')
   await Pass(page, Dialog('Briefing'))
   assert.equal(await page.evaluate('Engine.Scen.ScenarioName'), 'SCG01EA.INI')
+  await page.close()
+})
+
+test('a skirmish is won with the mouse, counts in the score, and another one follows', options, async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 860 } })
+  page.on('pageerror', (error) => assert.fail(error))
+  await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
+  await page.evaluate('Math.random = () => (1948177305 - 0.5) / 0x7ffffffe') // The seed of the play.
+  await page.click('text=Skirmish')
+  const Setting = (name: string) => page.locator(`dialog label:has-text("${name}") >> :nth-match(input, select, 1)`)
+  await Setting('Map').selectOption({ label: 'Keep off the Grass (Sm)' })
+  await Setting('Country').selectOption({ label: 'France' })
+  await Setting('Colour').selectOption({ label: 'Green' })
+  await Setting('Computer players').fill('3')
+  await Setting('Bases').uncheck()
+  assert.equal(await Setting('Units').inputValue(), '26') // Half of 50, as 6 is half of 12.
+  await Setting('Units').fill('20')
+  await Setting('Tech level').fill('5')
+  await Setting('Shroud grows back').check()
+  await page.evaluate('loop.Advance = () => true')
+  await page.click('button[value=play]')
+  // This map holds the briefing of a mission. Nobody is to see it here.
+  await Pass(page, `document.body.classList.contains('playing') || ${Dialog('Briefing')}`)
+  assert.equal(await page.locator('dialog').count(), 0)
+
+  assert.equal((await Play(page, 'SCM05EA-won')).end, ' 5503')
+  await page.evaluate('window.since = loop.TickCount')
+  await Pass(page, 'loop.TickCount > since + 1000') // The announcement, and the score is written.
+  assert.deepEqual(await page.evaluate('[Engine.Session.Score[0].Wins, Engine.Session.Score[0].Kills[0]]'), [1, 18])
+  await page.mouse.click(650, 400)
+  await Pass(page, Dialog('Choose a mission'))
+  await page.click('text=Skirmish')
+  assert.equal(await Setting('Units').inputValue(), '20')
+  await page.click('button[value=play]')
+  await Pass(page, `document.body.classList.contains('playing')`)
   await page.close()
 })
 

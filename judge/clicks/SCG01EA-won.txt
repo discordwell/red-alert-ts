@@ -1,3 +1,4 @@
+# SCG01EA -seed 1 -difficulty 0 -ticks 2473 won
 0 move 174 248
 19 down 8
 20 up 8

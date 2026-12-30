@@ -117,10 +117,13 @@ async function Skirmish_Menu(): Promise<number | null> {
   const crates = Checked('Crates', Options.Goodies !== 0)
   const shroud = Checked('Shroud grows back', Special.IsShadowGrow)
   const difficulty = Difficulty_Choice()
+  // As many units stay as many: half of 12 beside a base is half of 50 without one.
   bases.Input.addEventListener('change', () => {
     const now = Number(bases.Input.checked)
+    const share = (units.Input.valueAsNumber - CountMin[1 - now]!) / (CountMax[1 - now]! - CountMin[1 - now]!)
     units.Input.min = String(CountMin[now]!)
     units.Input.max = String(CountMax[now]!)
+    units.Input.valueAsNumber = CountMin[now]! + Math.round(share * (CountMax[now]! - CountMin[now]!))
     units.Input.dispatchEvent(new Event('input'))
   })
 

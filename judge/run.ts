@@ -3,7 +3,8 @@
 //   node judge/run.ts                          every mission in the data
 //   node judge/run.ts SCG01EA SCU03EA          these
 //   node judge/run.ts judge/orders/SCG01EA-won.txt    a whole play: the first line of the file says which run it is and how it ends
-//   node judge/run.ts --plays                  every whole play in judge/orders
+//   node judge/run.ts judge/clicks/SCM02EA-won.txt    the same with mouse and keyboard, and here a skirmish
+//   node judge/run.ts --plays                  every whole play in judge/orders and judge/clicks
 //     --ticks 5000 --seed 1 --difficulty 1     0 easy, 1 normal, 2 hard
 //     --orders file                            the orders of the player, for one mission (see parseOrders in format.ts)
 //     --player 7                               orders by chance: a player with this seed plays each mission in the port (judge/plays/random.ts)
@@ -79,7 +80,10 @@ export interface Results {
   missions: Record<string, MissionResult>
 }
 
-/** The first line of a play, as `# SCG01EA -seed 1 -difficulty 0 -ticks 8157 won`. Without the last word it is not a whole one. */
+/**
+ * The first line of a play, as `# SCG01EA -seed 1 -difficulty 0 -ticks 8157 won`. Without the last word it is not a whole one. A skirmish has its settings there too:
+ * `-skirmish "2 2 10000 1 6 2 1 1 10 0"`.
+ */
 const PLAY = /^# (\w+) (.*-ticks \d+)(?: (won|lost))?$/
 
 const always = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
@@ -100,15 +104,25 @@ function apart(files: readonly [string, string]): string | null {
 }
 
 function plays(): string[] {
-  const at = join(import.meta.dirname, 'orders')
-  return readdirSync(at).sort().map((name) => join(at, name)).filter((path) => PLAY.exec(text(path).split('\n')[0]!)?.[3])
+  const paths = ['orders', 'clicks'].map((kind) => join(import.meta.dirname, kind)).flatMap((at) => readdirSync(at).sort().map((name) => join(at, name)))
+  return paths.filter((path) => PLAY.exec(text(path).split('\n')[0]!)?.[3])
+}
+
+/** The clicks of a file for both sides, without its first line: the original's reader stops at a comment. */
+function clicksOf(path: string, name: string): string[] {
+  const copy = join(folder, `${name}.clicks`)
+  writeFileSync(copy, readFileSync(path, 'utf8').replace(/^#.*\n/, ''))
+  return ['-clicks', copy]
 }
 
 async function judge(name: string): Promise<void> {
   if (!name.endsWith('.txt')) return judgeRun(name, name, [...always])
   const [, mission, options, end] = PLAY.exec(text(name).split('\n')[0]!) ?? []
   if (mission === undefined) throw new Error(`${name} does not begin with the line of a play`)
-  return judgeRun(basename(name, '.txt'), mission, [...options!.split(' '), '-orders', resolve(name)], end)
+  const given = options!.match(/"[^"]*"|\S+/g)!.map((word) => word.replaceAll('"', ''))
+  const play = basename(name, '.txt')
+  if (!/^\d+ (move|down|up) /m.test(text(name))) return judgeRun(play, mission, [...given, '-orders', resolve(name)], end)
+  return judgeRun(`${play}-clicks`, mission, [...given, ...clicksOf(name, play)], end)
 }
 
 /** With an `end`, the mission has to be won or lost in the last tick and not before. */
@@ -125,8 +139,8 @@ async function judgeRun(name: string, mission: string, options: string[], end?: 
     if (error) trouble = `the port under a player: ${error}`
     options.push(option!, file)
   } else if (values.orders) options.push('-orders', resolve(values.orders))
-  else if (values.clicks) options.push('-clicks', resolve(values.clicks))
-  const given = values.clicker || values.clicks ? [join(folder, `${mission}.given`), join(folder, `${mission}.given.port`)] as const : null
+  else if (values.clicks) options.push(...clicksOf(values.clicks, name))
+  const given = options.includes('-clicks') ? [join(folder, `${name}.given`), join(folder, `${name}.given.port`)] as const : null
 
   const [ours, theirs] = [join(folder, `${name}.original`), join(folder, `${name}.port`)]
   const fault = values.fault ? ['-fault', ...values.fault.split(' ')] : []
