@@ -883,7 +883,6 @@ export class InfantryClass extends FootClass {
 
               case RTTI_INFANTRY:
                 if (InfantryTypes.Raw_Ptr((obj as InfantryClass).Class).Type === INFANTRY_SPY && !type.IsDog) {
-                  // This also lowers what an object before it has set, in C++ too.
                   retval = MOVE_TEMP
                   break
                 }
@@ -1133,8 +1132,8 @@ export class InfantryClass extends FootClass {
 
     /*
     **	Certain missions prevent scattering regardless of whether it would be
-    **	a good idea or not. For MISSION_NONE the C++ reads what lies before the table:
-    **	the names that rules override, which are 0. So there is no scattering.
+    **	a good idea or not. For MISSION_NONE the C++ reads in front of the table, where
+    **	its memory holds zeros: no scattering.
     */
     if (!MissionControl[this.Mission]?.IsScatter && !forced) return
 
@@ -1732,8 +1731,7 @@ export class InfantryClass extends FootClass {
           (type.Type === INFANTRY_MECHANIC && (object.What_Am_I() === RTTI_UNIT || object.What_Am_I() === RTTI_AIRCRAFT))) {
           if (object.Health_Ratio() < Rule.ConditionGreen) {
             // If it's a mechanic force-moving into an APC, don't try to heal it.
-            if (type.Type === INFANTRY_MECHANIC && object.What_Am_I() === RTTI_UNIT && UnitTypes.Raw_Ptr((object as UnitClass).Class).Type === UNIT_APC && (Keyboard.Down(Options.KeyForceMove1) || Keyboard.Down(Options.KeyForceMove2))) {
-            } else {
+            if (!(type.Type === INFANTRY_MECHANIC && object.What_Am_I() === RTTI_UNIT && UnitTypes.Raw_Ptr((object as UnitClass).Class).Type === UNIT_APC && (Keyboard.Down(Options.KeyForceMove1) || Keyboard.Down(Options.KeyForceMove2)))) {
               return ACTION_HEAL
             }
           }
