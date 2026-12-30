@@ -17,82 +17,125 @@
 */
 
 // Translated to TypeScript and changed: GSCREEN.CPP and its header.
+// Left out: the pages in memory (HidPage, ShadowPage). Whoever draws reads IsToRedraw and IsToUpdate.
 
-import { Untranslated, type Ref } from './all.ts'
+import { GadgetClass, Keyboard, THEATER_NONE, Untranslated, type Ref } from './all.ts'
 
 export class GScreenClass {
-  IsToRedraw: boolean = false
-  IsToUpdate: boolean = false
+  /** The buttons on the screen, each class of the map adds its own. */
+  static Buttons: GadgetClass | null = null
+
+  /** The whole screen has to be drawn again. */
+  IsToRedraw: boolean = true
+  /** Some part of it has to be drawn again. */
+  IsToUpdate: boolean = true
 
   One_Time(): void {
-    throw new Untranslated('GScreenClass::One_Time')
+    GScreenClass.Buttons = null
   }
 
-  Init(_arg0?: number): void {
-    throw new Untranslated('GScreenClass::Init')
+  Init(theater: number = THEATER_NONE): void {
+    this.Init_Clear()
+    this.Init_IO()
+    this.Init_Theater(theater)
   }
 
   Init_Clear(): void {
-    throw new Untranslated('GScreenClass::Init_Clear')
+    this.IsToRedraw = true
   }
 
   Init_IO(): void {
-    throw new Untranslated('GScreenClass::Init_IO')
+    /*
+    ** Reset the button list.  This means that any other elements of the map that need
+    ** buttons must attach them after this routine is called!
+    */
+    GScreenClass.Buttons = null
   }
 
-  Init_Theater(_theater: number): void {
-    throw new Untranslated('GScreenClass::Init_Theater')
+  Init_Theater(_theater: number): void {}
+
+  /** The player's keys and clicks go through here in every tick. */
+  Input(key: Ref<number>, x: Ref<number>, y: Ref<number>): void {
+    key.Value = Keyboard.Check()
+
+    x.Value = Keyboard.Mouse_X()
+    y.Value = Keyboard.Mouse_Y()
+
+    if (GScreenClass.Buttons !== null) {
+      /*
+      ** If any buttons need redrawing, they will do so in the Input routine.
+      */
+      if (GScreenClass.Buttons.Is_List_To_Redraw()) {
+        this.Flag_To_Redraw(false)
+      }
+
+      key.Value = GScreenClass.Buttons.Input()
+    } else {
+      if (key.Value !== 0) {
+        key.Value = Keyboard.Get()
+      }
+    }
+
+    this.AI(key, x.Value, y.Value)
   }
 
-  Input(_key: Ref<number>, _x: Ref<number>, _y: Ref<number>): void {
-    throw new Untranslated('GScreenClass::Input')
+  AI(_input: Ref<number>, _x: number, _y: number): void {}
+
+  Add_A_Button(gadget: GadgetClass): void {
+    /*
+    **	If this gadget is already in the list, remove it before adding it in:
+    **	- If 1st gadget in list, use Remove_A_Button to remove it, to reset the
+    **	  value of 'Buttons' appropriately
+    **	- Otherwise, just call the Remove function for that gadget to remove it
+    **	  from any list it may be in
+    */
+    if (GScreenClass.Buttons === gadget) {
+      this.Remove_A_Button(gadget)
+    } else {
+      gadget.Remove()
+    }
+
+    /*
+    **	Now add the gadget to our list:
+    **	- If there are not buttons, start the list with this one
+    **	- Otherwise, add it to the tail of the existing list
+    */
+    if (GScreenClass.Buttons !== null) {
+      gadget.Add_Tail(GScreenClass.Buttons)
+    } else {
+      GScreenClass.Buttons = gadget
+    }
   }
 
-  AI(_arg0: Ref<number>, _arg1: number, _arg2: number): void {
-    throw new Untranslated('GScreenClass::AI')
+  Remove_A_Button(gadget: GadgetClass): void {
+    GScreenClass.Buttons = gadget.Remove()
   }
 
-  Add_A_Button(_gadget: Ref<unknown>): void {
-    throw new Untranslated('GScreenClass::Add_A_Button')
-  }
-
-  Remove_A_Button(_gadget: Ref<unknown>): void {
-    throw new Untranslated('GScreenClass::Remove_A_Button')
-  }
-
-  Flag_To_Redraw(_complete?: boolean): void {
-    throw new Untranslated('GScreenClass::Flag_To_Redraw')
+  Flag_To_Redraw(complete = false): void {
+    this.IsToUpdate = true
+    if (complete) {
+      this.IsToRedraw = true
+    }
   }
 
   Render(): void {
     throw new Untranslated('GScreenClass::Render')
   }
 
-  Draw_It(_arg0?: boolean): void {
-    throw new Untranslated('GScreenClass::Draw_It')
-  }
+  Draw_It(_complete = false): void {}
 
   Blit_Display(): void {
     throw new Untranslated('GScreenClass::Blit_Display')
   }
 
-  Set_Default_Mouse(_mouse: number, _wsmall: boolean): void {
-    throw new Untranslated('GScreenClass::Set_Default_Mouse')
-  }
+  // The four functions of the pointer have no body here in the C++. MouseClass has them.
+  Set_Default_Mouse(_mouse: number, _wsmall: boolean): void {}
 
   Override_Mouse_Shape(_mouse: number, _wsmall: boolean): boolean {
-    throw new Untranslated('GScreenClass::Override_Mouse_Shape')
+    return false
   }
 
-  Revert_Mouse_Shape(): void {
-    throw new Untranslated('GScreenClass::Revert_Mouse_Shape')
-  }
+  Revert_Mouse_Shape(): void {}
 
-  Mouse_Small(_wsmall: boolean): void {
-    throw new Untranslated('GScreenClass::Mouse_Small')
-  }
-
-  Shadow_Address(): unknown {
-    throw new Untranslated('GScreenClass::Shadow_Address')
-  }
+  Mouse_Small(_wsmall: boolean): void {}
 }
