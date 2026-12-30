@@ -44,7 +44,7 @@ export function Find_Files(start: string, end: string): string[] {
 
 /** C++ `CCFileClass(name).Is_Available()`. */
 export function Is_Available(name: string): boolean {
-  return MixFileClass.Offset(name) !== null || Folder.Read(name) !== null
+  return MixFileClass.Offset(name) !== null || Folder.Names.some((other) => other.toUpperCase() === name.toUpperCase())
 }
 
 /**
