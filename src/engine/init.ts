@@ -28,7 +28,7 @@ import {
   Factories, Find_Files, G, GAME_NORMAL, GAME_SKIRMISH, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MAX, HOUSE_NONE, HouseClass, HouseTypeClass, HouseTypes,
   Houses, INFANTRY_COUNT, Infantry, InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Is_Mission_Counterstrike, Language_Name,
   Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT, ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes,
-  Overlays, RandomNumber, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session, Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes,
+  Overlays, RandomNumber, Remember_Start, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session, Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes,
   Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, TeamTypes, Teams, TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass,
   TerrainTypes, Terrains, Theme, ThemeClass, TriggerTypes, Triggers, UNIT_COUNT, UnitTypeClass, UnitTypes, Units, VESSEL_COUNT, VesselTypeClass,
   VesselTypes, Vessels, type FolderType,
@@ -42,6 +42,8 @@ export const TutorialText: (string | null)[] = Array.from({ length: 225 }, () =>
 
 /** Everything that is done once, before the first game. False when a MIX file is missing that no game can do without. */
 export function Init_Game(folder: FolderType): boolean {
+  Remember_Start()
+
   /*
   **	What the original does when it reads its command line.
   */
