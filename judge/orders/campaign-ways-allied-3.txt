@@ -1,0 +1,32 @@
+# SCG01EA -seed 1 -difficulty 0 -ticks 2120 over
+# To every mission behind the one before it, by one of the ways that the map offers. WIN wins each after a few seconds.
+149 WIN
+149 NEXT 0
+299 WIN
+299 NEXT 0
+449 WIN
+449 NEXT 0
+599 WIN
+599 NEXT 2
+749 WIN
+749 NEXT 0
+899 WIN
+899 NEXT 0
+1049 WIN
+1049 NEXT 0
+1199 WIN
+1199 NEXT 0
+1349 WIN
+1349 NEXT 0
+1499 WIN
+1499 NEXT 0
+1519 WIN
+1519 NEXT 0
+1669 WIN
+1669 NEXT 0
+1819 WIN
+1819 NEXT 0
+1969 WIN
+1969 NEXT 0
+2119 WIN
+2119 NEXT 0

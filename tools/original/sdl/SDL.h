@@ -41,7 +41,10 @@ union SDL_Event {
 };
 inline int SDL_PushEvent(SDL_Event *) { return 0; }
 inline Uint32 SDL_RegisterEvents(int) { return SDL_USEREVENT; }
-inline int SDL_GetKeyFromScancode(SDL_Scancode) { return 0; }
+inline int SDL_GetKeyFromScancode(SDL_Scancode code)	// letters, and what a name needs besides
+{
+	return code >= 4 && code < 30 ? 'a' + code - 4 : code == 40 ? '\r' : code == 42 ? '\b' : 0;
+}
 
 // time
 typedef Uint32 (*SDL_TimerCallback)(Uint32 interval, void *param);

@@ -6,7 +6,7 @@
 //   -player n             his seed. -seed is the one of the game
 //   -watch n              says every n ticks how it goes
 //   -play FILE -after n   gives the orders of this play again for the first n ticks. Then the player takes over
-//                         A line `27741 NEXT` behind a won play goes on to the next mission, whose first tick is 27741 again
+//                         A line `27741 NEXT 0` behind a won play goes on to the next mission, whose first tick is 27741 again
 //   -script FILE          what the general does beside beating everybody: `export default function* (g: General): Script`, in place of the one in missions.ts
 //   -look "x y x y"       shows this part of the map at the end, or all of it with "all". -plan nothing leaves the orders of the file alone
 //
@@ -64,24 +64,25 @@ try {
       console.log(`${tick}: money ${player.house.Available_Money()} power ${player.house.Power}/${player.house.Drain} men ${names(player.men)} base ${names(player.buildings as Mine[])}`)
       console.log(`    against ${names(player.foes)}`)
     }
-    let next = false
+    let spot = -1
     Main_Loop(
       () => {
-        for (; !next && given[0]?.tick === tick; given.shift()) {
-          next = given[0].type === 'NEXT'
-          if (!next) Give_Order(given[0].type, given[0].values)
+        for (; spot < 0 && given[0]?.tick === tick; given.shift()) {
+          const { type, values } = given[0]
+          if (type === 'NEXT') spot = values[0]!
+          else Give_Order(type, values)
         }
         player.think()
       },
       () => {
-        if (next) return
+        if (spot >= 0) return
         if (plan !== 'chance' && plan !== 'tinker') end = G.PlayerWins ? 'won' : G.PlayerLoses ? 'lost' : ''
         G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
       },
     )
-    if (next) {
+    if (spot >= 0) {
       if (Scen.Waits !== 'won') throw new Error(`NEXT, but the mission is not won in tick ${tick}`)
-      ra.Next_Mission()
+      ra.Next_Mission(spot)
       tick--
     }
   }

@@ -63,7 +63,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
 | `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
-| `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is. The order `NEXT` in the tick that wins a mission goes on to the next one with what is left: the second ant mission has nothing without the first |
+| `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is. The order `NEXT 0` in the tick that wins a mission goes on to the next one with what is left, by the first spot on the map (`NEXT 1` by the second): the second ant mission has nothing without the first. `campaign-ways-*` go through both campaigns by every way of the map, and win each mission at once with `WIN` |
 | `clicks/` | Plays with mouse and keyboard, made in a browser, with the same first line. Those named won or lost are whole, the others drop the bomb and move a tank with the chronosphere |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |
@@ -77,7 +77,8 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 ## What the original's build changes
 
 No rule of the game. There is no window, no sound and no clock: time passes when the game asks for events. No menu, film or box with text opens. A
-mission that is won or lost goes on until the last tick, since nobody is there to be asked.
+mission that is won or lost goes on until the last tick, since nobody is there to be asked. Behind `NEXT` the original does show its score, its map and the
+names at the end of a campaign: a hand in `judge.cpp` types a name and clicks on the spot. The best scores are kept for the run only.
 
 The C++ is not quite the game of 1996, because today's compilers read it in another way than Watcom's did. The patch puts these places right:
 
@@ -98,6 +99,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - Ten moves can stand in a queue. When what a unit was to visit last, and once before, was destroyed or sold, the original looked for it in the last place again and again and never
   came back. The patch clears that place. So does the port.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
+- Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
 
 All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.

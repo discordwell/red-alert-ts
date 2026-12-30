@@ -81,10 +81,11 @@ export interface Results {
 }
 
 /**
- * The first line of a play, as `# SCG01EA -seed 1 -difficulty 0 -ticks 8157 won`. Without the last word it is not a whole one. A skirmish has its settings there too:
+ * The first line of a play, as `# SCG01EA -seed 1 -difficulty 0 -ticks 8157 won`. Without the last word it is not a whole one. With `over` it goes on to the end
+ * of the game: a campaign. A skirmish has its settings there too:
  * `-skirmish "2 2 10000 1 6 2 1 1 10 0"`.
  */
-const PLAY = /^# (\w+) (.*-ticks \d+)(?: (won|lost))?$/
+const PLAY = /^# (\w+) (.*-ticks \d+)(?: (won|lost|over))?$/
 
 const always = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
 const [original, port] = [program('native'), program(values.port)]
@@ -129,8 +130,8 @@ async function judge(name: string): Promise<void> {
   if (mission === undefined) throw new Error(`${name} does not begin with the line of a play`)
   const given = options!.match(/"[^"]*"|\S+/g)!.map((word) => word.replaceAll('"', ''))
   const play = basename(name, '.txt')
-  const wins = text(name).match(/^\d+ NEXT$/gm)?.map(() => 'won') ?? []
-  const ends = end === undefined ? undefined : [...wins, end]
+  const wins = text(name).match(/^\d+ NEXT \d$/gm)?.map(() => 'won') ?? []
+  const ends = end === undefined ? undefined : end === 'over' ? wins : [...wins, end]
   if (!/^\d+ (move|down|up) /m.test(text(name))) return judgeRun(play, mission, [...given, '-orders', resolve(name)], ends)
   return judgeRun(`${play}-clicks`, mission, [...given, ...clicksOf(name, play)], ends)
 }

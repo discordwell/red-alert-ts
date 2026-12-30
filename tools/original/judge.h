@@ -13,6 +13,7 @@ void Judge_Orders(void);							// Main_Loop(): where the game reads its input
 void Judge_Input(void);								// Main_Loop(): behind the input, before the picture
 void Judge_Wait(void);								// Sync_Delay(): the game waits, and goes on reading its input
 void Judge_Tick(void);								// Main_Loop(): after Queue_AI()
+char const *Judge_Fame(void);						// ScoreClass::Presentation(): the file with the best scores
 void Judge_Message(char const *text);				// WWMessageBox::Process(): nobody can answer, so the run fails
 void Judge_Draw(RandomClass const *generator);		// RandomClass::operator(): each step of a generator
 void Judge_Pick(RandomClass const *generator, int minval, int maxval, int result);

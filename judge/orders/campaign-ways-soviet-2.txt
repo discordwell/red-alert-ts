@@ -1,0 +1,30 @@
+# SCU01EA -seed 1 -difficulty 0 -ticks 2030 over
+# To every mission behind the one before it, by one of the ways that the map offers. WIN wins each after a few seconds.
+149 WIN
+149 NEXT 1
+299 WIN
+299 NEXT 0
+449 WIN
+449 NEXT 1
+599 WIN
+599 NEXT 0
+749 WIN
+749 NEXT 1
+899 WIN
+899 NEXT 0
+979 WIN
+979 NEXT 1
+1129 WIN
+1129 NEXT 0
+1279 WIN
+1279 NEXT 0
+1429 WIN
+1429 NEXT 1
+1579 WIN
+1579 NEXT 0
+1729 WIN
+1729 NEXT 1
+1879 WIN
+1879 NEXT 0
+2029 WIN
+2029 NEXT 0

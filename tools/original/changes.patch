@@ -401,6 +401,19 @@ index ec6986e..d7eaa84 100644
  
  	/*
  	**	Register the score mixfile.
+diff --git a/RA/mapsel.cpp b/RA/mapsel.cpp
+index 07d4b94..205b183 100644
+--- a/RA/mapsel.cpp
++++ b/RA/mapsel.cpp
+@@ -51,7 +51,7 @@ const char* antmission[] = {NULL, "SCA01EA.INI", "SCA02EA.INI", "SCA03EA.INI", "
+ struct point {
+ 	int x;
+ 	int y;
+-} const MapCoords[2][14][3] = {
++} extern const MapCoords[2][14][3] = {	// judge.cpp clicks there
+  {
+  {{185,123},{ -1, -1},{ -1, -1}},
+  {{173,112},{ -1, -1},{ -1, -1}},
 diff --git a/RA/msgbox.cpp b/RA/msgbox.cpp
 index 729e0c6..c1407ff 100644
 --- a/RA/msgbox.cpp
@@ -480,6 +493,39 @@ index 5464cb2..0ab0113 100644
  
  			trycell = Map.Nearby_Location(trycell, SPEED_TRACK);
  			waypts[num_waypts] = trycell;
+diff --git a/RA/score.cpp b/RA/score.cpp
+index 8ee69a8..f63ce0b 100644
+--- a/RA/score.cpp
++++ b/RA/score.cpp
+@@ -51,6 +51,7 @@ extern short StreamLowImpact;
+ #endif
+ 
+ #include	"function.h"
++#include	"judge.h"
+ 
+ #define SCORETEXT_X		184
+ #define SCORETEXT_Y		8
+@@ -396,7 +397,7 @@ void ScoreClass::Presentation(void)
+ 	int i;
+ 	void const * yellowptr;
+ 	void const * redptr;
+-	CCFileClass file(FAME_FILE_NAME);
++	CCFileClass file(Judge_Fame());		// each run begins with an empty one
+ 	struct Fame hallfame[NUMFAMENAMES];
+ 	void *oldfont;
+ 	int oldfontxspacing = FontXSpacing;
+@@ -1489,8 +1490,9 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos, unsigned char const
+ #else
+ 					Play_Sample(keystrok, 255, Options.Normalize_Volume(105));
+ #endif
+-					objindex = Alloc_Object(new ScoreScaleClass(str+index, xpos+(index*6), ypos, pal));
+-					while (ScoreObjs[objindex]) Call_Back_Delay(1);
++					ScoreAnimClass * letter = new ScoreScaleClass(str+index, xpos+(index*6), ypos, pal);
++					objindex = Alloc_Object(letter);
++					while (ScoreObjs[objindex] == letter) Call_Back_Delay(1);	// with no place free it waited for ever
+ 
+ 					if (index < (MAX_FAMENAME_LENGTH-2) ) index++;
+ 				}
 diff --git a/RA/sidebar.cpp b/RA/sidebar.cpp
 index 993579a..3233f2a 100644
 --- a/RA/sidebar.cpp

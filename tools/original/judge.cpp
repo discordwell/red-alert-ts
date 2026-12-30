@@ -49,7 +49,7 @@ struct OrderType {
 	std::vector<std::string> Word;
 };
 static std::vector<OrderType> Orders;
-static bool Next;							// the order NEXT was given in this tick
+static int Next = -1;						// the order NEXT was given in this tick: the spot on the map, from 0
 
 static void Finish(int code)
 {
@@ -57,7 +57,14 @@ static void Finish(int code)
 	if (Detail) fclose(Detail);
 	if (Given) fclose(Given);
 	fflush(stdout);
+	unlink(Judge_Fame());
 	_exit(code);
+}
+
+char const *Judge_Fame(void)
+{
+	static std::string _name = "/tmp/judge-fame-" + std::to_string(getpid());
+	return(_name.c_str());
 }
 
 static void Fail(char const *why, char const *what)
@@ -665,25 +672,24 @@ static void Read_Clicks(char const *name)
 	fclose(file);
 }
 
-static int Next_Event(SDL_Event *event)
+static int PointerX = 240, PointerY = 200;
+
+static int Do_Click(SDL_Event *event, ClickType const &click)
 {
-	static int _x, _y;
 	StubPlayer &player = Stub_Player();
-	if (NextClick >= Clicks.size() || Clicks[NextClick].Step > Step) return(0);
-	ClickType const &click = Clicks[NextClick++];
 	bool const down = click.What == "down";
 	if (click.What == "move") {
 		event->type = SDL_MOUSEMOTION;
-		event->motion.x = _x = click.A;
-		event->motion.y = _y = click.B;
+		event->motion.x = PointerX = click.A;
+		event->motion.y = PointerY = click.B;
 	} else if (click.A == KN_LMOUSE || click.A == KN_RMOUSE) {
 		int const button = click.A == KN_LMOUSE ? SDL_BUTTON_LEFT : SDL_BUTTON_RIGHT;
 		if (down) player.buttons |= SDL_BUTTON(button); else player.buttons &= ~SDL_BUTTON(button);
 		event->type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
 		event->button.button = button;
 		event->button.state = down ? SDL_PRESSED : SDL_RELEASED;
-		event->button.x = _x;
-		event->button.y = _y;
+		event->button.x = PointerX;
+		event->button.y = PointerY;
 	} else {
 		int const mod = click.A == KN_LSHIFT ? KMOD_SHIFT : click.A == KN_LCTRL ? KMOD_CTRL : click.A == KN_LALT ? KMOD_ALT : 0;
 		if (down) player.mods |= mod; else player.mods &= ~mod;
@@ -693,6 +699,56 @@ static int Next_Event(SDL_Event *event)
 		event->key.keysym.scancode = click.A;
 	}
 	return(1);
+}
+
+static int Next_Event(SDL_Event *event)
+{
+	if (NextClick >= Clicks.size() || Clicks[NextClick].Step > Step) return(0);
+	return(Do_Click(event, Clicks[NextClick++]));
+}
+
+/*
+**	NEXT: behind the score the player writes a name, and on the map he clicks on a spot. This hand knows neither: it does all of it over and over, one
+**	thing in each three sixtieths of a second, as judge/picture-port.ts does.
+*/
+
+extern struct point {int x, y;} const MapCoords[2][14][3];
+static std::vector<ClickType> Hand;
+static size_t NextOfHand;
+static Uint32 HandStart;
+static int Won;								// the tick of this NEXT
+
+static int Hand_Event(SDL_Event *event)
+{
+	if (NextOfHand >= (Stub_Clock().polls - HandStart) / 3) return(0);
+	return(Do_Click(event, Hand[NextOfHand++ % Hand.size()]));
+}
+
+static void Start_Hand(void)
+{
+	Hand.clear();
+	if (!Scen.IsNoMapSel && !Scen.IsEndOfGame && !Scen.IsOneTimeOnly) {
+		bool const soviet = PlayerPtr->Class->House == HOUSE_USSR || PlayerPtr->Class->House == HOUSE_UKRAINE;
+		if (Next > 2 || Scen.Scenario > 13 || MapCoords[soviet][Scen.Scenario][Next].x == -1) Fail("the map has no such spot", std::to_string(Next).c_str());
+		point const &spot = MapCoords[soviet][Scen.Scenario][Next];
+		Hand.push_back({0, "move", RESFACTOR * spot.x + 8, RESFACTOR * spot.y + 8});
+	}
+	for (int key : {KN_J, KN_U, KN_D, KN_G, KN_E, KN_BACKSPACE, KN_RETURN, KN_LMOUSE}) {
+		Hand.push_back({0, "down", key, 0});
+		Hand.push_back({0, "up", key, 0});
+	}
+	NextOfHand = 0;
+	HandStart = Stub_Clock().polls;
+	Stub_Player().Next = Hand_Event;
+	Won = Frame;
+}
+
+static void Stop_Hand(void)
+{
+	Hand.clear();
+	Stub_Player() = StubPlayer();
+	Update_Mouse_Pos(PointerX = 240, PointerY = 200);
+	Keyboard->Clear();
 }
 
 static void Next_Step(void)
@@ -755,6 +811,7 @@ void Judge_Wait(void)
 
 void Judge_Orders(void)
 {
+	if (!Hand.empty()) Stop_Hand();
 	if (!Clicks.empty()) {
 		StepsLeft = FrameTimer;
 		Next_Step();
@@ -766,10 +823,16 @@ void Judge_Orders(void)
 		Get_Ready();
 		Write_Start();
 	}
-	for (; !Next && _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
+	for (; Next < 0 && _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
 		if (Orders[_next].Tick != Frame || Select(Orders[_next].Word)) continue;
-		Next = Orders[_next].Word[0] == "NEXT";
-		if (Next) continue;
+		if (Orders[_next].Word[0] == "WIN") {
+			PlayerWins = true;
+			continue;
+		}
+		if (Orders[_next].Word[0] == "NEXT") {
+			Next = Number(Orders[_next].Word[1]);
+			continue;
+		}
 		if (!OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
 	}
 	if (Frame == FaultTick) Make_Fault();
@@ -792,10 +855,10 @@ void Judge_Tick(void)
 	Write_Tick(Frame);
 
 	// The player goes on to the next mission. Do_Win() loads it, and its first tick has the number of this one again.
-	if (Next) {
+	if (Next >= 0) {
 		if (!PlayerWins) Fail("NEXT, but the mission is not won in this tick", "");
-		if (!Scen.IsSkipScore || !Scen.IsNoMapSel) Fail("NEXT, but the score or the map comes before the next mission", "");
-		Next = false;
+		Start_Hand();
+		Next = -1;
 		return;
 	}
 
@@ -866,6 +929,13 @@ static void Set_Skirmish(char const *file)
 void Judge_Select_Game(void)
 {
 	if (strcmp(Mission, "list") == 0) List_Missions();
+
+	// NEXT behind the last mission of a campaign leads back to the menu
+	if (!Hand.empty()) {
+		if (Won + 1 < Ticks) Fail("no mission follows, but the run is longer", "");
+		fprintf(Record, "end %d\n", Won);
+		Finish(0);
+	}
 
 	// The sides of Fetch_Difficulty()'s slider, as Select_Game() reads them
 	Scen.CDifficulty = Level == 0 ? DIFF_HARD : Level == 1 ? DIFF_NORMAL : DIFF_EASY;
