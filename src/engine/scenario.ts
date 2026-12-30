@@ -27,9 +27,9 @@ import {
   FACING_N, FACING_NE, FACING_NW, FACING_S, FACING_SE, FACING_SW, FACING_W, FactoryClass, Find_Or_Make, fixed, G, GAME_NORMAL, GAME_SKIRMISH,
   GRAYFADETIME, HOUSE_COUNT, HOUSE_FIRST, HOUSE_GREECE, HOUSE_JP, HOUSE_MULTI1, HOUSE_SPAIN, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTriggers,
   HouseTypeClass, Infantry, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_GENERAL, INFANTRY_SPY, INFANTRY_THIEF, InfantryClass,
-  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers, MAX_PLAYERS, MISSION_GUARD,
-  MISSION_GUARD_AREA, MOUSE_NORMAL, MULTI_ONLY, MZONEF_ALL, NameIDOverride, NameOverride, ObjectClass, OverlayClass, Percent_Chance, Random_Pick,
-  RandomClass, RandomNumber, RESFACTOR, Retrieve, RTTI_INFANTRY, Rule, RuleINI, Saturate, Scen, SCEN_DIR_EAST, SCEN_DIR_NONE, SCEN_DIR_WEST,
+  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Is_Available, Load_Alloc_Data, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers,
+  MAX_PLAYERS, MISSION_GUARD, MISSION_GUARD_AREA, MOUSE_NORMAL, MULTI_ONLY, MZONEF_ALL, NameIDOverride, NameOverride, ObjectClass, OverlayClass, Percent_Chance, Random_Pick,
+  RandomClass, RandomNumber, RESFACTOR, RTTI_INFANTRY, Rule, RuleINI, Saturate, Scen, SCEN_DIR_EAST, SCEN_DIR_NONE, SCEN_DIR_WEST,
   SCEN_PLAYER_GREECE, SCEN_PLAYER_JP, SCEN_PLAYER_SPAIN, SCEN_PLAYER_USSR, SCEN_VAR_A, SCEN_VAR_COUNT, SCEN_VAR_FIRST, SCEN_VAR_NONE, Score, Session,
   SmudgeClass, Speak, Special, SPEED_TRACK, STRUCT_LARVA1, STRUCT_LARVA2, STRUCT_QUEEN, TACTION_ALLOWWIN, TeamClass, TeamTypeClass, TechnoClass,
   TemplateClass, TerrainClass, TEVENT_GLOBAL_CLEAR, TEVENT_GLOBAL_SET, Text_String, THEATER_TEMPERATE, Theme, THEME_FIRST, THEME_NONE, THEME_QUIET,
@@ -214,7 +214,7 @@ export class ScenarioClass {
       */
       let i: number
       for (i = SCEN_VAR_FIRST; i < SCEN_VAR_COUNT; i++) {
-        if (Retrieve(`SC${c_player}${number}${c_dir}${'ABCD'[i]}.INI`) === null) {
+        if (!Is_Available(`SC${c_player}${number}${c_dir}${'ABCD'[i]}.INI`)) {
           break
         }
       }
@@ -268,7 +268,7 @@ export function Start_Scenario(name: string, briefing = true): boolean {
   **	The song of the film before the action goes on into the game. Play_Movie queues it, if
   **	it has the film.
   */
-  if (briefing && Scen.ActionMovie !== VQ_NONE) {
+  if (briefing && Session.Type === GAME_NORMAL && Scen.ActionMovie !== VQ_NONE) {
     Theme.Queue_Song(Scen.TransitTheme)
   }
 
@@ -297,12 +297,9 @@ export function Read_Scenario(name: string): boolean {
   Clear_Scenario()
   G.ScenarioInit++
   if (Read_Scenario_INI(name)) {
-    /*
-    **	In a skirmish this is what the C++ has in bAftermathMultiplayer by now.
-    */
-    if (Session.Type !== GAME_NORMAL && Is_Aftermath_Installed()) {
+    if (Session.Type !== GAME_NORMAL && G.bAftermathMultiplayer) {
       const ini = new CCINIClass()
-      const file = Retrieve('MPLAYER.INI')
+      const file = Load_Alloc_Data('MPLAYER.INI')
       if (file !== null && ini.Load(file, false)) {
         Read_Rules(ini)
       }
@@ -724,7 +721,7 @@ export function Read_Scenario_INI(fname: string): boolean {
   Clear_Scenario()
 
   const ini = new CCINIClass()
-  const file = Retrieve(fname)
+  const file = Load_Alloc_Data(fname)
 
   const result = file === null ? 0 : ini.Load(file, true)
   if (result === 0) {
@@ -762,12 +759,12 @@ export function Read_Scenario_INI(fname: string): boolean {
   InfantryTypeClass.As_Reference(INFANTRY_SPY).SecondaryWeapon = null
   InfantryTypeClass.As_Reference(INFANTRY_GENERAL).IsBomber = false
   UnitTypeClass.As_Reference(UNIT_HARVESTER).IsExploding = false
-  UnitTypeClass.As_Reference(UNIT_ANT1).Level = -1
-  UnitTypeClass.As_Reference(UNIT_ANT2).Level = -1
-  UnitTypeClass.As_Reference(UNIT_ANT3).Level = -1
-  BuildingTypeClass.As_Reference(STRUCT_QUEEN).Level = -1
-  BuildingTypeClass.As_Reference(STRUCT_LARVA1).Level = -1
-  BuildingTypeClass.As_Reference(STRUCT_LARVA2).Level = -1
+  UnitTypeClass.As_Reference(UNIT_ANT1).Level = 0xFFFFFFFF
+  UnitTypeClass.As_Reference(UNIT_ANT2).Level = 0xFFFFFFFF
+  UnitTypeClass.As_Reference(UNIT_ANT3).Level = 0xFFFFFFFF
+  BuildingTypeClass.As_Reference(STRUCT_QUEEN).Level = 0xFFFFFFFF
+  BuildingTypeClass.As_Reference(STRUCT_LARVA1).Level = 0xFFFFFFFF
+  BuildingTypeClass.As_Reference(STRUCT_LARVA2).Level = 0xFFFFFFFF
 
   Read_Rules(RuleINI)
   Read_Rules(AftermathINI)
@@ -895,7 +892,7 @@ export function Read_Scenario_INI(fname: string): boolean {
   **	is in that file itself.
   */
   const mini = new CCINIClass()
-  const missions = Retrieve('MISSION.INI')
+  const missions = Load_Alloc_Data('MISSION.INI')
   if (missions !== null) mini.Load(missions)
   Scen.BriefingText = mini.Get_TextBlock(fname, 1024)
   if (Scen.BriefingText === '') {
@@ -959,6 +956,7 @@ export function Read_Scenario_INI(fname: string): boolean {
   if (Is_Aftermath_Installed()) {
     if (Session.Type === GAME_SKIRMISH) {
       G.NewUnitsEnabled = true
+      G.bAftermathMultiplayer = true
     }
   }
   G.ScenarioInit--
