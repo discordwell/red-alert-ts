@@ -31,7 +31,7 @@ import {
   TICKS_PER_MINUTE, VESSEL_CA, VESSEL_DD, VESSEL_PT, VOC_CASHTURN, VOX_SHIP_LOST, VOX_UNIT_LOST, VOX_UNIT_SOLD,
   Adjacent_Cell, Cell_Coord, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Direction, Distance, XY_Cell,
   As_Building, As_Cell, As_Coord, As_Target_Cell, As_Target_Coordinate, As_Techno, Is_Target_Building, Target_Legal,
-  EventClass_Anim, Find_Path, Optimize_Moves, Safety_Point, Get_Mouse_X, Get_Mouse_Y, Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Speak,
+  EventClass_Anim, Find_Path, Optimize_Moves, Safety_Point, Get_Mouse_X, Get_Mouse_Y, Sound_Effect, Speak,
   BuildingTypes, G, HouseTypes, Houses, InfantryTypes, Map, MapTriggers, MissionControl, OutList, Rule, Teams, TeamTypes, Triggers, TriggerTypes, UnitTypes, VesselTypes,
   CDTimerClass, Int_Times_Fixed, MissionClass, PathType, Random_Pick, TechnoClass, fixed,
   type BuildingClass, type CCPtr, type HouseClass, type InfantryClass, type InfantryTypeClass, type MissionControlClass, type ObjectClass, type RadioClass, type Ref, type TeamTypeClass, type TriggerTypeClass, type UnitClass, type VesselClass,
@@ -1254,7 +1254,7 @@ export class FootClass extends TechnoClass {
       const house = Houses.Deref(this.House)
       if (house === G.PlayerPtr) {
         Speak(VOX_UNIT_SOLD)
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_CASHTURN)
+        Sound_Effect(VOC_CASHTURN)
       }
       house!.Refund_Money(this.Refund_Amount())
       this.Stun()
