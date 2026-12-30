@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: ABSTRACT.CPP and its header. AbstractTypeClass of ABSTRACT.CPP is in type.ts.
 
 import {
-  As_Building, As_Coord, Build_Target, BuildingTypes, Coord_Cell, Direction, Direction_Cell, Distance, FACING_NONE, HOUSE_NONE, MOVE_OK, Untranslated,
+  As_Building, As_Coord, Build_Target, BuildingTypes, Coord_Cell, Direction, Direction_Cell, Distance, FACING_NONE, HOUSE_NONE, MOVE_OK,
 } from './all.ts'
 
 /** The base class of all game objects that exist on the battlefield. */
@@ -112,7 +112,7 @@ export class AbstractClass {
 
   /** C++ delete, through a pointer to any class. Each class with a heap has its own. */
   Delete(): void {
-    throw new Untranslated('AbstractClass::operator delete')
+    throw new Error('AbstractClass::Delete: this class has no heap')
   }
 
   Construct_Abstract(rtti: number, id: number): void {
