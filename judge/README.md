@@ -37,6 +37,7 @@ node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -ticks 9000 -p
 node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -after 9000 -plan win -script my.ts -out other.txt        # goes on from there in another way
 node judge/run.ts --plays                       # every whole play that is kept in judge/orders and judge/clicks, and which orders no person could have given
 node judge/run.ts --out judge/results/port.json && node judge/table.ts    # the table in README.md
+NODE_V8_COVERAGE=cover node judge/run.ts --plays && node judge/coverage.ts cover    # which lines of the port no judged run has reached
 node judge/detail.ts SCG01EA 77           # what the original does in tick 77, function by function
 node judge/detail.ts SCG01EA 77 UNIT 1    # and only to this vehicle
 ```
@@ -77,6 +78,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `format.ts` | The record that both sides write once per tick, and the file of orders |
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
+| `coverage.ts` | Says which lines of the port no judged run has reached: nothing has ever held them against the original |
 | `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `wild.ts` what players rarely do, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it, all of which a person could have given. The lost ones are battles that the general loses on hard, where a mission lasts long enough for one. The first line says which run it is. The order `NEXT 0` in the tick that wins a mission goes on to the next one with what is left, by the first spot on the map (`NEXT 1` by the second): the second ant mission has nothing without the first. Whole campaigns, won mission by mission, are in `campaign-*`: behind the last `NEXT` the game is `over`. `campaign-ways-*` go through both campaigns and the ant missions by every way of the map, and win each mission at once with `WIN` |
 | `mouse.ts` | What a person can do with the mouse in the original: whom he can select, and what a click on the field or on the radar map finds. The players click with it |
