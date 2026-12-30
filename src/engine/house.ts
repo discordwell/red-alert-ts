@@ -19,9 +19,46 @@
 // Translated to TypeScript and changed: HOUSE.CPP and its header.
 
 import {
-  AIRCRAFT_BADGER, AIRCRAFT_COUNT, AIRCRAFT_HIND, AIRCRAFT_LONGBOW, AIRCRAFT_MIG, AIRCRAFT_NONE, AIRCRAFT_U2, AIRCRAFT_YAK, BULLET_NUKE_DOWN, CELL_LEPTON_H, CELL_LEPTON_W, CRATE_COUNT, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, GAME_INTERNET, GAME_NORMAL, HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NEUTRAL, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR, INFANTRYF_DOG, INFANTRY_COUNT, INFANTRY_DOG, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_FIRST, INFANTRY_NONE, INFANTRY_RA_COUNT, INFANTRY_RENOVATOR, INFANTRY_TANYA, MAP_CELL_TOTAL, MAP_CELL_W, MAP_REGION_WIDTH, MAP_TOTAL_REGIONS, MARK_CHANGE, MARK_DOWN, MARK_UP, MAX_MULTI_GAMES, MAX_MULTI_NAMES, MISSION_DECONSTRUCTION, MISSION_GUARD_AREA, MISSION_HUNT, MISSION_MISSILE, MPH_VERY_FAST, MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_NORMAL, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL, OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_FLAG_SPOT, OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_WOOD_WALL, PCOLOR_GREEN, PROD_CANT, PROD_OK, QUARRY_ANYTHING, RADIO_HELLO, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_HOUSE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SOURCE_NORTH, SPC_CHRONO2, SPC_CHRONOSPHERE, SPC_COUNT, SPC_FIRST, SPC_GPS, SPC_IRON_CURTAIN, SPC_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_PARA_INFANTRY, SPC_SONAR_PULSE, SPC_SPY_MISSION, SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STATE_BROKE, STATE_BUILDUP, STATE_ENDGAME, STATE_THREATENED, STRATEGY_ATTACK, STRATEGY_BUILD_DEFENSE, STRATEGY_BUILD_ENGINEER, STRATEGY_BUILD_INCOME, STRATEGY_BUILD_OFFENSE, STRATEGY_BUILD_POWER, STRATEGY_COUNT, STRATEGY_FIRE_SALE, STRATEGY_FIRST, STRATEGY_LOWER_POWER, STRATEGY_RAISE_MONEY, STRATEGY_RAISE_POWER, STRUCTF_ADVANCED_POWER, STRUCTF_ADVANCED_TECH, STRUCTF_AIRSTRIP, STRUCTF_BARRACKS, STRUCTF_CHRONOSPHERE, STRUCTF_CONST, STRUCTF_HELIPAD, STRUCTF_IRON_CURTAIN, STRUCTF_MSLO, STRUCTF_POWER, STRUCTF_RADAR, STRUCTF_REFINERY, STRUCTF_SOVIET_TECH, STRUCTF_TENT, STRUCTF_WEAP, STRUCT_AAGUN, STRUCT_ADVANCED_POWER, STRUCT_ADVANCED_TECH, STRUCT_AIRSTRIP, STRUCT_BARBWIRE_WALL, STRUCT_BARRACKS, STRUCT_BRICK_WALL, STRUCT_CAMOPILLBOX, STRUCT_CHRONOSPHERE, STRUCT_CONST, STRUCT_COUNT, STRUCT_CYCLONE_WALL, STRUCT_FENCE, STRUCT_FLAME_TURRET, STRUCT_FORWARD_COM, STRUCT_GAP, STRUCT_HELIPAD, STRUCT_IRON_CURTAIN, STRUCT_KENNEL, STRUCT_MSLO, STRUCT_NONE, STRUCT_PILLBOX, STRUCT_POWER, STRUCT_RADAR, STRUCT_REFINERY, STRUCT_REPAIR, STRUCT_SAM, STRUCT_SANDBAG_WALL, STRUCT_SHIP_YARD, STRUCT_SOVIET_TECH, STRUCT_STORAGE, STRUCT_SUB_PEN, STRUCT_TENT, STRUCT_TESLA, STRUCT_TURRET, STRUCT_WEAP, STRUCT_WOOD_WALL, TARGET_NONE, TEVENT_ATTACKED, TICKS_PER_MINUTE, TICKS_PER_SECOND, TMISSION_ATT_WAYPT, TPF_6PT_GRAD, TPF_FULLSHADOW, TPF_USE_GRAD_PAL, UNIT_CHRONOTANK, UNIT_COUNT, UNIT_DEMOTRUCK, UNIT_FIRST, UNIT_HARVESTER, UNIT_NONE, UNIT_RA_COUNT, URGENCY_CRITICAL, URGENCY_HIGH, URGENCY_LOW, URGENCY_MEDIUM, URGENCY_NONE, VESSEL_CARRIER, VESSEL_COUNT, VESSEL_FIRST, VESSEL_MISSILESUB, VESSEL_NONE, VESSEL_RA_COUNT, VESSEL_SS, VESSEL_TRANSPORT, VOC_CASHTURN, VOC_CHRONO, VOC_IRON1, VOC_PLACE_BUILDING_DOWN, VOC_SONAR, VOX_ABOMB_PREPPING, VOX_ABOMB_READY, VOX_BASE_UNDER_ATTACK, VOX_CHRONO_CHARGING, VOX_CHRONO_READY, VOX_DEPLOY, VOX_INSUFFICIENT_POWER, VOX_IRON_CHARGING, VOX_IRON_READY, VOX_LOW_POWER, VOX_NEED_MO_CAPACITY, VOX_NEED_MO_MONEY, VOX_NONE, VOX_SONAR_AVAILABLE, VOX_SPY_PLANE, WARHEAD_AP, WARHEAD_FIRE, WARHEAD_HE, WARHEAD_NUKE, WARHEAD_SA, WAYPT_SPECIAL, ZONE_CORE, ZONE_COUNT, ZONE_EAST, ZONE_FIRST, ZONE_NONE, ZONE_NORTH, ZONE_SOUTH, ZONE_WEST, _3_4,
-  Aircraft, AircraftClass, AircraftTypeClass, AircraftTypes, As_Cell, As_Object, As_Target_Cell, As_Techno, As_Trigger, As_Unit, Base, BuildingClass, BuildingTypeClass, BuildingTypes, Buildings, BulletClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_To_Lepton, Cell_X, Cell_Y, ChronalVortex, Coord_Cell, Coord_Move, Coord_Scatter, Coord_X, Coord_Y, Create_Air_Reinforcement, CurrentObject, Detach_This_From_All, Direction, Distance, Do_Reinforcements, DriveClass, Factories, FactoryClass, Fetch_Techno_Type, Fixed_Times, FootClass, Frame, G, HouseTriggers, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryClass, InfantryTypeClass, InfantryTypes, Int_Times_Fixed, Is_Target_Trigger, Keyboard, Logic, Map, ObjectClass, ObjectTypeClass, Options, OverlayTypeClass, Percent_Chance, Random_Pick, Raw, RegionClass, Round_Up, Rule, Scen, Session, Sound_Effect, Sound_Effect_Coord, Speak, Special, SuperClass, TFixedIHeapClass, Target_Legal, TeamTypeClass, TeamTypes, Teams, TechnoClass, TechnoTypeClass, Text_String, TriggerTypes, Triggers, UnitClass, UnitTrackerClass, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated, VesselClass, VesselTypeClass, VesselTypes, Vessels, XY_Cell, XY_Coord, ZoneInfoType, fixed,
-  type AircraftType, type CCPtr, type CELL, type COORDINATE, type DiffType, type HousesType, type InfantryType, type PlayerColorType, type ProdFailType, type QuarryType, type RTTIType, type SourceType, type SpecialWeaponType, type StateType, type StrategyType, type StructType, type UnitType, type UrgencyType, type VesselType, type ZoneType,
+  AIRCRAFT_BADGER, AIRCRAFT_COUNT, AIRCRAFT_HIND, AIRCRAFT_LONGBOW, AIRCRAFT_MIG, AIRCRAFT_NONE, AIRCRAFT_U2, AIRCRAFT_YAK, BULLET_NUKE_DOWN,
+  CELL_LEPTON_H, CELL_LEPTON_W, CRATE_COUNT, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, GAME_INTERNET, GAME_NORMAL,
+  HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NEUTRAL, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR, INFANTRYF_DOG, INFANTRY_COUNT, INFANTRY_DOG,
+  INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_FIRST, INFANTRY_NONE, INFANTRY_RA_COUNT, INFANTRY_RENOVATOR, INFANTRY_TANYA,
+  MAP_CELL_TOTAL, MAP_CELL_W, MAP_REGION_WIDTH, MAP_TOTAL_REGIONS, MARK_CHANGE, MARK_DOWN, MARK_UP, MISSION_DECONSTRUCTION, MISSION_GUARD_AREA,
+  MISSION_HUNT, MISSION_MISSILE, MPH_VERY_FAST, MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_NORMAL, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL,
+  OVERLAY_CYCLONE_WALL, OVERLAY_FENCE, OVERLAY_FLAG_SPOT, OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_WOOD_WALL, PCOLOR_GREEN, PROD_CANT, PROD_OK,
+  QUARRY_ANYTHING, RADIO_HELLO, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_HOUSE, RTTI_INFANTRY,
+  RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SOURCE_NORTH, SPC_CHRONO2, SPC_CHRONOSPHERE,
+  SPC_COUNT, SPC_FIRST, SPC_GPS, SPC_IRON_CURTAIN, SPC_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_PARA_INFANTRY, SPC_SONAR_PULSE, SPC_SPY_MISSION,
+  SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STATE_BROKE, STATE_BUILDUP, STATE_ENDGAME, STATE_THREATENED, STRATEGY_ATTACK, STRATEGY_BUILD_DEFENSE,
+  STRATEGY_BUILD_ENGINEER, STRATEGY_BUILD_INCOME, STRATEGY_BUILD_OFFENSE, STRATEGY_BUILD_POWER, STRATEGY_COUNT, STRATEGY_FIRE_SALE, STRATEGY_FIRST,
+  STRATEGY_LOWER_POWER, STRATEGY_RAISE_MONEY, STRATEGY_RAISE_POWER, STRUCTF_ADVANCED_POWER, STRUCTF_ADVANCED_TECH, STRUCTF_AIRSTRIP,
+  STRUCTF_BARRACKS, STRUCTF_CHRONOSPHERE, STRUCTF_CONST, STRUCTF_HELIPAD, STRUCTF_IRON_CURTAIN, STRUCTF_MSLO, STRUCTF_POWER, STRUCTF_RADAR,
+  STRUCTF_REFINERY, STRUCTF_SOVIET_TECH, STRUCTF_TENT, STRUCTF_WEAP, STRUCT_AAGUN, STRUCT_ADVANCED_POWER, STRUCT_ADVANCED_TECH, STRUCT_AIRSTRIP,
+  STRUCT_BARBWIRE_WALL, STRUCT_BARRACKS, STRUCT_BRICK_WALL, STRUCT_CAMOPILLBOX, STRUCT_CHRONOSPHERE, STRUCT_CONST, STRUCT_COUNT,
+  STRUCT_CYCLONE_WALL, STRUCT_FENCE, STRUCT_FLAME_TURRET, STRUCT_FORWARD_COM, STRUCT_GAP, STRUCT_HELIPAD, STRUCT_IRON_CURTAIN, STRUCT_KENNEL,
+  STRUCT_MSLO, STRUCT_NONE, STRUCT_PILLBOX, STRUCT_POWER, STRUCT_RADAR, STRUCT_REFINERY, STRUCT_REPAIR, STRUCT_SAM, STRUCT_SANDBAG_WALL,
+  STRUCT_SHIP_YARD, STRUCT_SOVIET_TECH, STRUCT_STORAGE, STRUCT_SUB_PEN, STRUCT_TENT, STRUCT_TESLA, STRUCT_TURRET, STRUCT_WEAP, STRUCT_WOOD_WALL,
+  TARGET_NONE, TEVENT_ATTACKED, TICKS_PER_MINUTE, TICKS_PER_SECOND, TMISSION_ATT_WAYPT, TPF_6PT_GRAD, TPF_FULLSHADOW, TPF_USE_GRAD_PAL, TXT_AT_WAR,
+  TXT_COMPUTER, TXT_HAS_ALLIED, TXT_LOW_POWER, TXT_PLAYER_DEFEATED, TXT_POWER_AAGUN, TXT_POWER_TESLA, UNIT_CHRONOTANK, UNIT_COUNT, UNIT_DEMOTRUCK,
+  UNIT_FIRST, UNIT_HARVESTER, UNIT_NONE, UNIT_RA_COUNT, URGENCY_CRITICAL, URGENCY_HIGH, URGENCY_LOW, URGENCY_MEDIUM, URGENCY_NONE, VESSEL_CARRIER,
+  VESSEL_COUNT, VESSEL_FIRST, VESSEL_MISSILESUB, VESSEL_NONE, VESSEL_RA_COUNT, VESSEL_SS, VESSEL_TRANSPORT, VOC_CASHTURN, VOC_CHRONO, VOC_IRON1,
+  VOC_PLACE_BUILDING_DOWN, VOC_SONAR, VOX_ABOMB_PREPPING, VOX_ABOMB_READY, VOX_BASE_UNDER_ATTACK, VOX_CHRONO_CHARGING, VOX_CHRONO_READY, VOX_DEPLOY,
+  VOX_INSUFFICIENT_POWER, VOX_IRON_CHARGING, VOX_IRON_READY, VOX_LOW_POWER, VOX_NEED_MO_CAPACITY, VOX_NEED_MO_MONEY, VOX_NONE, VOX_SONAR_AVAILABLE,
+  VOX_SPY_PLANE, WARHEAD_AP, WARHEAD_FIRE, WARHEAD_HE, WARHEAD_NUKE, WARHEAD_SA, WAYPT_SPECIAL, ZONE_CORE, ZONE_COUNT, ZONE_EAST, ZONE_FIRST,
+  ZONE_NONE, ZONE_NORTH, ZONE_SOUTH, ZONE_WEST, _3_4,
+  Aircraft, AircraftTypeClass, AircraftTypes, As_Cell, As_Object, As_Target_Cell, As_Techno, As_Trigger, As_Unit, Base, BuildingTypeClass,
+  BuildingTypes, Buildings, BulletClass, CDTimerClass, Cell_Coord, Cell_To_Lepton, Cell_X, Cell_Y, ChronalVortex, Coord_Cell, Coord_Move,
+  Coord_Scatter, Coord_X, Coord_Y, Create_Air_Reinforcement, CurrentObject, Detach_This_From_All, Direction, Distance, Do_Reinforcements, Factories,
+  FactoryClass, Fetch_Techno_Type, Fixed_Times, Frame, G, HouseTriggers, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryTypeClass,
+  InfantryTypes, Int_Times_Fixed, Is_Target_Trigger, Keyboard, Logic, Map, Options, OverlayTypeClass, Percent_Chance, Random_Pick, Raw, RegionClass,
+  Round_Up, Rule, Scen, Session, Sound_Effect, Sound_Effect_Coordinate, Speak, Special, SuperClass, TFixedIHeapClass, Target_Legal, TeamTypeClass,
+  TeamTypes, Teams, Text_String, TriggerTypes, Triggers, UnitTrackerClass, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated,
+  VesselTypeClass, VesselTypes, Vessels, XY_Cell, XY_Coord, ZoneInfoType, fixed,
+  type AircraftClass, type AircraftType, type BuildingClass, type CCINIClass, type CCPtr, type CELL, type COORDINATE, type DiffType,
+  type DriveClass, type FootClass, type HousesType, type InfantryClass, type InfantryType, type ObjectClass, type ObjectTypeClass,
+  type PlayerColorType, type ProdFailType, type QuarryType, type RTTIType, type SourceType, type SpecialWeaponType, type StateType,
+  type StrategyType, type StructType, type TechnoClass, type TechnoTypeClass, type UnitClass, type UnitType, type UrgencyType, type VesselClass,
+  type VesselType, type ZoneType,
 } from './all.ts'
 
 /** Certain aspects of the house "country" are initially set by the scenario control file and stay as they are during the scenario. */
@@ -38,7 +75,7 @@ export class HouseStaticClass {
   InitialCredits: number = 0
   Edge: SourceType = 0
 
-  Construct_HouseStaticClass(): void {
+  Construct_HouseStatic(): void {
     this.IQ = 0
     this.TechLevel = 1
     this.Allies = 0
@@ -83,15 +120,6 @@ const Quantities = () => {
   }
 }
 
-// Of conquer.h: the numbers of the texts.
-const TXT_PLAYER_DEFEATED = 231
-const TXT_COMPUTER = 294
-const TXT_HAS_ALLIED = 324
-const TXT_AT_WAR = 325
-const TXT_POWER_AAGUN = 513
-const TXT_POWER_TESLA = 514
-const TXT_LOW_POWER = 515
-
 const VOX_NOT_READY = VOX_NONE
 
 const MESSAGE_STYLE = TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW
@@ -100,7 +128,8 @@ const MESSAGE_STYLE = TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW
 const sprintf = (format: string, ...texts: string[]): string => format.replace(/%s/g, () => texts.shift() ?? '')
 
 /** C++ `What_Am_I() == RTTI_UNIT && *(UnitClass *)tech == type`. */
-const Is_Unit = (tech: TechnoClass, type: UnitType): boolean => tech.What_Am_I() === RTTI_UNIT && UnitTypes.Raw_Ptr((tech as UnitClass).Class).Type === type
+const Is_Unit = (tech: TechnoClass, type: UnitType): boolean =>
+  tech.What_Am_I() === RTTI_UNIT && UnitTypes.Raw_Ptr((tech as UnitClass).Class).Type === type
 
 /** C++ `count < ratio`, of an unsigned number and a fixed one. */
 const Is_Below = (count: number, ratio: fixed): boolean => (count << 8) >>> 0 < Raw(ratio)
@@ -108,7 +137,7 @@ const Is_Below = (count: number, ratio: fixed): boolean => (count << 8) >>> 0 < 
 /** The region itself and the eight around it, and by which power of 2 their threat is divided. */
 const ThreatRegion = [
   -MAP_REGION_WIDTH - 1, -MAP_REGION_WIDTH, -MAP_REGION_WIDTH + 1,
-   - 1, 0, 1,
+  -1, 0, 1,
   MAP_REGION_WIDTH - 1, MAP_REGION_WIDTH, MAP_REGION_WIDTH + 1,
 ]
 const ThreatShift = [
@@ -377,18 +406,18 @@ export class HouseClass {
     const object = Houses.Allocate()
     if (object === null) return null
     object.IsActive = true
-    object.Construct_HouseClass(house)
+    object.Construct_House(house)
     return object
   }
 
   /** C++ `delete`. */
   Delete(): void {
-    this.Destruct_HouseClass()
+    this.Destruct_House()
     this.IsActive = false
     Houses.Free(this)
   }
 
-  Construct_HouseClass(house: HousesType): void {
+  Construct_House(house: HousesType): void {
     this.RTTI = RTTI_HOUSE
     this.ID = Houses.ID(this)
     this.Class = HouseTypes.ID(HouseTypes.Ptr(house))
@@ -402,7 +431,7 @@ export class HouseClass {
     this.BuildSpeedBias = fixed(1)
     this.RepairDelay = 0
     this.BuildDelay = 0
-    this.Control.Construct_HouseStaticClass()
+    this.Control.Construct_HouseStatic()
     this.ActLike = this.As_HousesType()
     this.IsHuman = false
     this.IsPlayerControl = false
@@ -524,14 +553,31 @@ export class HouseClass {
     this.SpeakMaxedDelay.Set(1)
     this.RemapColor = HouseTypes.Raw_Ptr(this.Class).RemapColor
 
-    this.SuperWeapon[SPC_NUCLEAR_BOMB]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.NukeTime), true, VOX_ABOMB_PREPPING, VOX_ABOMB_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER)
-    this.SuperWeapon[SPC_SONAR_PULSE]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.SonarTime), false, VOX_NONE, VOX_SONAR_AVAILABLE, VOX_NOT_READY, VOX_NOT_READY)
-    this.SuperWeapon[SPC_CHRONOSPHERE]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.ChronoTime), true, VOX_CHRONO_CHARGING, VOX_CHRONO_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER)
-    this.SuperWeapon[SPC_PARA_BOMB]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.ParaBombTime), false, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_NOT_READY)
-    this.SuperWeapon[SPC_PARA_INFANTRY]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.ParaInfantryTime), false, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_NOT_READY)
-    this.SuperWeapon[SPC_SPY_MISSION]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.SpyTime), false, VOX_NONE, VOX_SPY_PLANE, VOX_NOT_READY, VOX_NOT_READY)
-    this.SuperWeapon[SPC_IRON_CURTAIN]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.IronCurtainTime), true, VOX_IRON_CHARGING, VOX_IRON_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER)
-    this.SuperWeapon[SPC_GPS]!.Construct_SuperClass(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.GPSTime), true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER)
+    const minutes = (time: fixed): number => Int_Times_Fixed(TICKS_PER_MINUTE, time)
+    this.SuperWeapon[SPC_NUCLEAR_BOMB] = new SuperClass(
+      minutes(Rule.NukeTime), true, VOX_ABOMB_PREPPING, VOX_ABOMB_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER,
+    )
+    this.SuperWeapon[SPC_SONAR_PULSE] = new SuperClass(
+      minutes(Rule.SonarTime), false, VOX_NONE, VOX_SONAR_AVAILABLE, VOX_NOT_READY, VOX_NOT_READY,
+    )
+    this.SuperWeapon[SPC_CHRONOSPHERE] = new SuperClass(
+      minutes(Rule.ChronoTime), true, VOX_CHRONO_CHARGING, VOX_CHRONO_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER,
+    )
+    this.SuperWeapon[SPC_PARA_BOMB] = new SuperClass(
+      minutes(Rule.ParaBombTime), false, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_NOT_READY,
+    )
+    this.SuperWeapon[SPC_PARA_INFANTRY] = new SuperClass(
+      minutes(Rule.ParaInfantryTime), false, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_NOT_READY,
+    )
+    this.SuperWeapon[SPC_SPY_MISSION] = new SuperClass(
+      minutes(Rule.SpyTime), false, VOX_NONE, VOX_SPY_PLANE, VOX_NOT_READY, VOX_NOT_READY,
+    )
+    this.SuperWeapon[SPC_IRON_CURTAIN] = new SuperClass(
+      minutes(Rule.IronCurtainTime), true, VOX_IRON_CHARGING, VOX_IRON_READY, VOX_NOT_READY, VOX_INSUFFICIENT_POWER,
+    )
+    this.SuperWeapon[SPC_GPS] = new SuperClass(
+      minutes(Rule.GPSTime), true, VOX_NONE, VOX_NONE, VOX_NOT_READY, VOX_INSUFFICIENT_POWER,
+    )
 
     this.UnitsKilled.fill(0)
     this.BuildingsKilled.fill(0)
@@ -565,7 +611,7 @@ export class HouseClass {
     }
   }
 
-  Destruct_HouseClass(): void {
+  Destruct_House(): void {
     this.Class = -1
   }
 
@@ -828,7 +874,10 @@ export class HouseClass {
     **	low tiberium capacity or low power.
     */
     if (G.PlayerPtr === this) {
-      if (this.SpeakMaxedDelay.Value() === 0 && this.Available_Money() < 100 && this.UnitFactories + this.BuildingFactories + this.InfantryFactories > 0) {
+      if (
+        this.SpeakMaxedDelay.Value() === 0 && this.Available_Money() < 100 &&
+        this.UnitFactories + this.BuildingFactories + this.InfantryFactories > 0
+      ) {
         Speak(VOX_NEED_MO_MONEY)
         Map.Flash_Money()
         this.SpeakMaxedDelay.Set(Options.Normalize_Delay(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.SpeakDelay)))
@@ -1047,7 +1096,10 @@ export class HouseClass {
       */
       for (let index = 0; index < Buildings.Count(); index++) {
         const building = Buildings.Ptr(index)
-        if (building.Strength > 0 && building.Owner() === this.As_HousesType() && building.Mission !== MISSION_DECONSTRUCTION && building.MissionQueue !== MISSION_DECONSTRUCTION) {
+        if (
+          building.Strength > 0 && building.Owner() === this.As_HousesType() && building.Mission !== MISSION_DECONSTRUCTION &&
+          building.MissionQueue !== MISSION_DECONSTRUCTION
+        ) {
           if (G.PlayerPtr.ID === building.House) {
             building.Update_Buildables()
           }
@@ -1424,7 +1476,10 @@ export class HouseClass {
 
   /** Announces to the player that the base is under attack. */
   Attacked(): void {
-    if (this.SpeakAttackDelay.Value() === 0 && ((Session.Type === GAME_NORMAL && this.IsPlayerControl) || G.PlayerPtr!.As_HousesType() === this.As_HousesType())) {
+    if (
+      this.SpeakAttackDelay.Value() === 0 &&
+      ((Session.Type === GAME_NORMAL && this.IsPlayerControl) || G.PlayerPtr!.As_HousesType() === this.As_HousesType())
+    ) {
       Speak(VOX_BASE_UNDER_ATTACK)
       this.SpeakAttackDelay.Set(Options.Normalize_Delay(Int_Times_Fixed(TICKS_PER_MINUTE, Rule.SpeakDelay)))
 
@@ -1922,7 +1977,7 @@ export class HouseClass {
                   tech.IronCurtainCountDown.Set(Int_Times_Fixed(TICKS_PER_SECOND, Rule.IronCurtainDuration))
                 }
                 tech.Mark(MARK_CHANGE)
-                Sound_Effect_Coord(VOC_IRON1, tech.Center_Coord())
+                Sound_Effect_Coordinate(VOC_IRON1, tech.Center_Coord())
                 if (isplayer) {
                   Map.IsTargettingMode = SPC_NONE
                 }
@@ -1991,7 +2046,7 @@ export class HouseClass {
               drive.MoebiusCountDown.Set(Int_Times_Fixed(TICKS_PER_MINUTE, G.ChronoTankDuration))
             }
             Scen.Do_BW_Fade()
-            Sound_Effect_Coord(VOC_CHRONO, drive.Coord)
+            Sound_Effect_Coordinate(VOC_CHRONO, drive.Coord)
           }
         }
         this.UnitToTeleport = TARGET_NONE
@@ -2428,7 +2483,7 @@ export class HouseClass {
     */
     const timeout = Int_Times_Fixed(TICKS_PER_MINUTE, Rule.MessageDelay)
     if (G.PlayerPtr === this) {
-      Session.ObiWan = 1
+      Session.ObiWan = true
       G.Debug_Unshroud = true
       Map.Flag_To_Redraw(true) // The C++ blackens the hidden page before.
 
@@ -2560,7 +2615,7 @@ export class HouseClass {
         /*
         ** Just add this player to the end of the array, if there's room
         */
-        if (Session.NumScores < MAX_MULTI_NAMES) {
+        if (Session.NumScores < Session.Score.length) {
           score_index = Session.NumScores
           Session.NumScores++
         } else {
@@ -2595,7 +2650,7 @@ export class HouseClass {
         */
         Session.Score[score_index]!.Wins = 0
         Session.Score[score_index]!.Name = hptr.IniName
-        for (let j = 0; j < MAX_MULTI_GAMES; j++) Session.Score[score_index]!.Kills[j] = -1
+        Session.Score[score_index]!.Kills.fill(-1)
       }
 
       const score = Session.Score[score_index]!
@@ -3378,7 +3433,10 @@ export class HouseClass {
     **	If there are no more factories at all, then sell everything off because the game
     **	is basically over at this point.
     */
-    if (this.State !== STATE_ATTACKED && this.CurBuildings && !(this.ActiveBScan & (STRUCTF_TENT | STRUCTF_BARRACKS | STRUCTF_CONST | STRUCTF_AIRSTRIP | STRUCTF_WEAP | STRUCTF_HELIPAD))) {
+    if (
+      this.State !== STATE_ATTACKED && this.CurBuildings &&
+      !(this.ActiveBScan & (STRUCTF_TENT | STRUCTF_BARRACKS | STRUCTF_CONST | STRUCTF_AIRSTRIP | STRUCTF_WEAP | STRUCTF_HELIPAD))
+    ) {
       return URGENCY_CRITICAL
     }
     return URGENCY_NONE
@@ -3603,7 +3661,10 @@ export class HouseClass {
       **	Build a refinery if there isn't one already available.
       */
       let current = this.BQuantity[STRUCT_REFINERY]! >>> 0
-      if (!this.IsTiberiumShort && Is_Below(current, Round_Up(Fixed_Times(Rule.RefineryRatio, fixed(this.CurBuildings)))) && current < Rule.RefineryLimit >>> 0) {
+      if (
+        !this.IsTiberiumShort && Is_Below(current, Round_Up(Fixed_Times(Rule.RefineryRatio, fixed(this.CurBuildings)))) &&
+        current < Rule.RefineryLimit >>> 0
+      ) {
         b = BuildingTypeClass.As_Reference(STRUCT_REFINERY)
         if (this.Can_Build_Objecttype_Housestype(b, this.ActLike) && (money > b.Cost_Of() || hasincome)) {
           choose(this.BQuantity[STRUCT_REFINERY] === 0 ? URGENCY_HIGH : URGENCY_MEDIUM, b)
@@ -3615,7 +3676,10 @@ export class HouseClass {
       **	will be sufficient money to train troopers.
       */
       current = (this.BQuantity[STRUCT_BARRACKS]! + this.BQuantity[STRUCT_TENT]!) >>> 0
-      if (Is_Below(current, Round_Up(Fixed_Times(Rule.BarracksRatio, fixed(this.CurBuildings)))) && current < Rule.BarracksLimit >>> 0 && (money > 300 || hasincome)) {
+      if (
+        Is_Below(current, Round_Up(Fixed_Times(Rule.BarracksRatio, fixed(this.CurBuildings)))) && current < Rule.BarracksLimit >>> 0 &&
+        (money > 300 || hasincome)
+      ) {
         b = BuildingTypeClass.As_Reference(STRUCT_BARRACKS)
         if (this.Can_Build_Objecttype_Housestype(b, this.ActLike) && (b.Cost_Of() < money || hasincome)) {
           choose(current > 0 ? URGENCY_LOW : URGENCY_MEDIUM, b)
@@ -3654,7 +3718,10 @@ export class HouseClass {
       **	be sufficient money to build vehicles.
       */
       current = this.BQuantity[STRUCT_WEAP]! >>> 0
-      if (Is_Below(current, Round_Up(Fixed_Times(Rule.WarRatio, fixed(this.CurBuildings)))) && current < Rule.WarLimit >>> 0 && (money > 2000 || hasincome)) {
+      if (
+        Is_Below(current, Round_Up(Fixed_Times(Rule.WarRatio, fixed(this.CurBuildings)))) && current < Rule.WarLimit >>> 0 &&
+        (money > 2000 || hasincome)
+      ) {
         b = BuildingTypeClass.As_Reference(STRUCT_WEAP)
         if (this.Can_Build_Objecttype_Housestype(b, this.ActLike) && (b.Cost_Of() < money || hasincome)) {
           choose(current > 0 ? URGENCY_LOW : URGENCY_MEDIUM, b)
@@ -3664,7 +3731,8 @@ export class HouseClass {
       /*
       **	Always build up some base defense.
       */
-      current = (this.BQuantity[STRUCT_PILLBOX]! + this.BQuantity[STRUCT_CAMOPILLBOX]! + this.BQuantity[STRUCT_TURRET]! + this.BQuantity[STRUCT_FLAME_TURRET]!) >>> 0
+      current = (this.BQuantity[STRUCT_PILLBOX]! + this.BQuantity[STRUCT_CAMOPILLBOX]! +
+        this.BQuantity[STRUCT_TURRET]! + this.BQuantity[STRUCT_FLAME_TURRET]!) >>> 0
       if (Is_Below(current, Round_Up(Fixed_Times(Rule.DefenseRatio, fixed(this.CurBuildings)))) && current < Rule.DefenseLimit >>> 0) {
         b = BuildingTypeClass.As_Reference(STRUCT_FLAME_TURRET)
         if (this.Can_Build_Objecttype_Housestype(b, this.ActLike) && (b.Cost_Of() < money || hasincome)) {
@@ -3816,7 +3884,10 @@ export class HouseClass {
     **	A computer controlled house will try to build a replacement
     **	harvester if possible.
     */
-    if (this.IQ >= Rule.IQHarvester && !this.IsTiberiumShort && !this.IsHuman && this.BQuantity[STRUCT_REFINERY]! > this.UQuantity[UNIT_HARVESTER]! && this.Difficulty !== DIFF_HARD) {
+    if (
+      this.IQ >= Rule.IQHarvester && !this.IsTiberiumShort && !this.IsHuman && this.BQuantity[STRUCT_REFINERY]! > this.UQuantity[UNIT_HARVESTER]! &&
+      this.Difficulty !== DIFF_HARD
+    ) {
       if (UnitTypeClass.As_Reference(UNIT_HARVESTER).Level <= this.Control.TechLevel) {
         this.BuildUnit = UNIT_HARVESTER
         return TICKS_PER_SECOND
@@ -3833,7 +3904,10 @@ export class HouseClass {
       for (let index = 0; index < Teams.Count(); index++) {
         const tptr = Teams.Ptr(index)
         const team = TeamTypes.Raw_Ptr(tptr.Class)
-        if (((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) && team.House === this.As_HousesType()) {
+        if (
+          ((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) &&
+          team.House === this.As_HousesType()
+        ) {
           for (let subindex = 0; subindex < team.ClassCount; subindex++) {
             const memtype = team.Members[subindex]!.Class!
             if (memtype.What_Am_I() === RTTI_UNITTYPE) {
@@ -3881,7 +3955,10 @@ export class HouseClass {
       let bestval = -1
       let bestlist: UnitType[] = []
       for (let utype: UnitType = UNIT_FIRST; utype < UNIT_COUNT; utype++) {
-        if (counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(UnitTypeClass.As_Reference(utype), this.As_HousesType()) && UnitTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()) {
+        if (
+          counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(UnitTypeClass.As_Reference(utype), this.As_HousesType()) &&
+          UnitTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()
+        ) {
           if (bestval === -1 || bestval < counter[utype]!) {
             bestval = counter[utype]!
             bestlist = []
@@ -3950,7 +4027,10 @@ export class HouseClass {
         const tptr = Teams.Ptr(index)
         const team = TeamTypes.Raw_Ptr(tptr.Class)
 
-        if (((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) && team.House === this.As_HousesType()) {
+        if (
+          ((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) &&
+          team.House === this.As_HousesType()
+        ) {
           for (let subindex = 0; subindex < team.ClassCount; subindex++) {
             const memtype = team.Members[subindex]!.Class!
             if (memtype.What_Am_I() === RTTI_VESSELTYPE) {
@@ -3997,7 +4077,10 @@ export class HouseClass {
       let bestval = -1
       let bestlist: VesselType[] = []
       for (let utype: VesselType = VESSEL_FIRST; utype < VESSEL_COUNT; utype++) {
-        if (counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(VesselTypeClass.As_Reference(utype), this.As_HousesType()) && VesselTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()) {
+        if (
+          counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(VesselTypeClass.As_Reference(utype), this.As_HousesType()) &&
+          VesselTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()
+        ) {
           if (bestval === -1 || bestval < counter[utype]!) {
             bestval = counter[utype]!
             bestlist = []
@@ -4037,7 +4120,10 @@ export class HouseClass {
         const tptr = Teams.Ptr(index)
         const team = TeamTypes.Raw_Ptr(tptr.Class)
 
-        if (((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) && team.House === this.As_HousesType()) {
+        if (
+          ((team.IsReinforcable && !tptr.IsFullStrength) || (!tptr.IsForcedActive && !tptr.IsHasBeen && !tptr.JustAltered)) &&
+          team.House === this.As_HousesType()
+        ) {
           for (let subindex = 0; subindex < team.ClassCount; subindex++) {
             const memtype = team.Members[subindex]!.Class!
             if (memtype.What_Am_I() === RTTI_INFANTRYTYPE) {
@@ -4086,7 +4172,10 @@ export class HouseClass {
       let bestlist: InfantryType[] = []
       for (let utype: InfantryType = INFANTRY_FIRST; utype < INFANTRY_COUNT; utype++) {
         if (utype !== INFANTRY_DOG || !(this.IScan & INFANTRYF_DOG)) {
-          if (counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(InfantryTypeClass.As_Reference(utype), this.As_HousesType()) && InfantryTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()) {
+          if (
+            counter[utype]! > 0 && this.Can_Build_Objecttype_Housestype(InfantryTypeClass.As_Reference(utype), this.As_HousesType()) &&
+            InfantryTypeClass.As_Reference(utype).Cost_Of() <= this.Available_Money()
+          ) {
             if (bestval === -1 || bestval < counter[utype]!) {
               bestval = counter[utype]!
               bestlist = []
@@ -4118,11 +4207,17 @@ export class HouseClass {
       const typetrack: { Type: InfantryType; Value: number }[] = []
       let total = 0
       for (let index: InfantryType = INFANTRY_FIRST; index < INFANTRY_COUNT; index++) {
-        if (this.Can_Build_Objecttype_Housestype(InfantryTypeClass.As_Reference(index), this.ActLike) && InfantryTypeClass.As_Reference(index).Level <= this.Control.TechLevel) {
+        if (
+          this.Can_Build_Objecttype_Housestype(InfantryTypeClass.As_Reference(index), this.ActLike) &&
+          InfantryTypeClass.As_Reference(index).Level <= this.Control.TechLevel
+        ) {
           let value = 0
           let clipindex = index
           if (clipindex >= INFANTRY_RA_COUNT) clipindex -= INFANTRY_RA_COUNT
-          if ((enemy !== null && enemy.IQuantity[clipindex]! > this.IQuantity[clipindex]!) || this.Available_Money() > Rule.InfantryReserve || this.CurInfantry < Math.imul(this.CurBuildings, Rule.InfantryBaseMult) >>> 0) {
+          if (
+            (enemy !== null && enemy.IQuantity[clipindex]! > this.IQuantity[clipindex]!) || this.Available_Money() > Rule.InfantryReserve ||
+            this.CurInfantry < Math.imul(this.CurBuildings, Rule.InfantryBaseMult) >>> 0
+          ) {
             switch (index) {
               case INFANTRY_E1:
                 value = 3
@@ -4967,7 +5062,7 @@ export class HouseClass {
     */
     const trycell = this.Random_Cell_In_Zone(zone)
 
-    let list: Int16Array | null = null
+    let list: readonly number[] | null = null
     if (techno.What_Am_I() === RTTI_BUILDING) {
       list = techno.Occupy_List(true)
     }
@@ -5129,29 +5224,5 @@ export class HouseClass {
   QuantityV(index: number): number {
     if (index >= VESSEL_RA_COUNT) index -= VESSEL_RA_COUNT
     return this.VQuantity[index]!
-  }
-
-  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Houses.Avail() first. */
-  static New(house: number): HouseClass | null {
-    const object = Houses.Allocate()
-    if (object === null) return null
-    object.IsActive = true
-    object.Construct_House(house)
-    return object
-  }
-
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_House()
-    this.IsActive = false
-    Houses.Free(this)
-  }
-
-  Construct_House(_house: number): void {
-    throw new Untranslated('HouseClass::HouseClass')
-  }
-
-  Destruct_House(): void {
-    throw new Untranslated('HouseClass::~HouseClass')
   }
 }
