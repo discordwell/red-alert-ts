@@ -46,12 +46,12 @@ import {
   WARHEAD_HE, WARHEAD_NUKE, _1_2, Adjacent_Cell, Adjacent_Coord, AircraftClass, AircraftTypeClass, AircraftTypes, AnimClass, Anims, As_Aircraft,
   As_Animation, As_Coord, As_Object, As_Target_Cell, As_Techno, Base, BaseNodeClass, BuildingTypeClass, BuildingTypes, Buildings, BulletClass,
   CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Coord_Scatter, Coord_Snap, Dir_Facing, Dir_To_32, Direction, Distance,
-  EventClass_ARCHIVE, EventClass_PRIMARY, EventClass_SELL, EventClass_Target, EventClass_Target_Target, Factories, FactoryClass, Find_Or_Make,
-  Fixed_Times, FootClass, Frame, HouseTypeClass, HouseTypes, Houses, InfantryClass, InfantryTypeClass, InfantryTypes, Int_Times_Fixed, Inverse,
-  Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayClass, OverlayTypeClass, Percent_Chance, Random_Pick, Rule, Saturate, Session,
-  Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect_Voctype_Coordinate_Int_Housestype, Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Speak,
-  TargetClass_Cell, Target_Legal, TechnoClass, TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass,
-  VesselTypeClass, VesselTypes, Vessels, XYP_Coord, XY_Cell, XY_Coord, fixed,
+  DriveClass_OUT_OF_WEAPON_FACTORY, EventClass_ARCHIVE, EventClass_PRIMARY, EventClass_SELL, EventClass_Target, EventClass_Target_Target, Factories,
+  FactoryClass, Find_Or_Make, Fixed_Times, FootClass, Frame, HouseTypeClass, HouseTypes, Houses, InfantryClass, InfantryTypeClass, InfantryTypes,
+  Int_Times_Fixed, Inverse, Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayClass, OverlayTypeClass, Percent_Chance, Random_Pick,
+  Rule, Saturate, Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect, Sound_Effect_Coordinate, Speak, TargetClass_Cell, Target_Legal,
+  TechnoClass, TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes,
+  Vessels, XYP_Coord, XY_Cell, XY_Coord, fixed,
   type AnimControlType, type CCINIClass, type CCPtr, type HouseClass, type ObjectClass, type ObjectTypeClass, type RadioClass, type Ref,
 } from './all.ts'
 
@@ -74,9 +74,6 @@ const CenterOffset: readonly number[] = [
 
   0x02800280,
 ]
-
-/** DriveClass::OUT_OF_WEAPON_FACTORY: the track to leave a weapons factory. */
-const OUT_OF_WEAPON_FACTORY = 66
 
 /** C++ `atoi`. A missing token counts as 0. */
 const atoi = (text: string | undefined): number => Number.parseInt(text ?? '', 10) | 0
@@ -964,7 +961,7 @@ export class BuildingClass extends TechnoClass {
             tech.Take_Damage_Int_Int_Warheadtype_Techno_Bool({ Value: 500 }, 0, WARHEAD_AP, source, forced)
           }
 
-          Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_KABOOM22, this.Coord)
+          Sound_Effect_Coordinate(VOC_KABOOM22, this.Coord)
           for (let index = 0; offset[index] !== REFRESH_EOL; index++) {
             const cell = Coord_Cell(this.Coord) + offset[index]!
 
@@ -999,7 +996,7 @@ export class BuildingClass extends TechnoClass {
           if (shakes) {
             Shake_The_Screen(shakes)
           }
-          Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_CRUMBLE, this.Coord)
+          Sound_Effect_Coordinate(VOC_CRUMBLE, this.Coord)
           if (this.Mission === MISSION_DECONSTRUCTION) {
             this.CountDown.Set(0)
             this.Stage.Set_Rate(0)
@@ -1100,7 +1097,7 @@ export class BuildingClass extends TechnoClass {
           // Fall into next case.
 
         case RESULT_MAJOR:
-          Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_KABOOM1, this.Coord)
+          Sound_Effect_Coordinate(VOC_KABOOM1, this.Coord)
           for (let index = 0; offset[index] !== REFRESH_EOL; index++) {
             const cell = Coord_Cell(this.Coord) + offset[index]!
             let anim: AnimClass | null = null
@@ -1891,7 +1888,7 @@ export class BuildingClass extends TechnoClass {
       soundid = VOC_CLICK
     }
     if (House.IsPlayerControl) {
-      Sound_Effect_Voctype_Coordinate_Int_Housestype(soundid, this.Coord)
+      Sound_Effect_Coordinate(soundid, this.Coord)
     }
   }
 
@@ -1932,7 +1929,7 @@ export class BuildingClass extends TechnoClass {
         }
       }
       if (House.IsPlayerControl) {
-        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_CLICK)
+        Sound_Effect(VOC_CLICK)
       }
     }
   }
@@ -2398,7 +2395,7 @@ export class BuildingClass extends TechnoClass {
         this.Begin_Mode(BSTATE_CONSTRUCTION)
         this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_BUILDING)
         if (Houses.Raw_Ptr(this.House).IsPlayerControl) {
-          Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_CONSTRUCTION, this.Coord)
+          Sound_Effect_Coordinate(VOC_CONSTRUCTION, this.Coord)
         }
         this.Status = DURING
         break
@@ -2523,7 +2520,7 @@ export class BuildingClass extends TechnoClass {
           }
 
           if (House.IsPlayerControl) {
-            Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_CASHTURN, this.Coord)
+            Sound_Effect_Coordinate(VOC_CASHTURN, this.Coord)
           }
           this.Status = DURING
           this.Begin_Mode(BSTATE_CONSTRUCTION)
@@ -3288,7 +3285,7 @@ export class BuildingClass extends TechnoClass {
                 unit.Assign_Mission(MISSION_GUARD_AREA)
                 unit.ArchiveTarget = As_Target_Cell(House.Where_To_Go(unit))
               }
-              unit.Force_Track(OUT_OF_WEAPON_FACTORY, coord)
+              unit.Force_Track(DriveClass_OUT_OF_WEAPON_FACTORY, coord)
               unit.Set_Speed(128)
               this.Status = LEAVE
             } else {
@@ -3792,7 +3789,7 @@ export class BuildingClass extends TechnoClass {
             this.IsCharging = true
             this.Stage.Set_Stage(0)
             this.Stage.Set_Rate(3)
-            Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_TESLA_POWER_UP, this.Coord)
+            Sound_Effect_Coordinate(VOC_TESLA_POWER_UP, this.Coord)
           }
         }
       } else {
