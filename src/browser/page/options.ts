@@ -113,7 +113,7 @@ function Comfort_Controls(): HTMLElement {
     Switch('IsArrowScroll', 'Arrow keys scroll the map', 'Up and down no longer move the sidebar.'),
     Switch('IsWheelScroll', 'The wheel moves the sidebar', 'The column under the pointer.'),
     Switch('IsMouseHeld', 'The mouse stays in the window', 'For playing beside a second screen. The browser says for a moment that Escape frees the mouse. It also opens these options.'),
-    Switch('IsPauseAway', 'Pause while another window is in use', 'The sound too. The click that brings you back gives no order.'))
+    Switch('IsPauseAway', 'Pause while another window is in use', 'It is silent then. The click that brings you back gives no order.'))
 }
 
 const Sure = async (question: string, yes: string): Promise<boolean> =>

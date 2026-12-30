@@ -32,6 +32,8 @@ The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an instal
 | Ctrl and F9 to F12; the key | Remembers a place; goes there. On a Mac with fn, and F11 may belong to the system |
 | Right click | Lets go of whatever is selected or about to be placed |
 
+The options also offer what the game of 1996 had not. All of it is off until you switch it on, and none changes a rule of the game: the arrow keys scroll the map, the wheel moves the column of the sidebar under the pointer, the mouse stays in the window (for a second screen; Escape frees it and opens the options), and the game pauses while another window is in use.
+
 ## How far it is
 
 <!-- judge/table.ts writes from here -->
