@@ -57,7 +57,7 @@ const Now = (): number => Date.now() + Math.random()
  * nothing.
  */
 function Put(store: IDBObjectStore, game: SavedGame, time: number, replaced: number | null): void {
-  store.put(game, time)
+  store.add(game, time)
   if (replaced !== null) store.delete(replaced)
 }
 
@@ -84,7 +84,8 @@ export async function Keep_By_Itself(): Promise<void> {
     const packed = { ...game, Game: await Pack(game.Game) }
     if (automatic !== time) return
     const again = await Store('games', 'readwrite')
-    Put(again, packed, time, replaced)
+    again.put(packed, time)
+    if (replaced !== null) again.delete(replaced) // The first time there may have been no room.
     const [times, games] = await Promise.all([Finished(again.getAllKeys()), Finished<SavedGame[]>(again.getAll())])
     for (const old of times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC)) again.delete(old)
     await Written(again)
@@ -168,7 +169,7 @@ async function Go_On_With(game: Blob | string): Promise<boolean> {
   } catch (error) {
     Load_Game(before)
     if (!G.GameActive) Theme.Queue_Song(THEME_NONE) // The menu has none.
-    await Tell('This game cannot be loaded', [String(error)])
+    await Tell('This game cannot be loaded', [String(error).replace('Error: ', '')])
     return false
   }
 }
