@@ -18,11 +18,11 @@
 
 // Translated to TypeScript and changed: the globals of GLOBALS.CPP that the game's rules use.
 // Heaps and single objects are constants. The plain variables are fields of G, since a module cannot assign to a variable of another one.
-// Frame is in ftimer.ts, beside the timers that count from it.
+// Frame is in ftimer.ts, beside the timers that count from it. RandomNumber and NonCriticalRandomNumber are in random.ts.
 
 import {
   MISSION_COUNT, HOUSE_COUNT, SPEED_NONE, THEATER_NONE, VOX_NONE, TFixedIHeapClass, CCINIClass,
-  AircraftClass, AircraftTypeClass, AnimClass, AnimTypeClass, BaseClass, BuildingClass, BuildingTypeClass, BulletClass, BulletTypeClass, ChronalVortexClass, CreditClass, EventClass, FactoryClass, HouseClass, HouseTypeClass, InfantryClass, InfantryTypeClass, LogicClass, MissionControlClass, MouseClass, OverlayClass, OverlayTypeClass, RandomClass, RulesClass, ScenarioClass, ScoreClass, SmudgeClass, SmudgeTypeClass, SpecialClass, TeamClass, TeamTypeClass, TemplateClass, TemplateTypeClass, TerrainClass, TerrainTypeClass, ThemeClass, TriggerClass, TriggerTypeClass, UnitClass, UnitTypeClass, VesselClass, VesselTypeClass, WarheadTypeClass, WeaponTypeClass,
+  AircraftClass, AircraftTypeClass, AnimClass, AnimTypeClass, BaseClass, BuildingClass, BuildingTypeClass, BulletClass, BulletTypeClass, ChronalVortexClass, CreditClass, EventClass, FactoryClass, HouseClass, HouseTypeClass, InfantryClass, InfantryTypeClass, LogicClass, MissionControlClass, MouseClass, OverlayClass, OverlayTypeClass, RulesClass, ScenarioClass, ScoreClass, SmudgeClass, SmudgeTypeClass, SpecialClass, TeamClass, TeamTypeClass, TemplateClass, TemplateTypeClass, TerrainClass, TerrainTypeClass, ThemeClass, TriggerClass, TriggerTypeClass, UnitClass, UnitTypeClass, VesselClass, VesselTypeClass, WarheadTypeClass, WeaponTypeClass,
   type CarryoverClass, type ObjectClass, type fixed,
 } from './all.ts'
 
@@ -72,8 +72,6 @@ export const ChronalVortex = new ChronalVortexClass()
 export const RuleINI = new CCINIClass()
 export const AftermathINI = new CCINIClass()
 export const MissionControl = Array.from({ length: MISSION_COUNT }, () => new MissionControlClass())
-/** For what no rule depends on. The rules draw from Scen.RandomNumber alone. */
-export const NonCriticalRandomNumber = new RandomClass()
 
 /** The objects that the player has selected. */
 export const CurrentObject: ObjectClass[] = []

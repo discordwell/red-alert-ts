@@ -30,7 +30,14 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
   the last argument first. So does the port: draw for the last argument, then for the one before it, each into a `const`. JavaScript by itself would go from left to right.
 - `DirType` is an unsigned 8-bit number: a direction wraps at 256 wherever it is stored.
 
+- `new X(..., Random_Pick(...))` asks the heap for a place first. On a full heap the arguments are not evaluated, so nothing is drawn. Allocate, stop at `null`, and only then draw.
+- Watcom made an enum as narrow as its values allow, one byte for most and two for `VocType`. The missions rely on it: `Data` of a trigger or a team mission holds rubbish in its upper bits.
+  Narrow the value by its kind when it is read: -252 is special weapon 4.
+- `docs/source-map.md` lists more traps, the order of one tick, and every place that draws a random number. Read its first two chapters before translating.
+
 ## Files and names
+
+- A file that the source map marks as both becomes `src/engine/X.ts` for what decides the game and `src/browser/X.ts` for what only shows it.
 
 - Every engine file imports from `src/engine/all.ts` and from nowhere else in the engine. `all.ts` lists each class behind its base, since the classes refer to each other in circles.
 - A function without a translation throws `Untranslated` with its C++ name. Translating means replacing that line.
