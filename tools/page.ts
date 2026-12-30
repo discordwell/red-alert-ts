@@ -43,7 +43,7 @@ async function Write_Dist(): Promise<void> {
   const dist = join(Root, 'dist')
   rmSync(dist, { recursive: true, force: true })
   mkdirSync(dist)
-  await build({ ...Settings(null), minify: true, outfile: join(dist, 'page.js') })
+  await build({ ...Settings(null), minifyWhitespace: true, minifySyntax: true, outfile: join(dist, 'page.js') })
   writeFileSync(join(dist, 'index.html'), readFileSync(join(Page, 'index.html')))
   cpSync(join(Root, 'LICENSE.md'), join(dist, 'LICENSE.md'))
 }
