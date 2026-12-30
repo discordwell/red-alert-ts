@@ -63,12 +63,12 @@ export class RandomClass {
     /*
     **	Keep picking random numbers until it fits within the magnitude desired.
     */
-    let pick: number
-    do {
+    let pick = (magnitude + 1) | 0
+    while (pick > magnitude) {
       pick = this.Next() & mask
-    } while (pick > magnitude)
+    }
 
-    return pick + minval
+    return (pick + minval) | 0
   }
 }
 

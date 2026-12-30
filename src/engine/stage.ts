@@ -16,7 +16,6 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-
 // Translated to TypeScript and changed from RA/stage.h, December 2026.
 
 import { CDTimerClass } from './ftimer.ts'
