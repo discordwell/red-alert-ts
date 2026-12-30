@@ -18,32 +18,33 @@ const unit = (type: string, x: number, y: number, house = MINE, mission = 'Sleep
 const man = (type: string, x: number, y: number, house = MINE, mission = 'Sleep', health = 256): string => `${house},${type},${health},${Cell(x, y)},0,${mission},64,None`
 
 const mission: Mission = {
-  ground: (x, y) => (x > 45 ? [ra.TEMPLATE_WATER, 0] : null),
+  ground: (x, y) => (x > 45 || (x > 39 && x < 43 && y > 28 && y < 34) ? [ra.TEMPLATE_WATER, 0] : null), // a sea, and a pond with a submarine pen
   overlay: (x, y) => {
     if (y === 18 && x > 2 && x < 9) return ra.OVERLAY_BRICK_WALL
     if (x > 30 && x < 35 && y > 18 && y < 22) return ra.OVERLAY_GOLD1
     return -1
   },
   sections: {
-    Basic: { Name: 'Every weapon', Player: MINE, Percent: 0, Theme: 'No theme', CarryOverMoney: 0 },
+    Basic: { Name: 'Every weapon', Player: MINE, Percent: 0, Theme: 'No theme', CarryOverMoney: '1.5' },
     Map: { X: 1, Y: 1, Width: 62, Height: 62, Theater: 'TEMPERATE' },
     [MINE]: { Credits: 200, TechLevel: 15, Edge: 'Air', Allies: `${MINE},${FRIEND},${ALLY}`, MaxUnit: 100, MaxInfantry: 100, MaxBuilding: 100 },
     [ENEMY]: { Credits: 100, TechLevel: 15, Edge: 'Nowhere', Allies: ENEMY },
     [FRIEND]: { Credits: 100, TechLevel: 15, Allies: `${MINE},${FRIEND}`, PlayerControl: 'yes' },
     [ALLY]: { Credits: 100, TechLevel: 15, Allies: `${ALLY},${MINE}` },
-    General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02', MCVUndeploy: 'yes' },
+    General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02', MCVUndeploy: 'yes', WoodCrate: 'Nothing', TimerWarning: '-1' },
+    E1: { Name: 'A man of our own' },
     Recharge: { Chrono: '.05', GPS: '2.5', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
     APWR: { Power: 5000 },
     POWR: { Power: 1000 },
-    Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38) },
+    Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38), 2: Cell(44, 31) },
     STRUCTURES: [
       building('FACT', 3, 3), building('FACT', 7, 3), building('APWR', 11, 3), building('PROC', 15, 3), building('SILO', 19, 3),
       building('DOME', 11, 7), building('PDOX', 14, 7), building('IRON', 17, 7), building('AFLD', 3, 7), building('STEK', 7, 7),
       building('ATEK', 11, 11), building('GAP', 14, 10), building('FIX', 16, 11), building('HPAD', 3, 11, MINE, 150), building('WEAP', 6, 11),
       building('BARR', 3, 14), building('KENN', 7, 15), building('KENN', 9, 15), building('MSLO', 11, 15), building('POWR', 14, 15, MINE, 100), building('TSLA', 20, 14),
       building('SPEN', 47, 5), building('SYRD', 47, 10),
-      building('POWR', 32, 36, ENEMY), building('DOME', 36, 36, ENEMY), building('SPEN', 50, 36, ENEMY), building('GAP', 40, 36, ENEMY), building('SILO', 32, 40, ENEMY, 40),
-      building('POWR', 40, 40, FRIEND), building('POWR', 36, 41, ALLY),
+      building('POWR', 32, 36, ENEMY), building('DOME', 36, 36, ENEMY), building('SPEN', 40, 30, ENEMY), building('GAP', 40, 54, ENEMY), building('SILO', 32, 40, ENEMY, 40),
+      building('POWR', 40, 40, FRIEND), building('POWR', 36, 54, ALLY),
     ],
     UNITS: [
       unit('MCV', 24, 4), unit('MCV', 24, 9), unit('APC', 28, 4), unit('2TNK', 28, 7), unit('2TNK', 30, 7, MINE, 'Sleep', 100), unit('HARV', 28, 10), unit('MNLY', 30, 10),
@@ -57,7 +58,7 @@ const mission: Mission = {
       ...[[6, 6], [10, 9], [14, 6], [18, 9], [6, 13], [10, 13], [14, 13], [19, 13]].map(([x, y]) => man('E2', x!, y!)),
     ],
     TERRAIN: { [Cell(40, 14)]: 'T01', [Cell(23, 8)]: 'T01' },
-    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), dark: at(30, '31,-1,-1,-1') },
+    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), see: at(1, '17,-1,-1,2'), dark: at(30, '31,-1,-1,-1') },
     TeamTypes: { come: '1,0,7,0,1,-1,-1,1,E1:2,1,0:0' },
   },
 }
@@ -171,6 +172,8 @@ export default function* play(hand: Hand): Generator<void> {
   }
   yield* hand.click(240, 200, { button: KN_RMOUSE })
   yield* hand.key(ra.KN_H) // the first yard, that is the one that builds
+  yield* pick(hand, find('SPY'))
+  yield* hand.on(find('SPEN', GREECE))
   const wreck = find('2TNK', USSR, 1)
   yield* pick(hand, wreck)
   yield* hand.on(find('FIX'))
@@ -202,7 +205,15 @@ export default function* play(hand: Hand): Generator<void> {
   yield* hand.on(find('KENN'))
   while (wreck.IsActive && !wreck.Can_Demolish()) yield
   yield* hand.on(wreck)
+  const helicopter = find('HIND')
   yield* hand.on(Cell(20, 20))
+  yield* hand.click(240, 200, { button: KN_RMOUSE })
+  // Nobody can sell this one, but the pointer says so
+  yield* pick(hand, helicopter)
+  yield* hand.on(find('FIX'))
+  yield* hand.key(ra.KN_Y)
+  while (helicopter.IsActive && (helicopter.Height > 0 || !helicopter.Can_Demolish())) yield
+  yield* hand.on(helicopter)
   yield* hand.click(240, 200, { button: KN_RMOUSE })
 
   // The radar
@@ -232,6 +243,11 @@ export default function* play(hand: Hand): Generator<void> {
   yield* hand.move(560, 300)
   yield* hand.wait(6)
   yield* hand.release(KN_LMOUSE)
+
+  // The spy has found out how to see submarines
+  while (!ra.G.PlayerPtr!.SuperWeapon[ra.SPC_SONAR_PULSE]!.Is_Ready()) yield
+  yield* hand.icon(ra.RTTI_SPECIAL, ra.SPC_SONAR_PULSE)
+  yield* hand.wait(60)
 
   yield* weapon(hand, ra.SPC_NUCLEAR_BOMB, Cell(40, 28))
   yield* weapon(hand, ra.SPC_PARA_BOMB, Cell(34, 33))
