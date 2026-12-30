@@ -185,7 +185,7 @@ export class SelectClass extends ControlClass {
               Map.PendingObjectPtr = null
               Map.PendingObject = null
               Map.PendingHouse = HOUSE_NONE
-              throw new Untranslated('DisplayClass::Set_Cursor_Shape')
+              Map.Set_Cursor_Shape(null!)
             }
 
             if (!factory.Is_Building()) {

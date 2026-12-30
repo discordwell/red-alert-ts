@@ -16,9 +16,86 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: AADATA.CPP and its header.
+// Translated to TypeScript and changed: AADATA.CPP, and AircraftTypeClass of TYPE.H.
 
-import { HouseClass, ObjectClass, TechnoTypeClass, Untranslated, AircraftTypes, type Ref } from './all.ts'
+import {
+  AIRCRAFT_BADGER, AIRCRAFT_COUNT, AIRCRAFT_FIRST, AIRCRAFT_HIND, AIRCRAFT_LONGBOW, AIRCRAFT_MIG, AIRCRAFT_NONE, AIRCRAFT_TRANSPORT, AIRCRAFT_U2,
+  AIRCRAFT_YAK, MAP_CELL_W, MISSION_HUNT, REFRESH_EOL, REMAP_NORMAL, RTTI_AIRCRAFTTYPE, SPEED_WINGED, STRUCT_AIRSTRIP, STRUCT_HELIPAD, STRUCT_NONE,
+  TXT_BADGER, TXT_HELI, TXT_MIG, TXT_ORCA, TXT_TRANS, TXT_U2, TXT_YAK,
+  AircraftClass, AircraftTypes, HouseClass, HouseTypes, ObjectClass, TechnoTypeClass,
+  type AircraftType, type MissionType, type Ref, type StructType,
+} from './all.ts'
+import { MixFileClass } from '../formats/mixfile.ts'
+
+/*
+**	The aircraft types, in the order of the parameters of Construct_AircraftType. The rows:
+**	  type, name, ininame;
+**	  vertical offset, then the primary weapon along the centerline and beside it;
+**	  fixed wing, rotor, custom rotor, landable, stealthy, selectable, legal target, insignificant, immune;
+**	  building to land at, landing speed, rotation stages, order.
+*/
+type AircraftTypeParameters = Parameters<AircraftTypeClass['Construct_AircraftType']>
+
+// Badger bomber
+const BadgerPlane: AircraftTypeParameters = [
+  AIRCRAFT_BADGER, TXT_BADGER, 'BADR',
+  0x0000, 0x0000, 0x0000,
+  true, false, false, false, true, false, true, false, false,
+  STRUCT_NONE, 0xFF, 16, MISSION_HUNT,
+]
+
+// Photo recon plane.
+const U2Plane: AircraftTypeParameters = [
+  AIRCRAFT_U2, TXT_U2, 'U2',
+  0x0000, 0x0000, 0x0000,
+  true, false, false, false, true, false, true, false, false,
+  STRUCT_NONE, 0xFF, 16, MISSION_HUNT,
+]
+
+// Mig attack aircraft.
+const MigPlane: AircraftTypeParameters = [
+  AIRCRAFT_MIG, TXT_MIG, 'MIG',
+  0x0000, 0x0020, 0x0020,
+  true, false, false, false, true, true, true, false, false,
+  STRUCT_AIRSTRIP, 0xC0, 16, MISSION_HUNT,
+]
+
+// Yak attack aircraft.
+const YakPlane: AircraftTypeParameters = [
+  AIRCRAFT_YAK, TXT_YAK, 'YAK',
+  0x0000, 0x0020, 0x0020,
+  true, false, false, false, true, true, true, false, false,
+  STRUCT_AIRSTRIP, 0xFF, 16, MISSION_HUNT,
+]
+
+// Transport helicopter.
+const TransportHeli: AircraftTypeParameters = [
+  AIRCRAFT_TRANSPORT, TXT_TRANS, 'TRAN',
+  0x0000, 0x0000, 0x0000,
+  false, true, true, true, true, true, true, false, false,
+  STRUCT_NONE, 0xFF, 32, MISSION_HUNT,
+]
+
+// Longbow attack helicopter
+const AttackHeli: AircraftTypeParameters = [
+  AIRCRAFT_LONGBOW, TXT_HELI, 'HELI',
+  0x0000, 0x0040, 0x0000,
+  false, true, false, false, true, true, true, false, false,
+  STRUCT_HELIPAD, 0xFF, 32, MISSION_HUNT,
+]
+
+// Hind
+const OrcaHeli: AircraftTypeParameters = [
+  AIRCRAFT_HIND, TXT_ORCA, 'HIND',
+  0x0000, 0x0040, 0x0000,
+  false, true, false, false, true, true, true, false, false,
+  STRUCT_HELIPAD, 0xFF, 32, MISSION_HUNT,
+]
+
+const _occupy: readonly number[] = [0, REFRESH_EOL]
+const _overlap: readonly number[] = [
+  -(MAP_CELL_W - 1), -MAP_CELL_W, -(MAP_CELL_W + 1), -1, 1, MAP_CELL_W - 1, MAP_CELL_W, MAP_CELL_W + 1, REFRESH_EOL,
+]
 
 export class AircraftTypeClass extends TechnoTypeClass {
   IsFixedWing: boolean = false
@@ -30,59 +107,14 @@ export class AircraftTypeClass extends TechnoTypeClass {
   Building: number = 0
   LandingSpeed: number = 0
 
-  static Init_Heap(): void {
-    throw new Untranslated('AircraftTypeClass::Init_Heap')
-  }
+  static LRotorData: Uint8Array | null = null
+  static RRotorData: Uint8Array | null = null
 
-  static From_Name(_name: string): number {
-    throw new Untranslated('AircraftTypeClass::From_Name')
-  }
-
-  static As_Reference(_a: number): AircraftTypeClass {
-    throw new Untranslated('AircraftTypeClass::As_Reference')
-  }
-
-  static Init(_arg0: number): void {
-    throw new Untranslated('AircraftTypeClass::Init')
-  }
-
-  static override One_Time(): void {
-    throw new Untranslated('AircraftTypeClass::One_Time')
-  }
-
-  static Prep_For_Add(): void {
-    throw new Untranslated('AircraftTypeClass::Prep_For_Add')
-  }
-
-  override Dimensions(_width: Ref<number>, _height: Ref<number>): void {
-    throw new Untranslated('AircraftTypeClass::Dimensions')
-  }
-
-  override Create_And_Place(_arg0: number, _arg1: number): boolean {
-    throw new Untranslated('AircraftTypeClass::Create_And_Place')
-  }
-
-  override Create_One_Of(_house: HouseClass | null): ObjectClass | null {
-    throw new Untranslated('AircraftTypeClass::Create_One_Of')
-  }
-
-  override Occupy_List(_placement?: boolean): readonly number[] {
-    throw new Untranslated('AircraftTypeClass::Occupy_List')
-  }
-
-  override Overlap_List_Void(): readonly number[] {
-    throw new Untranslated('AircraftTypeClass::Overlap_List')
-  }
-
-  override Max_Pips(): number {
-    throw new Untranslated('AircraftTypeClass::Max_Pips')
-  }
-
-  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks AircraftTypes.Avail() first. */
-  static New(airtype: number, name: number, ininame: string, verticaloffset: number, primaryoffset: number, primarylateral: number, is_fixedwing: boolean, is_rotorequipped: boolean, is_rotorcustom: boolean, is_landable: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean, is_insignificant: boolean, is_immune: boolean, building: number, landingspeed: number, rotation: number, deforder: number): AircraftTypeClass | null {
+  /** C++ new: null when the heap is full. */
+  static New(...aircraft: AircraftTypeParameters): AircraftTypeClass | null {
     const object = AircraftTypes.Allocate()
     if (object === null) return null
-    object.Construct_AircraftType(airtype, name, ininame, verticaloffset, primaryoffset, primarylateral, is_fixedwing, is_rotorequipped, is_rotorcustom, is_landable, is_stealthy, is_selectable, is_legal_target, is_insignificant, is_immune, building, landingspeed, rotation, deforder)
+    object.Construct_AircraftType(...aircraft)
     return object
   }
 
@@ -92,11 +124,133 @@ export class AircraftTypeClass extends TechnoTypeClass {
     AircraftTypes.Free(this)
   }
 
-  Construct_AircraftType(_airtype: number, _name: number, _ininame: string, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _is_fixedwing: boolean, _is_rotorequipped: boolean, _is_rotorcustom: boolean, _is_landable: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _building: number, _landingspeed: number, _rotation: number, _deforder: number): void {
-    throw new Untranslated('AircraftTypeClass::AircraftTypeClass')
+  Construct_AircraftType(
+    airtype: AircraftType, name: number, ininame: string,
+    verticaloffset: number, primaryoffset: number, primarylateral: number,
+    is_fixedwing: boolean, is_rotorequipped: boolean, is_rotorcustom: boolean, is_landable: boolean, is_stealthy: boolean,
+    is_selectable: boolean, is_legal_target: boolean, is_insignificant: boolean, is_immune: boolean,
+    building: StructType, landingspeed: number, rotation: number, deforder: MissionType,
+  ): void {
+    this.Construct_TechnoType(
+      RTTI_AIRCRAFTTYPE,
+      airtype,
+      name,
+      ininame,
+      REMAP_NORMAL,
+      verticaloffset,
+      primaryoffset,
+      primarylateral,
+      primaryoffset,
+      primarylateral,
+      false,
+      is_stealthy,
+      is_selectable,
+      is_legal_target,
+      is_insignificant,
+      is_immune,
+      false,
+      false,
+      true,
+      true,
+      rotation,
+      SPEED_WINGED,
+    )
+    this.IsFixedWing = is_fixedwing
+    this.IsLandable = is_landable
+    this.IsRotorEquipped = is_rotorequipped
+    this.IsRotorCustom = is_rotorcustom
+    this.Type = airtype
+    this.Mission = deforder
+    this.Building = building
+    this.LandingSpeed = landingspeed
+
+    /*
+    **	Forced aircraft overrides from the default.
+    */
+    this.Speed = SPEED_WINGED
   }
 
   Destruct_AircraftType(): void {
-    throw new Untranslated('AircraftTypeClass::~AircraftTypeClass')
+    this.Destruct_TechnoType()
+  }
+
+  static Init_Heap(): void {
+    /*
+    **	These aircraft type class objects must be allocated in the exact order that they
+    **	are specified in the AircraftType enumeration. This is necessary because the heap
+    **	allocation block index serves double duty as the type number index.
+    */
+    for (const aircraft of [TransportHeli, BadgerPlane, U2Plane, MigPlane, YakPlane, AttackHeli, OrcaHeli]) {
+      AircraftTypeClass.New(...aircraft)
+    }
+  }
+
+  static From_Name(name: string | null): AircraftType {
+    if (name !== null) {
+      for (let classid = AIRCRAFT_FIRST; classid < AIRCRAFT_COUNT; classid++) {
+        if (AircraftTypeClass.As_Reference(classid).IniName.toLowerCase() === name.toLowerCase()) {
+          return classid
+        }
+      }
+    }
+    return AIRCRAFT_NONE
+  }
+
+  static As_Reference(aircraft: AircraftType): AircraftTypeClass {
+    return AircraftTypes.Ptr(aircraft)
+  }
+
+  static Init(_theater: number): void {}
+
+  static override One_Time(): void {
+    for (let index = AIRCRAFT_FIRST; index < AIRCRAFT_COUNT; index++) {
+      const uclass = AircraftTypeClass.As_Reference(index)
+
+      /*
+      **	Fetch the supporting data files for the unit.
+      */
+      uclass.CameoData = MixFileClass.Retrieve(`${uclass.Graphic_Name()}ICON.SHP`)
+
+      /*
+      **	Generic shape for all houses load method.
+      */
+      uclass.ImageData = MixFileClass.Retrieve(`${uclass.Graphic_Name()}.SHP`)
+    }
+
+    AircraftTypeClass.LRotorData = MixFileClass.Retrieve('LROTOR.SHP')
+    AircraftTypeClass.RRotorData = MixFileClass.Retrieve('RROTOR.SHP')
+  }
+
+  override Dimensions(width: Ref<number>, height: Ref<number>): void {
+    if (this.Type === AIRCRAFT_BADGER) {
+      width.Value = 56
+      height.Value = 56
+    } else {
+      width.Value = 21
+      height.Value = 20
+    }
+  }
+
+  override Create_And_Place(_cell: number, _house: number): boolean {
+    return false
+  }
+
+  override Create_One_Of(house: HouseClass | null): ObjectClass | null {
+    return AircraftClass.New(this.Type, HouseTypes.Raw_Ptr(house!.Class).House)
+  }
+
+  override Occupy_List(_placement = false): readonly number[] {
+    return _occupy
+  }
+
+  override Overlap_List_Void(): readonly number[] {
+    return _overlap
+  }
+
+  override Max_Pips(): number {
+    if (this.PrimaryWeapon !== null) {
+      return 5
+    }
+    return this.Max_Passengers()
   }
 }

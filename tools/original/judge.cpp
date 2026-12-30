@@ -1,0 +1,728 @@
+/*
+**	Command & Conquer Red Alert(tm)
+**	Copyright 2025 Electronic Arts Inc.
+**
+**	This program is free software: you can redistribute it and/or modify
+**	it under the terms of the GNU General Public License as published by
+**	the Free Software Foundation, either version 3 of the License, or
+**	(at your option) any later version.
+**
+**	This program is distributed in the hope that it will be useful,
+**	but WITHOUT ANY WARRANTY; without even the implied warranty of
+**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+**	GNU General Public License for more details.
+**
+**	You should have received a copy of the GNU General Public License
+**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// Not part of the original. Starts a mission without menus, gives it orders from a file and writes its record.
+// The record's format is in judge/format.ts; the fields below are the ones listed there.
+// Everything here only reads the game, except the orders and -fault.
+
+#include "function.h"
+#include "judge.h"
+#include <unistd.h>
+#include <algorithm>
+#include <string>
+#include <vector>
+
+static char const *Mission = "SCG01EA";
+static int Level = 1;						// 0 easy, 1 normal, 2 hard
+static int Ticks = 5000;
+static int DetailTick = -2, DetailLast = -2;
+static int DetailCell = -1;				// the one cell that is watched: all 16384 at each call would take minutes
+static int FaultTick = -2;
+static std::vector<std::string> Fault;		// "draw", or KIND id field value
+static FILE *Record;
+static FILE *Detail;
+
+static int Draws;							// steps of Scen.RandomNumber since the last tick was written
+static std::string Events;
+static bool Watching;						// Main_Loop is inside the tick that -detail names
+
+struct OrderType {
+	int Tick;
+	std::vector<std::string> Word;
+};
+static std::vector<OrderType> Orders;
+
+static void Finish(int code)
+{
+	if (Record) fclose(Record);
+	if (Detail) fclose(Detail);
+	fflush(stdout);
+	_exit(code);
+}
+
+static void Fail(char const *why, char const *what)
+{
+	fprintf(stderr, "judge: %s: %s (%s, tick %ld)\n", why, what, Mission, Frame);
+	Finish(3);
+}
+
+
+/*
+**	What is recorded of each object.
+*/
+
+static int const MAX_FIELDS = 40;
+
+static int Until(CDTimerClass<FrameTimerClass> const &timer)
+{
+	int left = timer.Value();
+	return(left ? (int)Frame + left : 0);	// the frame at which it runs out, so that it stands still while it counts
+}
+
+static int *Object(ObjectClass &o, int type, int *v)
+{
+	*v++ = type;
+	*v++ = o.Coord;
+	*v++ = o.Strength;
+	*v++ = o.IsInLimbo;
+	return(v);
+}
+
+static int *Techno(TechnoClass &t, int type, int *v)
+{
+	v = Object(t, type, v);
+	*v++ = t.House.Raw();
+	*v++ = t.Mission;
+	*v++ = t.MissionQueue;
+	*v++ = t.Status;
+	*v++ = Until(t.MissionClass::Timer);
+	*v++ = t.TarCom;
+	*v++ = t.PrimaryFacing.Current();
+	*v++ = t.PrimaryFacing.Desired();
+	*v++ = Until(t.Arm);
+	*v++ = t.Ammo;
+	*v++ = t.Cloak;
+	*v++ = t.How_Many();
+	return(v);
+}
+
+static int *Foot(FootClass &f, int type, int *v)
+{
+	v = Techno(f, type, v);
+	*v++ = f.NavCom;
+	*v++ = f.HeadToCoord;
+	*v++ = f.Speed;
+	*v++ = f.Path[0];
+	return(v);
+}
+
+#define OBJECT "type coord strength limbo"
+#define TECHNO OBJECT " house mission queue status timer target facing turn arm ammo cloak cargo"
+#define FOOT TECHNO " destination head speed path"
+
+static void Read_Aircraft(void *p, int *v)
+{
+	AircraftClass &a = *(AircraftClass *)p;
+	v = Foot(a, a.Class.Raw(), v);
+	*v++ = a.SecondaryFacing.Current();
+	*v++ = a.SecondaryFacing.Desired();
+	*v++ = a.Height;
+}
+
+static void Read_Anim(void *p, int *v)
+{
+	AnimClass &a = *(AnimClass *)p;
+	v = Object(a, a.Class.Raw(), v);
+	*v++ = a.Fetch_Stage();
+	*v++ = a.Loops;
+	*v++ = a.OwnerHouse;
+	*v++ = a.xObject;
+}
+
+static void Read_Building(void *p, int *v)
+{
+	BuildingClass &b = *(BuildingClass *)p;
+	v = Techno(b, b.Class.Raw(), v);
+	*v++ = b.BState;
+	*v++ = b.Fetch_Stage();
+	*v++ = b.IsRepairing;
+}
+
+static void Read_Bullet(void *p, int *v)
+{
+	BulletClass &b = *(BulletClass *)p;
+	v = Object(b, b.Class.Raw(), v);
+	*v++ = b.TarCom;
+	*v++ = b.PrimaryFacing.Current();
+	*v++ = b.PrimaryFacing.Desired();
+	*v++ = b.Height;
+}
+
+static void Read_Infantry(void *p, int *v)
+{
+	InfantryClass &i = *(InfantryClass *)p;
+	v = Foot(i, i.Class.Raw(), v);
+	*v++ = i.Doing;
+	*v++ = i.Fear;
+}
+
+static void Read_Terrain(void *p, int *v)
+{
+	TerrainClass &t = *(TerrainClass *)p;
+	v = Object(t, t.Class.Raw(), v);
+	*v++ = t.Fetch_Stage();
+}
+
+static void Read_Unit(void *p, int *v)
+{
+	UnitClass &u = *(UnitClass *)p;
+	v = Foot(u, u.Class.Raw(), v);
+	*v++ = u.SecondaryFacing.Current();
+	*v++ = u.SecondaryFacing.Desired();
+	*v++ = u.Tiberium;
+}
+
+static void Read_Vessel(void *p, int *v)
+{
+	VesselClass &s = *(VesselClass *)p;
+	v = Foot(s, s.Class.Raw(), v);
+	*v++ = s.SecondaryFacing.Current();
+	*v++ = s.SecondaryFacing.Desired();
+}
+
+static void Read_Factory(void *p, int *v)
+{
+	FactoryClass &f = *(FactoryClass *)p;
+	*v++ = f.House ? f.House->Class.Raw() : HOUSE_NONE;
+	*v++ = f.Object ? Build_Target(f.Object->RTTI, f.Object->ID) : TARGET_NONE;	// not As_Target(): the log also looks while it is made
+	*v++ = f.SpecialItem;
+	*v++ = ((StageClass &)f).Fetch_Stage();
+	*v++ = f.Balance;
+	*v++ = f.IsSuspended;
+}
+
+static void Read_Team(void *p, int *v)
+{
+	TeamClass &t = *(TeamClass *)p;
+	*v++ = t.Class.Raw();
+	*v++ = t.House.Raw();
+	*v++ = t.CurrentMission;
+	*v++ = t.Target;
+	*v++ = t.Zone;
+	*v++ = t.Total;
+	*v++ = Until(t.TimeOut);
+}
+
+static void Read_Trigger(void *p, int *v)
+{
+	TriggerClass &t = *(TriggerClass *)p;
+	*v++ = t.Class.Raw();
+	*v++ = t.Cell;
+	*v++ = t.AttachCount;
+}
+
+static void Read_House(void *p, int *v)
+{
+	HouseClass &h = *(HouseClass *)p;
+	*v++ = h.Class.Raw();
+	*v++ = h.Credits;
+	*v++ = h.Tiberium;
+	*v++ = h.Capacity;
+	*v++ = h.Power;
+	*v++ = h.Drain;
+	*v++ = h.CurUnits;
+	*v++ = h.CurBuildings;
+	*v++ = h.CurInfantry;
+	*v++ = h.CurVessels;
+	*v++ = h.CurAircraft;
+	*v++ = h.State;
+	*v++ = h.Enemy;
+	*v++ = h.Center;
+	*v++ = Until(h.AITimer);
+	*v++ = h.Blockage;
+}
+
+static void Read_Cell(void *p, int *v)
+{
+	CellClass &c = *(CellClass *)p;
+	*v++ = c.TType;
+	*v++ = c.TIcon;
+	*v++ = c.Overlay;
+	*v++ = c.OverlayData;
+	*v++ = c.Smudge;
+	*v++ = c.SmudgeData;
+	*v++ = c.IsMapped;
+	*v++ = c.IsVisible;
+}
+
+static void Read_Game(void *, int *v)
+{
+	int globals = 0;
+	for (int i = 0; i < ARRAY_SIZE(Scen.GlobalFlags); i++) globals |= (int)Scen.GlobalFlags[i] << i;
+	*v++ = Options.GameSpeed;
+	*v++ = Scen.MissionTimer.Is_Active() ? Until(Scen.MissionTimer) : 0;
+	*v++ = globals;
+	*v++ = Scen.BridgeCount;
+}
+
+struct KindType {
+	char const *Name;
+	FixedIHeapClass *Heap;					// CELL and GAME have none
+	void (*Read)(void *object, int *value);
+	char const *Fields;
+	std::vector<std::string> Field;
+	std::vector<int> Last;					// what was last seen in each slot of the heap, a row of Field.size()
+	std::vector<char> Seen;
+	std::vector<int> Order;					// the slots in use, in the order in which the game goes through them
+};
+
+static KindType Kinds[] = {
+	{"GAME", NULL, Read_Game, "speed timer globals bridges"},
+	{"HOUSE", &Houses, Read_House, "type credits tiberium capacity power drain units buildings infantry vessels aircraft state enemy center timer blockage"},
+	{"TRIGGER", &Triggers, Read_Trigger, "type cell attached"},
+	{"TEAM", &Teams, Read_Team, "type house step target zone total timeout"},
+	{"FACTORY", &Factories, Read_Factory, "house object special stage balance suspended"},
+	{"BUILDING", &Buildings, Read_Building, TECHNO " state stage repairing"},
+	{"UNIT", &Units, Read_Unit, FOOT " turret turretturn load"},
+	{"INFANTRY", &Infantry, Read_Infantry, FOOT " doing fear"},
+	{"VESSEL", &Vessels, Read_Vessel, FOOT " turret turretturn"},
+	{"AIRCRAFT", &Aircraft, Read_Aircraft, FOOT " body bodyturn height"},
+	{"BULLET", &Bullets, Read_Bullet, OBJECT " target facing turn height"},
+	{"ANIM", &Anims, Read_Anim, OBJECT " stage loops house attached"},
+	{"TERRAIN", &Terrains, Read_Terrain, OBJECT " stage"},
+	{"CELL", NULL, Read_Cell, "template icon overlay overlaydata smudge smudgedata mapped visible"},
+};
+static int const KIND_CELL = ARRAY_SIZE(Kinds) - 1;
+
+static int Slots(KindType const &kind)
+{
+	return(kind.Heap ? kind.Heap->TotalCount : &kind == &Kinds[KIND_CELL] ? MAP_CELL_TOTAL : 1);
+}
+
+static void Get_Ready(void)
+{
+	for (KindType &kind : Kinds) {
+		std::string word;
+		for (char const *c = kind.Fields; ; c++) {
+			if (*c && *c != ' ') { word += *c; continue; }
+			kind.Field.push_back(word);
+			word.clear();
+			if (!*c) break;
+		}
+		kind.Last.resize(Slots(kind) * kind.Field.size());
+		kind.Seen.resize(Slots(kind));
+	}
+}
+
+static void In_Use(KindType const &kind, std::vector<int> &order)
+{
+	order.clear();
+	if (kind.Heap) {
+		DynamicVectorClass<void *> const &active = kind.Heap->ActivePointers;	// not Count(), which is ahead of it for a moment
+		for (int i = 0; i < active.Count(); i++) order.push_back(kind.Heap->ID(active[i]));
+	}
+}
+
+static void *Slot(KindType const &kind, int id)
+{
+	if (kind.Heap) return((*kind.Heap)[id]);
+	return(&kind == &Kinds[KIND_CELL] ? &Map[(CELL)id] : NULL);
+}
+
+
+/*
+**	The record.
+*/
+
+static void Write_Row(KindType &kind, int id)
+{
+	int now[MAX_FIELDS];
+	int const count = kind.Field.size();
+	int *last = &kind.Last[id * count];
+	kind.Read(Slot(kind, id), now);
+	bool const first = !kind.Seen[id];
+	if (!first && memcmp(now, last, count * sizeof(int)) == 0) return;
+	fprintf(Record, "%s %d", kind.Name, id);
+	for (int i = 0; i < count; i++) {
+		if (first || now[i] != last[i]) fprintf(Record, " %s=%d", kind.Field[i].c_str(), now[i]);
+		last[i] = now[i];
+	}
+	fputc('\n', Record);
+	kind.Seen[id] = true;
+}
+
+static void Write_Order(KindType &kind)
+{
+	std::vector<int> now;
+	In_Use(kind, now);
+	std::vector<int> const &old = kind.Order;
+	size_t from = 0;
+	while (from < now.size() && from < old.size() && now[from] == old[from]) from++;
+	size_t same = 0;
+	while (same < now.size() - from && same < old.size() - from && now[now.size() - 1 - same] == old[old.size() - 1 - same]) same++;
+	if (from + same < now.size() || from + same < old.size()) {
+		fprintf(Record, "%s order %d %d", kind.Name, (int)from, (int)(old.size() - from - same));
+		for (size_t i = from; i < now.size() - same; i++) fprintf(Record, " %d", now[i]);
+		fputc('\n', Record);
+	}
+	kind.Order.swap(now);
+}
+
+static void Write_Tick(int tick)
+{
+	fprintf(Record, "tick %d %d %d\n", tick, (int)Scen.RandomNumber.Seed, Draws);
+	Draws = 0;
+	fputs(Events.c_str(), Record);
+	Events.clear();
+	for (KindType &kind : Kinds) {
+		if (kind.Heap) {
+			Write_Order(kind);
+			for (int id : kind.Order) Write_Row(kind, id);
+		} else {
+			for (int id = 0; id < Slots(kind); id++) Write_Row(kind, id);
+		}
+	}
+}
+
+static void Write_Start(void)
+{
+	fprintf(Record, "record 1\nmission %s\nseed %d\ndifficulty %d\nticks %d\norders %d\n", Mission, CustomSeed, Level, Ticks, (int)Orders.size());
+	for (KindType &kind : Kinds) fprintf(Record, "fields %s %s\n", kind.Name, kind.Fields);
+	Write_Tick(-1);
+}
+
+
+/*
+**	The detailed log of one tick. In a build with -finstrument-functions every function reports itself, so each change
+**	of a recorded field can be put down to the function that made it: the one that was running when it changed.
+*/
+
+static void *Stack[10000];
+static int Depth;
+static bool Busy;
+
+static void Write_Stack(void)
+{
+	fputs(" |", Detail);
+	for (int i = Depth - 1; i >= 0 && i >= Depth - 24; i--) fprintf(Detail, " %lx", (unsigned long)Stack[i]);
+	fputc('\n', Detail);
+}
+
+static void Look_At(KindType &kind, int id, bool write)
+{
+	int const count = kind.Field.size();
+	int value[MAX_FIELDS];
+	int *last = &kind.Last[id * count];
+	kind.Read(Slot(kind, id), value);
+	if (memcmp(value, last, count * sizeof(int)) == 0) return;
+	for (int i = 0; i < count; i++) {
+		if (value[i] == last[i]) continue;
+		if (write) { fprintf(Detail, "write %s %d %s %d %d", kind.Name, id, kind.Field[i].c_str(), last[i], value[i]); Write_Stack(); }
+		last[i] = value[i];
+	}
+}
+
+// The objects that are in a list and not in the other one
+static void Tell_Missing(char const *what, KindType const &kind, std::vector<int> const &list, std::vector<int> const &other)
+{
+	for (int id : list) {
+		if (std::find(other.begin(), other.end(), id) == other.end()) { fprintf(Detail, "%s %s %d", what, kind.Name, id); Write_Stack(); }
+	}
+}
+
+static void Look(bool write)
+{
+	static std::vector<int> _now;
+	for (KindType &kind : Kinds) {
+		if (kind.Heap) {
+			In_Use(kind, _now);
+			if (_now != kind.Order) {
+				if (write) Tell_Missing("new", kind, _now, kind.Order);
+				if (write) Tell_Missing("gone", kind, kind.Order, _now);
+				kind.Order = _now;
+			}
+			for (int id : _now) Look_At(kind, id, write);
+		} else if (&kind != &Kinds[KIND_CELL]) Look_At(kind, 0, write);
+		else if (DetailCell >= 0) Look_At(kind, DetailCell, write);
+	}
+}
+
+extern "C" __attribute__((no_instrument_function)) void __cyg_profile_func_enter(void *function, void *)
+{
+	if (Watching && !Busy) { Busy = true; Look(true); Busy = false; }
+	if (!Busy) Stack[Depth++] = function;
+}
+
+extern "C" __attribute__((no_instrument_function)) void __cyg_profile_func_exit(void *, void *)
+{
+	if (Busy) return;
+	if (Watching) { Busy = true; Look(true); Busy = false; }
+	Depth--;
+}
+
+static void Write_Event(char const *format, int a, int b = 0, int c = 0)
+{
+	Busy = true;
+	fprintf(Detail, format, a, b, c);
+	Write_Stack();
+	Busy = false;
+}
+
+
+/*
+**	What the game calls.
+*/
+
+void Judge_Draw(RandomClass const *generator)
+{
+	if (generator != &Scen.RandomNumber) return;
+	Draws++;
+	if (Watching) Write_Event("draw %d", (int)generator->Seed);
+}
+
+void Judge_Pick(RandomClass const *generator, int minval, int maxval, int result)
+{
+	if (generator == &Scen.RandomNumber && Watching) Write_Event("pick %d %d %d", minval, maxval, result);
+}
+
+void Judge_Spring(TriggerClass const *trigger)
+{
+	char line[100];
+	sprintf(line, "event spring %d %s\n", trigger->ID, trigger->Class->IniName);
+	Events += line;
+	if (Watching) Write_Event("spring %d", trigger->ID);
+}
+
+void Judge_Message(char const *text)
+{
+	Fail("a message box asks", text);
+}
+
+
+static int Number(std::string const &word)
+{
+	return(strtol(word.c_str(), NULL, 0));
+}
+
+// A target is its number, or KIND:id as in UNIT:3 or CELL:4711
+static TargetClass Target(std::string const &word)
+{
+	static struct { char const *Name; RTTIType Type; } const _kinds[] = {
+		{"AIRCRAFT", RTTI_AIRCRAFT}, {"BUILDING", RTTI_BUILDING}, {"CELL", RTTI_CELL}, {"INFANTRY", RTTI_INFANTRY},
+		{"TERRAIN", RTTI_TERRAIN}, {"UNIT", RTTI_UNIT}, {"VESSEL", RTTI_VESSEL}
+	};
+	size_t colon = word.find(':');
+	if (colon == std::string::npos) return(TargetClass((TARGET)Number(word)));
+	for (auto const &kind : _kinds) {
+		int id = Number(word.substr(colon + 1));
+		if (word.compare(0, colon, kind.Name) == 0) return(kind.Type == RTTI_CELL ? TargetClass(::As_Target((CELL)id)) : TargetClass(kind.Type, id));
+	}
+	Fail("an order has an unknown target", word.c_str());
+	return(TargetClass());
+}
+
+static EventClass Event(std::vector<std::string> const &w)
+{
+	EventClass::EventType type = EventClass::EMPTY;
+	for (int i = 0; i < EventClass::LAST_EVENT; i++) {
+		if (w[0] == EventClass::EventNames[i]) type = (EventClass::EventType)i;
+	}
+	size_t words = 2;
+	switch (type) {
+		case EventClass::MEGAMISSION: words = 5; break;
+		case EventClass::MEGAMISSION_F: words = 7; break;
+		case EventClass::ANIMATION: words = 4; break;
+		case EventClass::ARCHIVE: case EventClass::PRODUCE: case EventClass::PLACE: words = 3; break;
+		case EventClass::SPECIAL_PLACE: words = 5; break;
+		case EventClass::DESTRUCT: words = 1; break;
+		default: break;
+	}
+	if (w.size() != words) Fail("an order has the wrong number of values", w[0].c_str());
+	switch (type) {
+		case EventClass::MEGAMISSION:
+			return(EventClass(Target(w[1]), (MissionType)Number(w[2]), Target(w[3]), Target(w[4])));
+		case EventClass::MEGAMISSION_F:
+			return(EventClass(Target(w[1]), (MissionType)Number(w[2]), Target(w[3]), Target(w[4]), (SpeedType)Number(w[5]), (MPHType)Number(w[6])));
+		case EventClass::IDLE: case EventClass::SCATTER: case EventClass::PRIMARY: case EventClass::REPAIR: case EventClass::SELL:
+			return(EventClass(type, Target(w[1])));
+		case EventClass::ARCHIVE:
+			return(EventClass(type, Target(w[1]), Target(w[2])));
+		case EventClass::ALLY: case EventClass::GAMESPEED:
+			return(EventClass(type, Number(w[1])));
+		case EventClass::SELLCELL:
+			return(EventClass(type, (CELL)Number(w[1])));
+		case EventClass::PRODUCE:
+			return(EventClass(type, (RTTIType)Number(w[1]), Number(w[2])));
+		case EventClass::SUSPEND: case EventClass::ABANDON:
+			return(EventClass(type, (RTTIType)Number(w[1]), 0));
+		case EventClass::PLACE:
+			return(EventClass(type, (RTTIType)Number(w[1]), (CELL)Number(w[2])));
+		case EventClass::SPECIAL_PLACE:
+			// The iron curtain and the chronosphere look for their target where the mouse was last clicked: a pixel of the map's view
+			Keyboard->MouseQX = Map.TacPixelX + Number(w[3]);
+			Keyboard->MouseQY = Map.TacPixelY + Number(w[4]);
+			return(EventClass(type, Number(w[1]), (CELL)Number(w[2])));
+		case EventClass::ANIMATION:
+			return(EventClass((AnimType)Number(w[1]), (HousesType)Number(w[2]), (COORDINATE)Number(w[3])));
+		case EventClass::DESTRUCT:
+			return(EventClass(type));
+		default:
+			break;
+	}
+	Fail("an order has an unknown type", w[0].c_str());
+	return(EventClass());
+}
+
+static std::vector<std::string> Words(char *line)
+{
+	std::vector<std::string> words;
+	for (char *word = strtok(line, " \t\r\n"); word; word = strtok(NULL, " \t\r\n")) {
+		if (*word == '#') break;
+		words.push_back(word);
+	}
+	return(words);
+}
+
+static void Read_Orders(char const *name)
+{
+	FILE *file = fopen(name, "r");
+	if (!file) Fail("cannot read the orders", name);
+	char line[1000];
+	while (fgets(line, sizeof(line), file)) {
+		OrderType order;
+		order.Word = Words(line);
+		if (order.Word.empty()) continue;
+		order.Tick = Number(order.Word[0]);
+		order.Word.erase(order.Word.begin());
+		if (order.Word.empty()) Fail("an order is only a tick", name);
+		if (!Orders.empty() && order.Tick < Orders.back().Tick) Fail("the orders are not sorted by tick", name);
+		Orders.push_back(order);
+	}
+	fclose(file);
+}
+
+// Makes the original go wrong on purpose, to prove that the comparison finds it.
+static void Make_Fault(void)
+{
+	if (Fault[0] == "draw") {
+		Scen.RandomNumber();
+	} else if (Fault[0] == "UNIT") {
+		Units.Raw_Ptr(Number(Fault[1]))->Strength--;
+	} else if (Fault[0] == "INFANTRY") {
+		Infantry.Raw_Ptr(Number(Fault[1]))->Strength--;
+	} else if (Fault[0] == "BUILDING") {
+		Buildings.Raw_Ptr(Number(Fault[1]))->Strength--;
+	} else {
+		Fail("unknown fault", Fault[0].c_str());
+	}
+}
+
+void Judge_Orders(void)
+{
+	static size_t _next = 0;
+	static bool _ready = false;
+	if (!_ready) {
+		_ready = true;
+		Get_Ready();
+		Write_Start();
+	}
+	for (; _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
+		if (Orders[_next].Tick == Frame && !OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
+	}
+	if (Frame == FaultTick) Make_Fault();
+	if (Frame >= DetailTick && Frame <= DetailLast) {
+		fprintf(Detail, "tick %ld\n", Frame);
+		Look(false);			// timers that ran out with the new frame
+		Watching = true;
+	}
+}
+
+void Judge_Tick(void)
+{
+	Watching = false;
+	if (Detail && Frame >= DetailLast) Finish(0);
+	if (PlayerWins) Events += "event won\n";
+	if (PlayerLoses) Events += "event lost\n";
+	if (PlayerRestarts) Events += "event restarted\n";
+	Write_Tick(Frame);
+
+	// The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick.
+	PlayerWins = PlayerLoses = PlayerRestarts = false;
+
+	if (Frame + 1 >= Ticks || !GameActive) {
+		fprintf(Record, "end %ld%s\n", Frame, GameActive ? "" : " left");
+		Finish(0);
+	}
+}
+
+// The missions in the data: Allied, Soviet and ants, each with its variations
+static void List_Missions(void)
+{
+	for (char side : {'G', 'U', 'A'}) {
+		for (int number = 1; number < 100; number++) {
+			for (char direction : {'E', 'W'}) {
+				for (char variation = 'A'; variation <= 'D'; variation++) {
+					char name[20];
+					sprintf(name, "SC%c%02d%c%c.INI", side, number, direction, variation);
+					if (CCFileClass(name).Is_Available()) printf("mission %.7s\n", name);
+				}
+			}
+		}
+	}
+	Finish(0);
+}
+
+void Judge_Select_Game(void)
+{
+	if (strcmp(Mission, "list") == 0) List_Missions();
+
+	// The sides of Fetch_Difficulty()'s slider, as Select_Game() reads them
+	Scen.CDifficulty = Level == 0 ? DIFF_HARD : Level == 1 ? DIFF_NORMAL : DIFF_EASY;
+	Scen.Difficulty = Level == 0 ? DIFF_EASY : Level == 1 ? DIFF_NORMAL : DIFF_HARD;
+	Scen.CarryOverMoney = 0;
+	BuildLevel = 10;
+	IsTanyaDead = false;
+	SaveTanya = false;
+	Whom = HOUSE_GOOD;
+	AntsEnabled = Mission[2] == 'A';
+	Session.Type = GAME_NORMAL;
+
+	std::string file = std::string(Mission) + ".INI";
+	if (!CCFileClass(file.c_str()).Is_Available()) Fail("no such mission", Mission);
+	Scen.Set_Scenario_Name(file.c_str());
+}
+
+// ra list
+// ra <mission> [-seed n] [-difficulty 0..2] [-ticks n] [-orders file] [-data folder] -record file
+//    [-detail tick file | -detail first-last file] [-cell id]    the log of these ticks, and the cell to watch in it
+//    [-fault tick draw | -fault tick UNIT id]                     one draw too many, or one point of health lost
+void Judge_Command_Line(int argc, char *argv[])
+{
+	char const *data = getenv("RA_DATA");
+	char const *record = NULL;
+	CustomSeed = 1;
+	for (int i = 1; i < argc; i++) {
+		std::string option = argv[i];
+		if (option[0] != '-') { Mission = argv[i]; continue; }
+		if (i + 1 >= argc) Fail("an option has no value", argv[i]);
+		char const *value = argv[++i];
+		if (option == "-seed") CustomSeed = atoi(value);
+		else if (option == "-difficulty") Level = atoi(value);
+		else if (option == "-ticks") Ticks = atoi(value);
+		else if (option == "-orders") Read_Orders(value);
+		else if (option == "-data") data = value;
+		else if (option == "-record") record = value;
+		else if (option == "-detail" && i + 1 < argc) {
+			DetailTick = DetailLast = atoi(value);
+			if (strchr(value, '-')) DetailLast = atoi(strchr(value, '-') + 1);
+			Detail = fopen(argv[++i], "w");
+			if (!Detail) Fail("cannot write", argv[i]);
+		} else if (option == "-cell") DetailCell = atoi(value);
+		else if (option == "-fault") {
+			FaultTick = atoi(value);
+			while (i + 1 < argc && argv[i + 1][0] != '-') Fault.push_back(argv[++i]);
+			if (Fault.empty()) Fail("a fault needs its kind", "");
+		} else Fail("unknown option", option.c_str());
+	}
+	if (CustomSeed <= 0) Fail("the seed must be above 0", "");
+	if (Level < 0 || Level > 2) Fail("the difficulty is 0, 1 or 2", "");
+	Record = fopen(record ? record : "/dev/null", "w");
+	if (!Record) Fail("cannot write", record);
+	if (!data) Fail("where is the game's data?", "set RA_DATA or give -data");
+	if (chdir(data) != 0) Fail("no such folder", data);
+}

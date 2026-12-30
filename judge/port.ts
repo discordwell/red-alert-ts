@@ -1,0 +1,157 @@
+// Plays a mission in the port and writes its record. It is the other side of tools/original/judge.cpp and takes the same options:
+//
+//   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] -data folder -record file
+
+import { closeSync, openSync, readFileSync, writeSync } from 'node:fs'
+import * as ra from '../src/engine/all.ts'
+import { FIELDS, KINDS, parseOrders, RecordWriter, type Kind, type Run } from './format.ts'
+
+/** What `src/engine/index.ts` has to export so that a mission can be played and judged. */
+export interface Engine {
+  /** Select_Game() without its menu: the mission is loaded and stands before its first Main_Loop(). `data` is the folder with the MIX files. */
+  Start_Mission(name: string, seed: number, difficulty: number, data: string): void
+  /** Main_Loop(). It calls `input` where the original reads its input, and `judge` after Queue_AI(). */
+  Main_Loop(input: () => void, judge: () => void): void
+  /** OutList.Add(EventClass(...)), with the values in the order that parseOrders() lists. */
+  Give_Order(type: string, values: readonly number[]): void
+  /** TriggerClass::Spring() adds `<ID> <IniName>` before it runs the actions. The judge empties it. */
+  Sprung: string[]
+}
+
+const run: Run = { mission: 'SCG01EA', seed: 1, difficulty: 1, ticks: 5000, orders: [] }
+let [data, record] = [process.env.RA_DATA ?? 'data', '/dev/null']
+const args = process.argv.slice(2)
+for (let i = 0; i < args.length; i++) {
+  const option = args[i]!
+  if (!option.startsWith('-')) run.mission = option
+  else {
+    const value = args[++i]
+    if (value === undefined) throw new Error(`${option} has no value`)
+    if (option === '-seed') run.seed = Number(value)
+    else if (option === '-difficulty') run.difficulty = Number(value)
+    else if (option === '-ticks') run.ticks = Number(value)
+    else if (option === '-orders') run.orders = parseOrders(readFileSync(value, 'utf8'))
+    else if (option === '-data') data = value
+    else if (option === '-record') record = value
+    else throw new Error(`unknown option ${option}`)
+  }
+}
+
+const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
+const { Start_Mission, Main_Loop, Give_Order, Sprung } = engine
+if (!Start_Mission || !Main_Loop || !Give_Order || !Sprung) {
+  console.error('the engine cannot play a mission yet: src/engine/index.ts does not export what judge/port.ts lists in Engine')
+  process.exit(2)
+}
+
+// The state of the engine is read by the names of the C++, as judge.cpp reads the original.
+const { G, Options, Scen } = ra
+type Heap<T extends object> = ra.TFixedIHeapClass<T>
+
+const until = (timer: ra.CDTimerClass): number => {
+  const left = timer.Value()
+  return left ? ra.Frame + left : 0
+}
+type Values = (number | boolean)[]
+const object = (o: ra.ObjectClass & { Class: number }): Values => [o.Class, o.Coord, o.Strength, o.IsInLimbo]
+const techno = (t: ra.TechnoClass & { Class: number }): Values => [
+  ...object(t), t.House, t.Mission, t.MissionQueue, t.Status, until(t.Timer), t.TarCom, t.PrimaryFacing.Current(), t.PrimaryFacing.Desired(),
+  until(t.Arm), t.Ammo, t.Cloak, t.Cargo.How_Many(),
+]
+const foot = (f: ra.FootClass & { Class: number }): Values => [...techno(f), f.NavCom, f.HeadToCoord, f.Speed, f.Path[0]!]
+
+/** The objects of a heap, each with its values in the order of FIELDS. */
+const heap = <T extends object>(heap: Heap<T>, row: (object: T) => Values) => ({
+  ids: () => heap.ActivePointers.map((object) => heap.ID(object)),
+  row: (id: number) => row(heap.Raw_Ptr(id)),
+})
+const READ: Record<Kind, { ids?: () => number[]; row: (id: number) => Values }> = {
+  GAME: {
+    row: () => [
+      Options.GameSpeed, Scen.MissionTimer.Is_Active() ? until(Scen.MissionTimer) : 0,
+      [...Scen.GlobalFlags].reduce<number>((flags, flag, i) => flags | (Number(flag) << i), 0), Scen.BridgeCount,
+    ],
+  },
+  HOUSE: heap(ra.Houses, (h) => [
+    h.Class, h.Credits, h.Tiberium, h.Capacity, h.Power, h.Drain, h.CurUnits, h.CurBuildings, h.CurInfantry, h.CurVessels, h.CurAircraft, h.State,
+    h.Enemy, h.Center, until(h.AITimer), h.Blockage,
+  ]),
+  TRIGGER: heap(ra.Triggers, (t) => [t.Class, t.Cell, t.AttachCount]),
+  TEAM: heap(ra.Teams, (t) => [t.Class, t.House, t.CurrentMission, t.Target, t.Zone, t.Total, until(t.TimeOut)]),
+  FACTORY: heap(ra.Factories, (f) => [
+    f.House ? f.House.Class : -1, f.Object ? f.Object.As_Target() : 0, f.SpecialItem, f.Stage.Fetch_Stage(), f.Balance, f.IsSuspended,
+  ]),
+  BUILDING: heap(ra.Buildings, (b) => [...techno(b), b.BState, b.Stage.Fetch_Stage(), b.IsRepairing]),
+  UNIT: heap(ra.Units, (u) => [...foot(u), u.SecondaryFacing.Current(), u.SecondaryFacing.Desired(), u.Tiberium]),
+  INFANTRY: heap(ra.Infantry, (i) => [...foot(i), i.Doing, i.Fear]),
+  VESSEL: heap(ra.Vessels, (v) => [...foot(v), v.SecondaryFacing.Current(), v.SecondaryFacing.Desired()]),
+  AIRCRAFT: heap(ra.Aircraft, (a) => [...foot(a), a.SecondaryFacing.Current(), a.SecondaryFacing.Desired(), a.Height]),
+  BULLET: heap(ra.Bullets, (b) => [...object(b), b.TarCom, b.PrimaryFacing.Current(), b.PrimaryFacing.Desired(), b.Height]),
+  ANIM: heap(ra.Anims, (a) => [...object(a), a.Stage.Fetch_Stage(), a.Loops, a.OwnerHouse, a.xObject]),
+  TERRAIN: heap(ra.Terrains, (t) => [...object(t), t.Stage.Fetch_Stage()]),
+  CELL: {
+    row: (id) => {
+      const c = ra.Map.Array[id]!
+      return [c.TType, c.TIcon, c.Overlay, c.OverlayData, c.Smudge, c.SmudgeData, c.IsMapped, c.IsVisible]
+    },
+  },
+}
+
+// Most of the 16384 cells stand still, so each is packed into two numbers and written only when they change
+const packed = new Int32Array(2 * ra.MAP_CELL_TOTAL)
+function changedCells(first: boolean): number[] {
+  const changed: number[] = []
+  for (let id = 0; id < ra.MAP_CELL_TOTAL; id++) {
+    const c = ra.Map.Array[id]!
+    const ground = (c.TType & 0xffff) | (c.TIcon << 16) | (Number(c.IsMapped) << 24) | (Number(c.IsVisible) << 25)
+    const cover = (c.Overlay & 0xff) | ((c.OverlayData & 0xff) << 8) | ((c.Smudge & 0xff) << 16) | (c.SmudgeData << 24)
+    if (!first && packed[2 * id] === ground && packed[2 * id + 1] === cover) continue
+    packed[2 * id] = ground
+    packed[2 * id + 1] = cover
+    changed.push(id)
+  }
+  return changed
+}
+
+
+const file = openSync(record, 'w')
+let text = ''
+const writer = new RecordWriter((part) => void (text += part), run, FIELDS)
+
+function write(tick: number, events: string[]): void {
+  writer.tick(tick, Scen.RandomNumber.Seed, Scen.RandomNumber.Count1, events)
+  Scen.RandomNumber.Count1 = 0
+  for (const kind of KINDS) {
+    const { ids, row } = READ[kind]
+    const places = ids ? ids() : kind === 'CELL' ? changedCells(tick < 0) : [0]
+    if (ids) writer.order(kind, places)
+    for (const id of places) writer.row(kind, id, row(id))
+  }
+  // At once, so that the record of a run that crashes shows how far it came
+  writeSync(file, text)
+  text = ''
+}
+
+Start_Mission(run.mission, run.seed, run.difficulty, data)
+const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
+write(-1, sprung())
+let next = 0
+for (let tick = 0; tick < run.ticks; tick++) {
+  Main_Loop(
+    () => {
+      for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
+    },
+    () => {
+      const events = sprung()
+      if (G.PlayerWins) events.push('won')
+      if (G.PlayerLoses) events.push('lost')
+      if (G.PlayerRestarts) events.push('restarted')
+      write(tick, events)
+      // The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick, as in the original.
+      G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
+    },
+  )
+}
+writer.end(run.ticks - 1)
+writeSync(file, text)
+closeSync(file)
