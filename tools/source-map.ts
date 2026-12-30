@@ -28,6 +28,7 @@ type Unit = { file: string; flags: string[] };
 const DOC = new URL("../docs/source-map.md", import.meta.url);
 /** The record of all calls, member accesses and variables outside a function: tables and globals of one file. */
 const FILE_SCOPE = "(file scope) ";
+const LATER = "@";
 
 // ---------------------------------------------------------------------------------------------------- one file
 
@@ -72,7 +73,7 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
     for (let i = stack.length - 1; i >= 0; i--) if (stack[i]!.record) return stack[i]!;
     return undefined;
   };
-  const note = (list: "calls" | "fields" | "globals", to: string, at: string) => {
+  const note = (list: "calls" | "globals", to: string, at: string) => {
     let key = owner();
     if (!key) {
       if (!stack.some((open) => open.kind === "VarDecl") || !at) return;
@@ -92,6 +93,20 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
       open.operands.get(child)!.add(to);
     }
   };
+  /** The function declared last has a body, so what follows belongs to it. */
+  const body = (open: Open | undefined) => {
+    const fn = open?.key && facts.fns[open.key];
+    if (!fn || !open.at || open.fn) return;
+    if (fn.file) {
+      // Only an instance of a template says what the template calls, and there can be many.
+      if (open.key!.endsWith("<T>")) open.fn = open.key;
+      return;
+    }
+    const split = open.at.lastIndexOf(":");
+    fn.file = open.at.slice(0, split);
+    fn.line = Number(open.at.slice(split + 1));
+    open.fn = open.key;
+  };
   const close = (depth: number) => {
     while (stack.length && stack.at(-1)!.depth >= depth) {
       const open = stack.pop()!;
@@ -105,6 +120,12 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
   for await (const text of createInterface({ input: clang.stdout })) {
     const match = LINE.exec(text);
     if (!match) {
+      const initializer = /^([ |`-]*)CXXCtorInitializer /.exec(text);
+      if (initializer) {
+        close(initializer[1]!.length);
+        body(stack.at(-1));
+        continue;
+      }
       const base = BASE.exec(text);
       const record = base && enclosingRecord();
       const bases = record && facts.classes[record.record!]?.bases;
@@ -152,20 +173,13 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
         if (previous && functions.has(previous)) key = functions.get(previous)!;
         functions.set(address!, key);
         open.key = key;
-        if (/ virtual| pure/.test(tail!)) (open as { virtual?: boolean }).virtual = true;
         if (here && !facts.fns[key]) facts.fns[key] = { file: "", line: 0, virtual: false, calls: [], fields: [], globals: [] };
         if (facts.fns[key] && / virtual/.test(tail!)) facts.fns[key]!.virtual = true;
         open.at = here;
         break;
       }
       case "CompoundStmt":
-      case "CXXCtorInitializer":
-        if (above?.key && above.at && !above.fn && facts.fns[above.key] && !facts.fns[above.key]!.file) {
-          const split = above.at.lastIndexOf(":");
-          facts.fns[above.key]!.file = above.at.slice(0, split);
-          facts.fns[above.key]!.line = Number(above.at.slice(split + 1));
-          above.fn = above.key;
-        }
+        body(above);
         break;
       case "FieldDecl": {
         const name = /^(\w+) '/.exec(rest!.replace(FLAGS, ""))?.[1];
@@ -184,9 +198,8 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
       }
       case "MemberExpr": {
         const target = /(?:->|\.)(?:\S.*? )?(0x[0-9a-f]+)/.exec(rest!)?.[1];
-        const fn = target && functions.get(target);
-        if (fn) note("calls", fn, at);
-        else if (target && fields.has(target)) note("fields", fields.get(target)!, at);
+        // A member used in a class before its declaration is not known yet: its address stands in for it.
+        if (target) note("calls", functions.get(target) ?? LATER + target, at);
         break;
       }
       case "DeclRefExpr": {
@@ -226,6 +239,15 @@ async function parse(unit: Unit, root: string): Promise<Facts> {
   }
   close(0);
   if ((await exit) !== 0) throw new Error(`clang failed on ${unit.file}`);
+  const known = (to: string) => (to.startsWith(LATER) ? functions.get(to.slice(1)) : to);
+  const once = (uses: Use[]) => [...new Map(uses.map((use) => [use.to + use.at, use])).values()];
+  for (const [key, fn] of Object.entries(facts.fns)) {
+    fn.fields = fn.calls.flatMap(({ to, at }) => (fields.has(to.slice(1)) && !known(to) ? { to: fields.get(to.slice(1))!, at } : []));
+    fn.calls = fn.calls.flatMap(({ to, at }) => (known(to) ? { to: known(to)!, at } : []));
+    if (key.endsWith("<T>")) [fn.fields, fn.calls] = [once(fn.fields), once(fn.calls)];
+  }
+  for (const each of facts.operands) each.calls = each.calls.map((calls) => calls.flatMap((to) => known(to) ?? []));
+  facts.operands = facts.operands.filter(({ calls }) => calls.filter((each) => each.length).length > 1);
   // Declarations without a body in this file are defined elsewhere.
   for (const [key, fn] of Object.entries(facts.fns)) if (!fn.file && !fn.virtual) delete facts.fns[key];
   facts.files = [...files];
@@ -351,6 +373,9 @@ const DRAWS = new Set(["Random_Pick", "Percent_Chance"]);
 const DRAWS_HIDDEN = new Set([...DRAWS, "Coord_Scatter"]);
 /** Where a tick, an order or the start of a mission enters the engine. */
 const ROOTS = ["LogicClass::AI", "EventClass::Execute", "LayerClass::Sort", "Read_Scenario"];
+/** Templates that hold other classes. What they call in those is not a need of their own. */
+const CONTAINERS = new Set(["vector", "dynavec", "heap", "ccptr"].map((name) => `RA/${name}`));
+
 /** Functions that only draw or debug. */
 const DRAWING = /::(?:Draw_\w+|Render\w*|Debug_Dump|Print\w*|Electric_Zap|Techno_Draw_Object)$/;
 /** Functions through which the engine is not followed: drawing, clicks, menus and what comes after a mission. */
@@ -424,7 +449,7 @@ function document(facts: Facts, root: string): { text: string; complaints: strin
   const uses = new Map<string, Map<string, number>>();
   const usedBy = new Map<string, Map<string, number>>();
   const use = (from: string, to: string) => {
-    if (!to || from === to) return;
+    if (!to || from === to || (CONTAINERS.has(from) && !CONTAINERS.has(to))) return;
     if (!uses.has(from)) uses.set(from, new Map());
     if (!usedBy.has(to)) usedBy.set(to, new Map());
     count(uses.get(from)!, to);
@@ -531,7 +556,7 @@ function document(facts: Facts, root: string): { text: string; complaints: strin
 
   // What the engine asks of files that do not belong to it alone.
   const engine = graph.reach(ROOTS, OUTSIDE);
-  const helpers = new Set(["RA/jshell", "RA/conquer"]); // fading tables, radar icons, sizes of shapes
+  const helpers = new Set([...CONTAINERS, "RA/jshell", "RA/conquer"]); // the last two: fading tables, radar icons, sizes of shapes
   const across = (file: string) => goes.get(moduleOf(file)) === "browser" || SHARED.has(moduleOf(file));
   const asked = new Map<string, Record<string, string>>();
   const askers = new Map<string, Map<string, number>>();
