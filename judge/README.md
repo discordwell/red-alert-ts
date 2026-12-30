@@ -46,5 +46,11 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 No rule of the game. There is no window, no sound and no clock: time passes when the game asks for events. No menu, film or box with text opens. A
 mission that is won or lost goes on until the last tick, since nobody is there to be asked.
 
-Sixteen calls of the original draw two random numbers in one list of arguments, and C++ leaves the order open. The compiler of 1996 took the last
-argument first. The patch spells that out, so that every compiler builds the same game.
+The C++ is not quite the game of 1996, because today's compilers read it in another way than Watcom's did. The patch puts these places right:
+
+- 16 calls draw two random numbers in one list of arguments, and C++ leaves the order open. Watcom took the last argument first.
+- The numbers of triggers and teams have rubbish in their upper bits. Watcom's enums were one byte wide and cut it off (`Narrow` in `judge.h`).
+- `VesselClass::Take_Damage` no longer overrode the one of its base class, so ships never sank.
+- An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
+
+All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.
