@@ -66,6 +66,9 @@ const PARTS = {
   sidebar: [480, 154, WIDTH, HEIGHT],
 } as const
 
+/** So many seconds a program may take. */
+const LONGEST = 1800
+
 interface Page {
   tick: number
   palette: Buffer
@@ -80,14 +83,16 @@ class Player {
 
   constructor(command: string[], args: string[]) {
     // A shell's pipe, since a program cannot open the one that Node gives it
-    const child = spawn('bash', ['-c', 'set -o pipefail; "$@" -pages /dev/fd/3 3>&1 >/dev/null | cat', 'bash', ...command, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn('bash', ['-c', `set -o pipefail; timeout ${LONGEST} "$@" -pages /dev/fd/3 3>&1 >/dev/null | cat`, 'bash', ...command, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
     this.output = child.stdout
     let words = ''
     child.stderr.on('data', (data: Buffer) => (words = (words + data).slice(-4000)))
     this.ended = new Promise((done) => {
       child.on('close', (code) => {
-        const lines = words.trim().split('\n')
-        if (code !== 0) this.error = `it ended with code ${code}: ${lines.find((line) => /^(\w*Error|Untranslated)\b/.test(line)) ?? lines.at(-1)}`
+        const last = words.split('\n').findLast((line) => /^(\w*Error|Untranslated|judge|picture)\b/.test(line))
+        // The shell adds 128 to the number of a signal
+        const how = code === 124 ? `no end within ${LONGEST} s` : code! > 128 ? `it crashed (signal ${code! - 128})` : `it ended with code ${code}`
+        if (code !== 0) this.error = [how, last].filter(Boolean).join(': ')
         done()
       })
     })
@@ -194,9 +199,13 @@ async function judge(mission: string): Promise<boolean> {
   const ticks = new Map<string, number>()
   let compared = 0
   let same = 0
+  let failure = ''
   for await (const ours of original.pages()) {
     const next = await pages.next()
-    if (next.done) break
+    if (next.done) {
+      failure = `the port: ${port.error || 'it wrote too few pages'}`
+      break
+    }
     const theirs = next.value
     if (ours.tick !== theirs.tick) throw new Error(`${mission}: tick ${ours.tick} of the original stands beside tick ${theirs.tick}`)
     compared++
@@ -216,7 +225,8 @@ async function judge(mission: string): Promise<boolean> {
   }
   // To the end of both, so that neither waits for a reader and both say how they ended
   for await (const _ of pages);
-  let failure = original.error ? `the original: ${original.error}` : port.error ? `the port: ${port.error}` : compared < expected ? 'one of the two wrote too few pages' : ''
+  if (!failure && (original.error || compared < expected)) failure = `the original: ${original.error || 'it wrote too few pages'}`
+  if (!failure && port.error) failure = `the port: ${port.error}`
   const result = failure ? null : compareRecords(readFileSync(records[0], 'utf8'), readFileSync(records[1], 'utf8'))
   if (result?.failure) failure = result.failure
   const lines: string[] = []
