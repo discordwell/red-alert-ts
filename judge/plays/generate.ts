@@ -5,30 +5,44 @@
 //   -plan chance|tinker|lose|quit|win   what he is after (chance)
 //   -player n             his seed. -seed is the one of the game
 //   -watch n              says every n ticks how it goes
+//   -play FILE -after n   gives the orders of this play again for the first n ticks. Then the player takes over
+//   -script FILE          what the general does beside beating everybody: `export default function* (g: General): Script`, in place of the one in missions.ts
+//   -look "x y x y"       shows this part of the map at the end, or all of it with "all". -plan nothing leaves the orders of the file alone
 //
 // When he wants to win or lose, the play ends with the mission, and -ticks is only the longest that he gets.
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import * as ra from '../../src/engine/all.ts'
-import { Main_Loop, Start_Mission, Start_Skirmish } from '../../src/engine/index.ts'
+import { Give_Order, Main_Loop, Start_Mission, Start_Skirmish } from '../../src/engine/index.ts'
+import { parseOrders } from '../format.ts'
 import { parseRun } from '../options.ts'
 import { General } from './general.ts'
 import { Hands, type Mine } from './hands.ts'
+import { look } from './look.ts'
 import { Loser, Quitter } from './loser.ts'
-import { nameOf, type Player } from './player.ts'
+import { SCRIPTS } from './missions.ts'
+import { nameOf, Player } from './player.ts'
 import { RandomPlayer, Tinkerer } from './random.ts'
 
-const PLANS: Record<string, new (hands: Hands, seed: number, mission: string) => Player> = { chance: RandomPlayer, tinker: Tinkerer, lose: Loser, quit: Quitter, win: General }
+const PLANS: Record<string, new (hands: Hands, seed: number, mission: string) => Player> = { chance: RandomPlayer, tinker: Tinkerer, lose: Loser, quit: Quitter, win: General, nothing: Player }
 
-const { run, data, rest } = parseRun(process.argv.slice(2), 'player', 'plan', 'watch', 'out')
-const { player: seed = '1', plan = 'chance', watch, out } = rest
+const { run, data, rest } = parseRun(process.argv.slice(2), 'player', 'plan', 'watch', 'out', 'play', 'after', 'script', 'look')
+const { player: seed = '1', plan = 'chance', watch, out, script, look: box } = rest
 const Plan = PLANS[plan]
 if (out === undefined || Plan === undefined) throw new Error('where shall the orders go (-out), and which plan is it?')
 if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
 else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
 
+if (script !== undefined) SCRIPTS[run.mission] = (await import(resolve(script))).default
+const text = rest.play === undefined ? '' : readFileSync(rest.play, 'utf8')
+if (text !== '' && !text.startsWith(`# ${run.mission} -seed ${run.seed} -difficulty ${run.difficulty} `)) throw new Error(`that is another game: ${text.split('\n', 1)[0]}`)
+const after = Number(rest.after ?? (text === '' ? 0 : run.ticks))
+const given = parseOrders(text).filter((order) => order.tick < after)
+
 const hands = new Hands()
-const player = new Plan(hands, Number(seed), run.mission)
+hands.lines.push(...text.split('\n').filter((line) => /^\d/.test(line) && Number.parseInt(line) < after))
+let player = new Player(hands, 0)
 const { G } = ra
 const names = (list: Mine[]) => {
   const count = new Map<string, number>()
@@ -40,12 +54,16 @@ let end = ''
 let tick = 0
 try {
   for (; tick < run.ticks && end === ''; tick++) {
+    if (tick === after) player = new Plan(hands, Number(seed), run.mission)
     if (watch !== undefined && tick % Number(watch) === 0) {
       console.log(`${tick}: money ${player.house.Available_Money()} power ${player.house.Power}/${player.house.Drain} men ${names(player.men)} base ${names(player.buildings as Mine[])}`)
       console.log(`    against ${names(player.foes)}`)
     }
     Main_Loop(
-      () => player.think(),
+      () => {
+        for (; given[0]?.tick === tick; given.shift()) Give_Order(given[0].type, given[0].values)
+        player.think()
+      },
       () => {
         if (plan !== 'chance' && plan !== 'tinker') end = G.PlayerWins ? 'won' : G.PlayerLoses ? 'lost' : ''
         G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
@@ -59,6 +77,7 @@ try {
 const line = `${run.mission} -seed ${run.seed} -difficulty ${run.difficulty} -ticks ${tick}${end && ` ${end}`}`
 writeFileSync(out, [`# ${line}`, ...hands.lines, ''].join('\n'))
 console.log(line, `${hands.lines.length} orders`)
+if (box !== undefined) look(player, box === 'all' ? [] : box.split(' ').map(Number))
 if (failure !== null) {
   console.error(`the port stopped at tick ${ra.Frame}:`, failure)
   process.exitCode = 1

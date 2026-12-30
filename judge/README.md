@@ -32,6 +32,8 @@ node judge/run.ts SCG01EA --clicks judge/clicks/SCG01EA-won.txt --difficulty 0 -
 node judge/run.ts --player 7 --saved "300 1000"  # the port saves before these ticks, plays another mission, and goes on with the saved game
 node judge/plays/generate.ts SCU04EA -plan win -difficulty 0 -ticks 60000 -watch 5000 -out play.txt    # a general plays a mission
 node judge/run.ts play.txt                      # and both sides play it again
+node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -ticks 9000 -plan nothing -look all -out part.txt        # shows the map in tick 9000
+node judge/plays/generate.ts SCU04EA -difficulty 0 -play play.txt -after 9000 -plan win -script my.ts -out other.txt        # goes on from there in another way
 node judge/run.ts --plays                       # every whole play that is kept in judge/orders
 node judge/run.ts --out judge/results/port.json && node judge/table.ts    # the table in README.md
 node judge/detail.ts SCG01EA 77           # what the original does in tick 77, function by function
@@ -60,7 +62,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `format.ts` | The record that both sides write once per tick, and the file of orders |
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
-| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `generate.ts` starts them |
+| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |
