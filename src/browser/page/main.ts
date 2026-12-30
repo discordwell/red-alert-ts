@@ -1,8 +1,9 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen, Session, TBLACK, THEME_NONE, TIMER_SECOND,
-  TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, type Fame,
+  Frame, G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen,
+  Session, TBLACK, THEME_NONE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme,
+  type Fame,
 } from '../../engine/all.ts'
 import { Manage_Messages } from '../draw/msglist.ts'
 import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
@@ -49,12 +50,12 @@ async function Main(): Promise<void> {
 
   const view = new ViewClass(canvas)
   const Picture = (now: number): void => {
-    requestAnimationFrame(Picture)
     if (loop.Advance(now)) view.Show(loop.TickCount, loop.IsPointing)
+    requestAnimationFrame(Picture) // Last, so that an error ends it.
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
-  addEventListener('beforeunload', (event) => void (loop.IsRunning && event.preventDefault())) // Or the game would be lost.
+  addEventListener('beforeunload', (event) => void (loop.IsRunning && !failed && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
 
@@ -187,7 +188,15 @@ async function Skirmish_Over(): Promise<void> {
   await With_Input(() => loop.Show(Multi_Score_Screen(Play_Sample)))
 }
 
-Main().catch((error: unknown) => {
+/** An error leaves the game in a state that nobody knows. With these numbers and the player's clicks it comes again. */
+async function Failed(error: unknown): Promise<void> {
   console.error(error)
-  void Tell('Something went wrong', [String(error)])
-})
+  failed = true
+  const where = G.CustomSeed === 0 ? '' : `${Scen.ScenarioName}, seed ${G.CustomSeed}, tick ${Frame}\n\n`
+  await Tell('Something went wrong', [where, error instanceof Error ? error.stack! : String(error)], 'Start again')
+  location.reload()
+}
+
+let failed = false
+addEventListener('error', (event) => void Failed(event.error))
+Main().catch(Failed)
