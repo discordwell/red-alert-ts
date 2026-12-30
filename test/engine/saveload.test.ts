@@ -6,6 +6,7 @@ import ts from 'typescript'
 import { parseOrders } from '../../judge/format.ts'
 import { Load_Game, Save_Game, Scen } from '../../src/engine/all.ts'
 import { Give_Order, Main_Loop, Start_Mission } from '../../src/engine/index.ts'
+import { LEFT_OUT, VARIABLES } from '../../src/engine/saveload.ts'
 
 /** Variables that Save_Game cannot see and need not: they are no state of a game. */
 const NO_STATE: Record<string, string> = {
@@ -23,13 +24,8 @@ const NO_STATE: Record<string, string> = {
   'findpath.ts LeftOverlap': 'filled anew by each Find_Path',
   'findpath.ts RightOverlap': 'filled anew by each Find_Path',
   'radio.ts LParam': 'another name for G.LParam',
-  'ftimer.ts Frame': 'SavedGame.Frame',
   'display.ts TheaterData': 'the MIX file of the theater, which Load_Game opens',
   'mfcd.ts Folder': 'where the data is',
-  // Save_Game throws when another variable changes that a file exports.
-  'bdata.ts LightningShapes': 'LEFT_OUT in saveload.ts',
-  'conquer.ts FrameTimer': 'LEFT_OUT in saveload.ts',
-  'init.ts SystemStrings': 'LEFT_OUT in saveload.ts',
 }
 
 const folder = join(import.meta.dirname, '../../src/engine')
@@ -45,8 +41,8 @@ function Hidden(file: ts.SourceFile, checker: ts.TypeChecker): string[] {
     if (!ts.isVariableStatement(statement)) continue
     const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0
     for (const { name } of statement.declarationList.declarations) {
-      if (!isConst) found.add(name.getText())
-      else if (!exported && ts.isIdentifier(name)) consts.add(checker.getSymbolAtLocation(name)!)
+      if (!isConst && !(exported && (name.getText() in LEFT_OUT || name.getText() in VARIABLES))) found.add(name.getText())
+      if (isConst && !exported && ts.isIdentifier(name)) consts.add(checker.getSymbolAtLocation(name)!)
     }
   }
 

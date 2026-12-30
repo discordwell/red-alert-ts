@@ -49,6 +49,8 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
 - A parameter that the C++ takes by reference and writes to is a `Ref`: `damage.Value`.
 - Where a class has several bases, the first is the base and the others are members: `Flasher`, `Stage`, `Cargo`, `Door`, `Fly`, `Fuse`.
 - A field that hides one of the base class has the class as an ending: `IsToRedraw_Radar`.
-- Saving, loading and the debug dumps copy raw memory in the C++ and have no function in the classes. Saved games have one mechanism for all of them.
+- Saving, loading and the debug dumps copy raw memory in the C++ and have no function in the classes. Saved games have one mechanism for all of them,
+  `src/engine/saveload.ts`: it walks what `all.ts` exports. So a new field is saved by itself. State belongs into a field, a static field or an exported object, not into a variable
+  that a file keeps to itself: a test looks for those.
 - Globals are in `src/engine/globals.ts`. Heaps and single objects are constants (`Infantry`, `Map`, `Scen`); plain variables are fields of `G` (`G.PlayerPtr`, `G.GameActive`).
 - A `COORDINATE` is kept as a signed 32-bit number. Where the C++ compares two of them, compare `a >>> 0` with `b >>> 0`.

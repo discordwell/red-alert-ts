@@ -27,10 +27,10 @@
 
 import { MixFileClass } from '../formats/mixfile.ts'
 import * as Engine from './all.ts'
-import { Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
+import { Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, Set_System_Ticks, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
 
 /** What does not belong to a game, by its place. Loading leaves it as it is. */
-const LEFT_OUT: Readonly<Record<string, string>> = {
+export const LEFT_OUT: Readonly<Record<string, string>> = {
   RuleINI: 'RULES.INI, which Init_Game reads',
   AftermathINI: 'AFTRMATH.INI, which Init_Game reads',
   LightningShapes: 'a picture, which Init_Game loads',
@@ -55,12 +55,15 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   'Session.Scenarios': 'the maps in the data',
 }
 
+/** The variables that a file exports: another one cannot assign to them. Any that is not here or in LEFT_OUT is an error once it has changed. */
+export const VARIABLES: Readonly<Record<string, (value: number) => void>> = { Frame: Set_Frame, SystemTicks: Set_System_Ticks }
+
 /** A list starts with a word that says what it is: see Writer.Value and Reader.Value. */
 type Stored = null | boolean | number | string | Stored[] | { [key: string]: Stored }
 type Named = { [key: string]: Stored }
 
 interface SavedGame {
-  Frame: number
+  Variables: Record<string, number>
   /** The only setting of the player that is a rule of the game. The original does not save it, and then goes on at the speed that is set now. */
   GameSpeed: number
   Theater: number
@@ -144,7 +147,7 @@ class Writer {
   }
 
   private Refuse(why: string): never {
-    throw new Error(`A saved game cannot hold ${this.Path.join('.')}: ${why}`)
+    throw new Error(`A saved game cannot hold ${this.Path.join('.')}: ${why}. If it is no state of a game, say so in LEFT_OUT of saveload.ts`)
   }
 
   private Value(value: unknown, key: string | number): Stored {
@@ -220,7 +223,7 @@ class Writer {
 export function Save_Game(): string {
   if (Exports === null) throw new Error('Init_Game has not run')
   for (const [name, value] of Object.entries(Engine)) {
-    if (value !== Exports[name] && name !== 'Frame' && !(name in LEFT_OUT)) throw new Error(`A saved game does not hold the variable ${name}`)
+    if (value !== Exports[name] && !(name in VARIABLES) && !(name in LEFT_OUT)) throw new Error(`A saved game does not hold the variable ${name}. It belongs into VARIABLES or LEFT_OUT of saveload.ts`)
   }
 
   const in_heap = new Map<object, Stored>()
@@ -232,7 +235,10 @@ export function Save_Game(): string {
   const Text_Of = (object: object) => JSON.stringify(new Writer(in_heap, in_file).Place(object, '', 0))
 
   const writer = new Writer(in_heap, in_file)
-  const game: SavedGame = { Frame, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [] }
+  const variables = Object.fromEntries(Object.keys(VARIABLES).map((name) => [name, (Engine as unknown as Fields)[name] as number]))
+  const game: SavedGame = {
+    Variables: variables, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [],
+  }
   for (const [path, start] of Start) {
     const content = writer.Fixed(At.get(path)!, path)
     if (JSON.stringify(content) !== start) game.Fixed.push([path, content])
@@ -343,6 +349,7 @@ export function Load_Game(text: string): void {
     const made = Classes.get(name)
     Check_Fields(name, made ? Object.keys(new made()) : [], fields)
   }
+  Check_Fields('all.ts', Object.keys(VARIABLES), Object.keys(game.Variables))
   for (const [path, content] of game.Fixed) {
     const object = Start.has(path) ? At.get(path)! : {}
     if (!Array.isArray(content)) Check_Fields(path, Keys_Of(object, path), Object.keys(content))
@@ -377,7 +384,7 @@ export function Load_Game(text: string): void {
     heap['FreeFlag'].fill(0)
     for (const id of active) heap['FreeFlag'][id] = 1
   }
-  Set_Frame(game.Frame)
+  for (const [name, Set] of Object.entries(VARIABLES)) Set(game.Variables[name]!)
   Options.GameSpeed = game.GameSpeed
 
   SoundQueue.length = 0
