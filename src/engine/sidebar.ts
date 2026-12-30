@@ -17,15 +17,15 @@
 */
 
 // Translated to TypeScript and changed: SIDEBAR.CPP and its header.
-// The pictures are loaded and drawn on the browser side. The branches for the map editor (Debug_Map) are left out.
 
 import {
-  EventClass_ABANDON, EventClass_PLACE, EventClass_PRODUCE, EventClass_SPECIAL_PLACE, EventClass_SUSPEND, GAME_NORMAL, HOUSE_NONE, MOUSE_NORMAL, REFRESH_SIDEBAR, RESFACTOR,
-  RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_VESSEL, SIDEBAR_WID, SPC_ANY, SPC_COUNT, SPC_NONE,
-  SPC_SONAR_PULSE, VOC_SCOLD, VOX_BUILDING, VOX_CANCELED, VOX_CONSTRUCTION, VOX_NEW_CONSTRUCT, VOX_NO_FACTORY, VOX_SELECT_TARGET, VOX_SUSPENDED, VOX_TRAINING, VOX_UNIT_READY,
-  BuildType, BuildingClass, ControlClass, Coord_Cell, EventClass_RTTI_Int, EventClass_Int_Cell, Factories, Fetch_Techno_Type, G, GadgetClass, HouseTypes, ICON_PIXEL_W,
-  Int_Times_Fixed, KN_BUTTON, LEFTPRESS, LEFTUP, Map, OutList, PowerClass, RIGHTPRESS, RadarClass, Session, ShapeButtonClass, Sound_Effect, Speak, SpecialWeaponHelp, StageClass,
-  TXT_NONE, Unselect_All, Untranslated, type ObjectTypeClass, type Ref,
+  EventClass_ABANDON, EventClass_Int_Cell, EventClass_PLACE, EventClass_PRODUCE, EventClass_Rtti_Int, EventClass_SPECIAL_PLACE, EventClass_SUSPEND, G, GAME_NORMAL,
+  GadgetClass_LEFTPRESS, GadgetClass_LEFTUP, GadgetClass_RIGHTPRESS, HOUSE_NONE, ICON_PIXEL_W, KN_BUTTON, MOUSE_NORMAL, REFRESH_SIDEBAR, RESFACTOR, RTTI_AIRCRAFT,
+  RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY, RTTI_INFANTRYTYPE, RTTI_NONE, RTTI_SPECIAL, RTTI_UNIT, RTTI_VESSEL, SIDEBAR_WID, SPC_ANY, SPC_COUNT, SPC_FIRST,
+  SPC_NONE, SPC_SONAR_PULSE, TXT_NONE, VOC_SCOLD, VOX_BUILDING, VOX_CANCELED, VOX_CONSTRUCTION, VOX_NEW_CONSTRUCT, VOX_NO_FACTORY, VOX_SELECT_TARGET, VOX_SUSPENDED,
+  VOX_TRAINING, VOX_UNIT_READY, BuildType, ControlClass, Coord_Cell, Factories, Fetch_Techno_Type, GadgetClass, HouseTypes, Int_Times_Fixed, Map, OutList, PowerClass,
+  RadarClass, Retrieve, Session, ShapeButtonClass, Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Speak, SpecialWeaponFile, SpecialWeaponHelp, StageClass,
+  Unselect_All, Untranslated, type BuildingClass, type ObjectTypeClass, type Ref,
 } from './all.ts'
 
 // ButtonNumberType. The buttons of the side strips have their own numbers.
@@ -59,13 +59,21 @@ const UP_Y_OFFSET = MAX_VISIBLE * OBJECT_HEIGHT + 1
 const DOWN_X_OFFSET = 18
 const DOWN_Y_OFFSET = UP_Y_OFFSET
 
+/** By HousesType, up to HOUSE_BAD: what stands at the end of the names of the sidebar's pictures. */
+const sidebarnames = ['NA', 'NA', 'US', 'NA', 'US', 'NA', 'NA', 'NA', 'NA', 'US']
+
+/** By HousesType, up to HOUSE_BAD. */
+const stripnames = [
+  'stripna.shp', 'stripna.shp', 'stripus.shp', 'stripna.shp', 'stripus.shp', 'stripna.shp', 'stripna.shp', 'stripna.shp', 'stripna.shp', 'stripus.shp',
+]
+
 /** SidebarClass::StripClass::SelectClass: the button of one place in a strip, where the player starts, stops and places what is built there. */
 export class SelectClass extends ControlClass {
   Strip: StripClass | null = null
   Index: number = 0
 
   constructor() {
-    super(0, 0, 0, (OBJECT_WIDTH - 1) * RESFACTOR, OBJECT_HEIGHT * RESFACTOR, LEFTPRESS | RIGHTPRESS | LEFTUP)
+    super(0, 0, 0, (OBJECT_WIDTH - 1) * RESFACTOR, OBJECT_HEIGHT * RESFACTOR, GadgetClass_LEFTPRESS | GadgetClass_RIGHTPRESS | GadgetClass_LEFTUP)
   }
 
   Set_Owner(strip: StripClass, index: number): void {
@@ -75,7 +83,7 @@ export class SelectClass extends ControlClass {
     this.Y = strip.Y + index * OBJECT_HEIGHT * RESFACTOR
   }
 
-  override Action(flags: number, key: Ref<number>): boolean {
+  override Action(flags: number, key: Ref<number>): number {
     const strip = this.Strip!
     const player = G.PlayerPtr!
     const index = strip.TopIndex + this.Index
@@ -116,23 +124,23 @@ export class SelectClass extends ControlClass {
       /*
       **	Display the help text if the mouse is over the button.
       */
-      if (flags & LEFTUP) {
+      if (flags & GadgetClass_LEFTUP) {
         Map.Help_Text(SpecialWeaponHelp[spc]!, this.X, this.Y, scheme.Color, true)
-        flags &= ~LEFTUP
+        flags &= ~GadgetClass_LEFTUP
       }
 
       /*
       **	A right mouse button signals "cancel".  If we are in targeting
       ** mode then we don't want to be any more.
       */
-      if (flags & RIGHTPRESS) {
+      if (flags & GadgetClass_RIGHTPRESS) {
         Map.IsTargettingMode = SPC_NONE
       }
       /*
       **	A left mouse press signal "activate".  If our weapon type is
       ** available then we should activate it.
       */
-      if (flags & LEFTPRESS) {
+      if (flags & GadgetClass_LEFTPRESS) {
         if (spc >>> 0 < SPC_COUNT) {
           if (player.SuperWeapon[spc]!.Is_Ready()) {
             if (spc !== SPC_SONAR_PULSE) {
@@ -152,16 +160,16 @@ export class SelectClass extends ControlClass {
         /*
         **	Display the help text if the mouse is over the button.
         */
-        if (flags & LEFTUP) {
+        if (flags & GadgetClass_LEFTUP) {
           Map.Help_Text(choice.Full_Name(), this.X, this.Y, scheme.Color, true)
           Map.Set_Cost(Int_Times_Fixed(choice.Cost_Of(), player.CostBias))
-          flags &= ~LEFTUP
+          flags &= ~GadgetClass_LEFTUP
         }
 
         /*
         **	A right mouse button signals "cancel".
         */
-        if (flags & RIGHTPRESS) {
+        if (flags & GadgetClass_RIGHTPRESS) {
           /*
           **	If production is in progress, put it on hold. If production is already
           **	on hold, then abandon it. Money will be refunded, the factory
@@ -182,17 +190,17 @@ export class SelectClass extends ControlClass {
 
             if (!factory.Is_Building()) {
               Speak(VOX_CANCELED)
-              OutList.Add(EventClass_RTTI_Int(EventClass_ABANDON, otype, oid))
+              OutList.Add(EventClass_Rtti_Int(EventClass_ABANDON, otype, oid))
             } else {
               Speak(VOX_SUSPENDED)
-              OutList.Add(EventClass_RTTI_Int(EventClass_SUSPEND, otype, oid))
+              OutList.Add(EventClass_Rtti_Int(EventClass_SUSPEND, otype, oid))
               Map.Column[0]!.IsToRedraw = true
               Map.Column[1]!.IsToRedraw = true
             }
           }
         }
 
-        if (flags & LEFTPRESS) {
+        if (flags & GadgetClass_LEFTPRESS) {
           /*
           **	If there is already a factory attached to this strip but the player didn't click
           **	on the icon that has the attached factory, then say that the factory is busy and
@@ -201,7 +209,7 @@ export class SelectClass extends ControlClass {
           if (fnumber === -1 && factory !== null) {
             Speak(VOX_NO_FACTORY)
             super.Action(flags, key)
-            return true
+            return 1
           }
 
           if (factory !== null) {
@@ -223,7 +231,7 @@ export class SelectClass extends ControlClass {
                 } else {
                   const builder = pending!.Who_Can_Build_Me(false, false)
                   if (!builder) {
-                    OutList.Add(EventClass_RTTI_Int(EventClass_ABANDON, otype, oid))
+                    OutList.Add(EventClass_Rtti_Int(EventClass_ABANDON, otype, oid))
                     Speak(VOX_NO_FACTORY)
                   } else {
                     /*
@@ -240,7 +248,7 @@ export class SelectClass extends ControlClass {
                       **	power, queue this event and process through normal house
                       **	production channels.
                       */
-                      OutList.Add(EventClass_RTTI_Int(EventClass_PLACE, otype, -1))
+                      OutList.Add(EventClass_Rtti_Int(EventClass_PLACE, otype, -1))
                     }
                   }
                 }
@@ -257,7 +265,7 @@ export class SelectClass extends ControlClass {
                   } else {
                     Speak(VOX_BUILDING)
                   }
-                  OutList.Add(EventClass_RTTI_Int(EventClass_PRODUCE, strip.Buildables[index]!.BuildableType, strip.Buildables[index]!.BuildableID))
+                  OutList.Add(EventClass_Rtti_Int(EventClass_PRODUCE, strip.Buildables[index]!.BuildableType, strip.Buildables[index]!.BuildableID))
                 }
               }
             }
@@ -274,7 +282,7 @@ export class SelectClass extends ControlClass {
               } else {
                 Speak(VOX_BUILDING)
               }
-              OutList.Add(EventClass_RTTI_Int(EventClass_PRODUCE, strip.Buildables[index]!.BuildableType, strip.Buildables[index]!.BuildableID))
+              OutList.Add(EventClass_Rtti_Int(EventClass_PRODUCE, strip.Buildables[index]!.BuildableType, strip.Buildables[index]!.BuildableID))
             }
           }
         }
@@ -284,7 +292,7 @@ export class SelectClass extends ControlClass {
     }
 
     super.Action(flags, key)
-    return true
+    return 1
   }
 }
 
@@ -293,6 +301,11 @@ export class StripClass {
   static readonly UpButton: ShapeButtonClass[] = Array.from({ length: COLUMNS }, () => new ShapeButtonClass())
   static readonly DownButton: ShapeButtonClass[] = Array.from({ length: COLUMNS }, () => new ShapeButtonClass())
   static readonly SelectButton: SelectClass[][] = Array.from({ length: COLUMNS }, () => Array.from({ length: MAX_VISIBLE }, () => new SelectClass()))
+
+  /** Pictures: what fills an empty strip, the clock that shows the progress, and those of the special weapons. */
+  static LogoShapes: Uint8Array | null = null
+  static ClockShapes: Uint8Array | null = null
+  static SpecialShapes: (Uint8Array | null)[] = Array.from({ length: SPC_COUNT }, () => null)
 
   Stage = new StageClass()
 
@@ -336,13 +349,19 @@ export class StripClass {
     }
   }
 
-  /** Loads the pictures of the clock and of the special weapons. */
   One_Time(_id: number): void {
-    throw new Untranslated('SidebarClass::StripClass::One_Time')
+    StripClass.ClockShapes = Retrieve('CLOCK.SHP')
+
+    for (let lp = SPC_FIRST; lp < SPC_COUNT; lp++) {
+      StripClass.SpecialShapes[lp] = Retrieve(`${SpecialWeaponFile[lp]!}ICON.SHP`)
+    }
   }
 
-  Get_Special_Cameo(_type: number): unknown {
-    throw new Untranslated('SidebarClass::StripClass::Get_Special_Cameo')
+  Get_Special_Cameo(type: number): Uint8Array | null {
+    if (type >>> 0 < SPC_COUNT) {
+      return StripClass.SpecialShapes[type]!
+    }
+    return null
   }
 
   Init_Clear(): void {
@@ -364,7 +383,6 @@ export class StripClass {
     }
   }
 
-  /** The pictures of the arrows, which give them their size, come from the browser side. */
   Init_IO(id: number): void {
     this.ID = id
 
@@ -373,6 +391,7 @@ export class StripClass {
     up.ID = BUTTON_UP + id
     up.X = this.X + UP_X_OFFSET * RESFACTOR
     up.Y = this.Y + UP_Y_OFFSET * RESFACTOR
+    up.Set_Shape(Retrieve('STRIPUP.SHP'))
 
     const down = StripClass.DownButton[id]!
     down.IsSticky = true
@@ -386,6 +405,8 @@ export class StripClass {
     up.Y--
     down.Y--
 
+    down.Set_Shape(Retrieve('STRIPDN.SHP'))
+
     for (let index = 0; index < MAX_VISIBLE; index++) {
       const g = StripClass.SelectButton[id]![index]!
       g.ID = BUTTON_SELECT
@@ -397,13 +418,19 @@ export class StripClass {
     }
   }
 
-  /** Loads the logos and makes the colour table of the clock. */
+  /** The original also makes ClockTranslucentTable here, the colours through which the clock shows the picture under it. */
   Init_Theater(_theater: number): void {
-    throw new Untranslated('SidebarClass::StripClass::Init_Theater')
+    this.Reload_LogoShapes()
   }
 
+  /** Sidebar art is dependent on the side of the player. */
   Reload_LogoShapes(): void {
-    throw new Untranslated('SidebarClass::StripClass::Reload_LogoShapes')
+    let houseloaded = 0
+
+    if (G.PlayerPtr) {
+      houseloaded = G.PlayerPtr.ActLike
+    }
+    StripClass.LogoShapes = Retrieve(stripnames[houseloaded]!)
   }
 
   Activate(): void {
@@ -480,13 +507,13 @@ export class StripClass {
     if (input.Value === (StripClass.UpButton[this.ID]!.ID | KN_BUTTON)) {
       StripClass.UpButton[this.ID]!.IsPressed = false
       if (!this.Scroll(true)) {
-        Sound_Effect(VOC_SCOLD)
+        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
       }
     }
     if (input.Value === (StripClass.DownButton[this.ID]!.ID | KN_BUTTON)) {
       StripClass.DownButton[this.ID]!.IsPressed = false
       if (!this.Scroll(false)) {
-        Sound_Effect(VOC_SCOLD)
+        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
       }
     }
 
@@ -587,7 +614,7 @@ export class StripClass {
                   case RTTI_VESSEL:
                   case RTTI_UNIT:
                   case RTTI_AIRCRAFT:
-                    OutList.Add(EventClass_RTTI_Int(EventClass_PLACE, pending.What_Am_I(), -1))
+                    OutList.Add(EventClass_Rtti_Int(EventClass_PLACE, pending.What_Am_I(), -1))
                     Speak(VOX_UNIT_READY)
                     break
 
@@ -596,7 +623,7 @@ export class StripClass {
                     break
 
                   case RTTI_INFANTRY:
-                    OutList.Add(EventClass_RTTI_Int(EventClass_PLACE, pending.What_Am_I(), -1))
+                    OutList.Add(EventClass_Rtti_Int(EventClass_PLACE, pending.What_Am_I(), -1))
                     Speak(VOX_UNIT_READY)
                     break
                 }
@@ -717,17 +744,22 @@ export class StripClass {
 /** SidebarClass::SBGadgetClass: the ground of the sidebar, where the pointer is always the arrow. */
 export class SBGadgetClass extends GadgetClass {
   constructor() {
-    super((SIDE_X + 8) * RESFACTOR, SIDE_Y * RESFACTOR, (SIDE_WIDTH - 1) * RESFACTOR - 1, (SIDE_HEIGHT - 1) * RESFACTOR, LEFTUP)
+    super((SIDE_X + 8) * RESFACTOR, SIDE_Y * RESFACTOR, (SIDE_WIDTH - 1) * RESFACTOR - 1, (SIDE_HEIGHT - 1) * RESFACTOR, GadgetClass_LEFTUP)
   }
 
-  override Action(_flags: number, _key: Ref<number>): boolean {
+  override Action(_flags: number, _key: Ref<number>): number {
     Map.Help_Text(TXT_NONE)
     Map.Override_Mouse_Shape(MOUSE_NORMAL, false)
-    return true
+    return 1
   }
 }
 
 export class SidebarClass extends PowerClass {
+  /** Pictures: the ground of the sidebar, in three parts from top to bottom. */
+  static SidebarShape: Uint8Array | null = null
+  static SidebarMiddleShape: Uint8Array | null = null
+  static SidebarBottomShape: Uint8Array | null = null
+
   static readonly Repair = new ShapeButtonClass()
   static readonly Upgrade = new ShapeButtonClass()
   static readonly Zoom = new ShapeButtonClass()
@@ -754,9 +786,16 @@ export class SidebarClass extends PowerClass {
     this.Column[1]!.Y = COLUMN_TWO_Y * RESFACTOR
   }
 
-  /** The window that cuts off the strips and the pictures come from the browser side. */
+  /** The original also sets up WINDOW_SIDEBAR here, which cuts off the strips at the top and the bottom when they are drawn. */
   override One_Time(): void {
     super.One_Time()
+
+    this.Column[0]!.One_Time(0)
+    this.Column[1]!.One_Time(1)
+
+    if (SidebarClass.SidebarShape === null) {
+      SidebarClass.SidebarShape = Retrieve('SIDEBAR.SHP')
+    }
   }
 
   override Init_Clear(): void {
@@ -773,7 +812,6 @@ export class SidebarClass extends PowerClass {
     this.Activate(0)
   }
 
-  /** The pictures of the buttons, which give them their size, come from the browser side. */
   override Init_IO(): void {
     super.Init_IO()
 
@@ -786,6 +824,7 @@ export class SidebarClass extends PowerClass {
     Repair.IsPressed = false
     Repair.IsToggleType = true
     Repair.ReflectButtonState = true
+    Repair.Set_Shape(Retrieve('REPAIR.SHP'))
 
     Upgrade.IsSticky = true
     Upgrade.ID = BUTTON_UPGRADE
@@ -794,12 +833,14 @@ export class SidebarClass extends PowerClass {
     Upgrade.IsPressed = false
     Upgrade.IsToggleType = true
     Upgrade.ReflectButtonState = true
+    Upgrade.Set_Shape(Retrieve('SELL.SHP'))
 
     Zoom.IsSticky = true
     Zoom.ID = BUTTON_ZOOM
     Zoom.X = (0x24c / 2) * RESFACTOR
     Zoom.Y = (0x96 / 2) * RESFACTOR
     Zoom.IsPressed = false
+    Zoom.Set_Shape(Retrieve('MAP.SHP'))
 
     if ((this.IsRadarActive && this.Is_Zoomable()) || Session.Type !== GAME_NORMAL) {
       Zoom.Enable()
@@ -818,13 +859,30 @@ export class SidebarClass extends PowerClass {
     }
   }
 
-  /** The pictures of the player's side and the colour table of the clock come from the browser side. */
   override Init_Theater(theater: number): void {
+    this.Reload_Sidebar()
+
     super.Init_Theater(theater)
+
+    this.Column[0]!.Init_Theater(theater)
+    this.Column[1]!.Init_Theater(theater)
   }
 
+  /** The art of the player's side. */
   Reload_Sidebar(): void {
-    throw new Untranslated('SidebarClass::Reload_Sidebar')
+    let houseloaded = 0
+
+    if (G.PlayerPtr) {
+      houseloaded = G.PlayerPtr.ActLike
+    }
+
+    const side = sidebarnames[houseloaded]!
+    SidebarClass.SidebarShape = Retrieve(`SIDE1${side}.SHP`)
+    SidebarClass.SidebarMiddleShape = Retrieve(`SIDE2${side}.SHP`)
+    SidebarClass.SidebarBottomShape = Retrieve(`SIDE3${side}.SHP`)
+
+    this.Column[0]!.Reload_LogoShapes()
+    this.Column[1]!.Reload_LogoShapes()
   }
 
   Which_Column(type: number): number {
@@ -838,8 +896,8 @@ export class SidebarClass extends PowerClass {
     return this.Column[this.Which_Column(type)]!.Factory_Link(factory, type, id)
   }
 
-  override Refresh_Cells(cell: number, list: Int16Array | null): void {
-    if (list![0] === REFRESH_SIDEBAR) {
+  override Refresh_Cells(cell: number, list: readonly number[]): void {
+    if (list[0] === REFRESH_SIDEBAR) {
       this.IsToRedraw_Sidebar = true
       this.Column[0]!.IsToRedraw = true
       this.Column[1]!.IsToRedraw = true
@@ -923,7 +981,7 @@ export class SidebarClass extends PowerClass {
       scr = this.Column[0]!.Scroll(up) || scr
       scr = this.Column[1]!.Scroll(up) || scr
       if (!scr) {
-        Sound_Effect(VOC_SCOLD)
+        Sound_Effect_Voctype_Fixed_Int_Short_Housestype(VOC_SCOLD)
       }
       if (scr) {
         this.IsToRedraw_Sidebar = true
