@@ -16,9 +16,16 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: HELP.CPP and its header.
+// Translated to TypeScript and changed: HELP.CPP and its header. The text is drawn on the browser's side, which alone knows the fonts.
 
-import { CDTimerClass, TabClass, Untranslated, type Ref } from './all.ts'
+import { REFRESH_EOL, TICKS_PER_SECOND, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
+
+const TXT_NONE = 0
+const LTGREY = 14
+const HELP_TEXT_COLOR = 80
+
+/** One second. The original counts it with the system's clock, which the engine does not read, so here it is a second of the game. */
+const HELP_DELAY = TICKS_PER_SECOND
 
 export class HelpClass extends TabClass {
   HelpX: number = 0
@@ -31,43 +38,97 @@ export class HelpClass extends TabClass {
   DrawX: number = 0
   DrawY: number = 0
   Width: number = 0
-  Text: number = 0
-  Color: number = 0
+  Text: number = TXT_NONE
+  Color: number = LTGREY
   CountDownTimer: CDTimerClass = new CDTimerClass()
 
+  /** The cells under the text, counted from the upper left cell of the view. Whoever draws the text fills it in. */
+  static OverlapList: number[] = [REFRESH_EOL]
+
   override Init_Clear(): void {
-    throw new Untranslated('HelpClass::Init_Clear')
-  }
+    super.Init_Clear()
 
-  override Draw_It(_complete?: boolean): void {
-    throw new Untranslated('HelpClass::Draw_It')
-  }
-
-  override AI(_input: Ref<number>, _x: number, _y: number): void {
-    throw new Untranslated('HelpClass::AI')
-  }
-
-  override Scroll_Map(_facing: number, _distance: Ref<number>, _really: boolean): boolean {
-    throw new Untranslated('HelpClass::Scroll_Map')
-  }
-
-  override Set_Tactical_Position(_coord: number): void {
-    throw new Untranslated('HelpClass::Set_Tactical_Position')
-  }
-
-  override Help_Text(_text: number, _x?: number, _y?: number, _color?: number, _quick?: boolean): void {
-    throw new Untranslated('HelpClass::Help_Text')
-  }
-
-  Set_Cost(_cost: number): void {
-    throw new Untranslated('HelpClass::Set_Cost')
+    this.Set_Text(TXT_NONE)
   }
 
   Overlap_List_Void(): readonly number[] {
-    throw new Untranslated('HelpClass::Overlap_List')
+    if (this.Text === TXT_NONE || this.CountDownTimer.Value()) {
+      HelpClass.OverlapList[0] = REFRESH_EOL
+    }
+    return HelpClass.OverlapList
   }
 
-  Set_Text(_text: number): void {
-    throw new Untranslated('HelpClass::Set_Text')
+  override AI(key: Ref<number>, x: number, y: number): void {
+    if (!this.CountDownTimer.Value() && !this.IsRight && (x !== this.X || y !== this.Y)) {
+      this.Help_Text(TXT_NONE)
+    }
+
+    // The original also asks for !HelpText, a pointer that it never sets.
+    if (this.CountDownTimer.Value() && this.Text !== TXT_NONE) {
+      if (!this.IsRight && (this.X !== x || this.Y !== y)) {
+        this.X = x
+        this.Y = y
+        this.CountDownTimer.Set(HELP_DELAY)
+        this.Help_Text(TXT_NONE)
+      } else {
+        this.Set_Text(this.Text)
+      }
+    }
+
+    super.AI(key, x, y)
+  }
+
+  /** Announces a text, which appears when the mouse has rested for a second, or at once with `quick`. The original ignores the colour too. */
+  override Help_Text(text: number, x = -1, y = -1, _color: number = LTGREY, quick = false): void {
+    if (text !== this.Text) {
+      if (this.Text !== TXT_NONE) {
+        this.Refresh_Cells(Coord_Cell(this.TacticalCoord), HelpClass.OverlapList)
+      }
+
+      this.X = x
+      if (x === -1) this.X = Get_Mouse_X()
+      this.Y = y
+      if (y === -1) this.Y = Get_Mouse_Y()
+      this.IsRight = y !== -1 || x !== -1
+
+      if (quick) {
+        this.CountDownTimer.Set(1)
+      } else {
+        this.CountDownTimer.Set(HELP_DELAY)
+      }
+
+      this.Color = HELP_TEXT_COLOR
+      this.Text = text
+      this.Cost = 0
+    }
+  }
+
+  override Draw_It(_forced = false): void {
+    throw new Untranslated('HelpClass::Draw_It')
+  }
+
+  /** The original also measures the text here and finds its place on the screen: Width, DrawX, DrawY and OverlapList. That belongs to the drawing. */
+  Set_Text(text: number): void {
+    if (text !== TXT_NONE) {
+      this.Text = text
+    }
+  }
+
+  override Scroll_Map(facing: number, distance: Ref<number>, really: boolean): boolean {
+    if (really) {
+      this.Help_Text(TXT_NONE)
+    }
+    return super.Scroll_Map(facing, distance, really)
+  }
+
+  Set_Cost(cost: number): void {
+    this.Cost = cost
+  }
+
+  override Set_Tactical_Position(coord: number): void {
+    if (this.TacticalCoord !== coord) {
+      this.Help_Text(TXT_NONE)
+    }
+    super.Set_Tactical_Position(coord)
   }
 }
