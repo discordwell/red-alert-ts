@@ -1,0 +1,10 @@
+# SCA01EA -seed 1 -difficulty 0 -ticks 600 over
+# To every mission behind the one before it. WIN wins each after a few seconds.
+149 WIN
+149 NEXT 0
+299 WIN
+299 NEXT 0
+449 WIN
+449 NEXT 0
+599 WIN
+599 NEXT 0

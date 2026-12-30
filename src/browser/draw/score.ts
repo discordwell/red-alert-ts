@@ -207,7 +207,7 @@ function* Call_Back_Delay(time: number): Screen {
   } while (TickCount < end)
 }
 
-/** The end of a mission, written over the map for three seconds, and for as long as somebody speaks. */
+/** The end of a mission, written over the map for three seconds, and for as long as somebody speaks. Then the screen is empty: here the films came. */
 export function* Announce(text: number, Is_Speaking: () => boolean): Screen {
   const page = Set_Logic_Page(SeenBuff)
   if (text === TXT_SCENARIO_WON) {
@@ -218,6 +218,7 @@ export function* Announce(text: number, Is_Speaking: () => boolean): Screen {
   Fancy_Text_Print(text, x, 90 * RESFACTOR, ColorRemaps[PCOLOR_RED]!, TBLACK, TPF_CENTER | TPF_VCR | TPF_USE_GRAD_PAL | TPF_DROPSHADOW)
   Set_Logic_Page(page)
   for (let left = 3 * TIMER_SECOND; left > 0 || Is_Speaking(); left--) yield
+  SeenBuff.Clear()
 }
 
 /** Waits until all texts are written. */
