@@ -107,34 +107,93 @@ function* ferry(g: General, who: Foot, to: number): Script {
   g.led.delete(craft)
 }
 
-/** A man of this kind from the barracks. */
-function* train(g: General, type: number, name: RegExp): Generator<void, Foot, void> {
+/** A man of this kind from the barracks, or a ship from the yard. */
+function* train(g: General, type: number, name: RegExp, rtti: number = ra.RTTI_INFANTRYTYPE): Generator<void, Foot, void> {
   for (;;) {
     const man = g.men.find((o) => name.test(nameOf(o)) && !g.led.has(o)) as Foot | undefined
     if (man !== undefined) {
       g.led.add(man)
       return man
     }
-    if (g.offers(ra.RTTI_INFANTRYTYPE).includes(type) && g.house.Fetch_Factory(ra.RTTI_INFANTRYTYPE) === null) g.hands.give('PRODUCE', ra.RTTI_INFANTRYTYPE, type)
+    if (g.offers(rtti).includes(type) && g.house.Fetch_Factory(rtti) === null) g.hands.give('PRODUCE', rtti, type)
     yield
   }
 }
 
-/** The army lands and clears the ground around the command post, a spy fetches the general out of it, and he is taken over the water to the base. */
-function* defector(g: General): Script {
-  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'FCOM'
-  g.plan.ships = true
-  g.plan.escort = 1
+/** The cell of water beside this place on the shore. */
+const berth = (craft: Foot, land: number): number => shore(ways(craft), zoneAt(land), (cell) => 50 * apart(cell, land), [])
+
+/** Sails straight there, whatever shoots at it. */
+function* sail(g: General, craft: Foot, cell: number): Script {
+  yield* g.walk([craft], cell, { near: 0, fear: 0, shoot: false })
+}
+
+/** Lands whom the craft carries at this place. */
+function* disembark(g: General, craft: Foot, land: number): Script {
+  yield* sail(g, craft, berth(craft, land))
+  while (alive(craft) && craft.Cargo.How_Many() > 0) {
+    if (ra.Frame % 30 === 0) g.hands.click([craft], craft)
+    yield
+  }
+}
+
+/** Sends a man straight from place to place. The general of SCG09 goes back to where he came from as soon as he has nothing to do. */
+function* stroll(g: General, man: Foot, cells: readonly number[]): Script {
+  for (const cell of cells) {
+    while (alive(man) && apart(cellOf(man), cell) > (cell === cells.at(-1) ? 0 : 1)) {
+      if (ra.Frame % 5 === 0 && man.NavCom !== ra.As_Target_Cell(cell)) g.hands.click([man], cell)
+      yield
+    }
+  }
+}
+
+/** Takes some men over the water with a craft of their own. */
+function* cross(g: General, men: readonly Foot[], land: number): Script {
+  const craft = yield* train(g, ra.VESSEL_TRANSPORT, /^LST$/, ra.RTTI_VESSELTYPE)
+  yield* g.walk([craft], berth(craft, cellOf(men[0]!)), { near: 0, shoot: false })
+  yield* g.press(men, craft)
+  yield* disembark(g, craft, land)
+}
+
+/**
+ * The general whom the spy fetches stands in the middle of the enemy's base, but the Soviets are his friends. As with the spy, only dogs are after him:
+ * those of a third house, and some of them take posts beside the ways out. So no army is needed. `way` leads from the landing to the command post, far
+ * from all dogs but those that the shooters see from the landing.
+ */
+function* defector(g: General, way: readonly number[], shooters: (landing: number) => Generator<void, Foot[], void>): Script {
+  Object.assign(g.plan, { shore: true, attack: false, order: [ra.STRUCT_POWER, ra.STRUCT_REFINERY, ra.STRUCT_TENT, ra.STRUCT_POWER, ra.STRUCT_SHIP_YARD, ra.STRUCT_RADAR] })
   const post = g.foes.find((foe) => nameOf(foe) === 'FCOM')!
-  const home = cellOf(yield* g.sight(/^E1$/))
-  const guarded = () => g.foes.some((foe) => foe !== post && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && apart(cellOf(foe), cellOf(post)) < 14)
-  const patient = g.dice.chance(40)
-  while (ra.Frame < 5000 || (patient && guarded())) yield
+  const landing = way[0]!
   const spy = yield* train(g, ra.INFANTRY_SPY, /^SPY$/)
-  yield* ferry(g, spy, cellOf(post) + 256)
-  yield* enter(g, spy, post)
+  const home = cellOf(spy)
+  yield* g.wait(g.dice.below(300))
+  yield* cross(g, [spy], landing)
+  while (g.foes.some((foe) => nameOf(foe) === 'DOG' && apart(cellOf(foe), cellOf(post)) < 9)) yield
+  yield* stroll(g, spy, way)
+  yield* g.press([spy], post)
   const general = yield* g.meet(/^GNRL$/)
-  yield* ferry(g, general, home)
+  const men = yield* shooters(landing)
+  const dog = () => (ra.Infantry.ActivePointers as unknown as Foot[]).find((o) => alive(o) && nameOf(o) === 'DOG' && apart(cellOf(o), landing) < 10)
+  for (let it = dog(); it !== undefined && men.some(alive); it = dog()) {
+    if (ra.Frame % 20 === 0) for (const man of men) if (alive(man)) g.hands.click([man], it, { ctrl: true })
+    yield
+  }
+  const decoy = yield* train(g, ra.VESSEL_TRANSPORT, /^LST$/, ra.RTTI_VESSELTYPE) // the enemy shoots at whoever comes first
+  const craft = yield* train(g, ra.VESSEL_TRANSPORT, /^LST$/, ra.RTTI_VESSELTYPE)
+  const goal = berth(craft, landing)
+  const steps = ways(general).cost[landing]!
+  yield* together([
+    sail(g, decoy, ways(decoy).to(goal).at(-10)!),
+    sail(g, craft, goal),
+    (function* () {
+      // Nobody can wait there for long, and the craft is more than twice as fast as he is
+      while (alive(craft) && ways(craft).cost[goal]! > 2.2 * steps) yield* g.wait(10)
+      yield* stroll(g, general, [...way].reverse())
+    })(),
+  ])
+  if (alive(craft)) g.hands.click([general], craft)
+  yield* g.press([general], craft)
+  yield* disembark(g, craft, home)
 }
 
 /** The enemy sits on the other shore, and a spy has to see one of his laboratories before the last of them falls. */
@@ -366,8 +425,22 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     g.plan.wave = 1
     g.plan.goal = (foe) => nameOf(foe) === 'TRUK'
   },
-  SCG09EA: defector,
-  SCG09EB: defector,
+  SCG09EA: (g) => defector(g, [at(46, 51), at(42, 48), at(40, 45), at(38, 43), at(35, 40)], function* (landing) {
+    const men: Foot[] = []
+    while (men.length < 5) men.push(yield* train(g, ra.INFANTRY_E1, /^E1$/))
+    yield* cross(g, men, landing)
+    return men
+  }),
+  SCG09EB: (g) => defector(g, [at(61, 33), at(70, 34), at(80, 31), at(80, 29)], function* (landing) {
+    const ships: Foot[] = []
+    while (ships.length < 5) ships.push(yield* train(g, ra.VESSEL_DD, /^DD$/, ra.RTTI_VESSELTYPE))
+    for (const ship of ships) g.led.delete(ship)
+    const guns = new Set(g.foes.filter((foe) => nameOf(foe) === 'SS' || (nameOf(foe) === 'TSLA' && apart(cellOf(foe), landing) < 3)))
+    g.plan.goal = (foe) => guns.has(foe)
+    g.plan.attack = true
+    for (; guns.size > 0 && ships.some(alive); yield) for (const gun of guns) if (!alive(gun)) guns.delete(gun)
+    return g.take(/^DD$/)
+  }),
   SCG13EA: (g) => switches(g, [at(45, 35), at(23, 78), at(45, 68), at(39, 78), at(60, 68), at(70, 58), at(88, 54), at(95, 75)]),
   // Three laboratories around a chronosphere that nobody may touch, all within five minutes: so the base falls first, and three engineers go at once
   *SCU12EA(g) {

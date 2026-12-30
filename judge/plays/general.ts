@@ -41,6 +41,8 @@ export class General extends Player {
     /** Which part of the army shoots from afar. */
     artillery: 0.2,
     build: true,
+    /** Buildings that are enough for a script, in this order, in place of a whole base. Then the script makes the men and ships too. */
+    order: null as readonly number[] | null,
     /** Whether he also builds one of each kind that he does not need. */
     everything: false,
     /** Whether damaged tanks go back to the workshop. */
@@ -193,7 +195,7 @@ export class General extends Player {
     this.dig()
     this.pawn()
     if (this.plan.build) this.build()
-    this.train()
+    if (this.plan.order === null) this.train()
   }
 
   /** Whether he can make tanks. Without them the men have to do it. */
@@ -276,6 +278,11 @@ export class General extends Player {
   /** What to build next, or -1. */
   private wish(can: readonly number[]): number {
     const { house } = this
+    if (this.plan.order !== null) {
+      const have = this.buildings.map((b) => typeOf(b).Type)
+      const next = this.plan.order.find((type) => !have.includes(type) || have.splice(have.indexOf(type), 1).length === 0) ?? -1
+      return can.includes(next) ? next : -1
+    }
     const yard = [ra.STRUCT_SHIP_YARD, ra.STRUCT_SUB_PEN]
     const wants: [readonly number[], number][] = [
       [[ra.STRUCT_POWER], 1], [[ra.STRUCT_REFINERY], 1], [[ra.STRUCT_BARRACKS, ra.STRUCT_TENT], can.includes(ra.STRUCT_WEAP) || this.tanks ? 1 : this.plan.barracks], [[ra.STRUCT_WEAP], 1], [GUNS, Math.min(2, this.plan.guns)],
