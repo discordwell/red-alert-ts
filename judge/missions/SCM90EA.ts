@@ -15,7 +15,7 @@ Write(import.meta.filename, {
     Basic: { Name: 'Spies', Official: 'no' },
     Map: { X: 1, Y: 1, Width: 40, Height: 126, Theater: 'TEMPERATE' },
     Waypoints: Object.fromEntries([Cell(8, 8), Cell(30, 8), Cell(8, 30), Cell(30, 30), Cell(18, 4), Cell(4, 18), Cell(34, 18), Cell(18, 34)].map((cell, i) => [i, cell])),
-    STRUCTURES: [building('POWR', 4, 4, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2)],
+    STRUCTURES: [building('POWR', 4, 4, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2), `Neutral,V01,256,${Cell(12, 14)},0,None,1,0`],
     UNITS: [unit('JEEP', 14, 12)],
     SHIPS: [unit('DD', 10, 44), unit('SS', 14, 44)],
     INFANTRY: [man('SPY', 18, 13), man('SPY', 18, 19), man('E1', 12, 12)],
@@ -30,10 +30,13 @@ export default function* play(hand: Hand): Generator<void> {
   const zoom = ra.SidebarClass.Zoom
   yield* hand.wait(300)
 
-  // Friends with a computer, and no friends any more
-  yield* hand.on(dome)
+  // No friends of the villagers any more, and friends again. The computers want to be nobody's
+  yield* hand.on(Buildings.Raw_Ptr(5))
   yield* hand.key(ra.KN_A)
   yield* hand.wait(9)
+  yield* hand.key(ra.KN_A)
+  yield* hand.wait(9)
+  yield* hand.on(dome)
   yield* hand.key(ra.KN_A)
   yield* hand.wait(9)
 
