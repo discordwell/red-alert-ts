@@ -2,6 +2,8 @@
 #ifndef JUDGE_H
 #define JUDGE_H
 
+#include <stdint.h>
+
 class RandomClass;
 class TriggerClass;
 
@@ -13,6 +15,14 @@ void Judge_Message(char const *text);				// WWMessageBox::Process(): nobody can 
 void Judge_Draw(RandomClass const *generator);		// RandomClass::operator(): each step of a generator
 void Judge_Pick(RandomClass const *generator, int minval, int maxval, int result);
 void Judge_Spring(TriggerClass const *trigger);		// TriggerClass::Spring(): before its actions
+
+// The compiler of the original made an enum as narrow as its values allow: one byte, and two for VocType. The missions count on it, since the numbers
+// of triggers and teams hold rubbish in their upper bits: -252 is special weapon 4. This is an enum inside a union, as wide as it was then.
+template<class T, class N> struct Narrow {
+	N Value;
+	operator T(void) const {return((T)Value);}
+	void operator = (T value) {Value = (N)value;}
+};
 
 // C++ leaves open which argument of a call is evaluated first. The compiler of the original took the last one first, as gcc does, but clang and
 // Emscripten take the first one. It shows where two arguments of one call draw a random number. In those 16 calls the order is spelled out here,
