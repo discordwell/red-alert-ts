@@ -31,7 +31,7 @@ import {
   OVERLAY_NONE, OVERLAY_SANDBAG_WALL, OVERLAY_STEEL_CRATE, OVERLAY_WATER_CRATE, OVERLAY_WOOD_CRATE, ObjectClass, OverlayClass, OverlayTypeClass, Overlays,
   Pixel_To_Lepton, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_CELL, RTTI_INFANTRY, RTTI_SPECIAL, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
   SMUDGE_NONE, SPC_NUCLEAR_BOMB, SPC_PARA_BOMB, SPC_SONAR_PULSE, SPEED_NONE, SPEED_TRACK, SPEED_WINGED, STRUCTF_CONST, STRUCTF_REFINERY, STRUCT_COUNT,
-  STRUCT_POWER, STRUCT_REFINERY, Score, Session, SmudgeTypeClass, Sound_Effect_Voctype_Coordinate_Int_Housestype, Speak, StoppingCoordAbs, TEMPLATE_BRIDGE1, TEMPLATE_BRIDGE1D,
+  STRUCT_POWER, STRUCT_REFINERY, Score, Session, SmudgeTypeClass, Sound_Effect_Coordinate, Speak, StoppingCoordAbs, TEMPLATE_BRIDGE1, TEMPLATE_BRIDGE1D,
   TEMPLATE_BRIDGE1H, TEMPLATE_BRIDGE2, TEMPLATE_BRIDGE2D, TEMPLATE_BRIDGE2H, TEMPLATE_BRIDGE_1A, TEMPLATE_BRIDGE_1B, TEMPLATE_BRIDGE_2A, TEMPLATE_BRIDGE_2B,
   TEMPLATE_BRIDGE_3A, TEMPLATE_BRIDGE_3B, TEMPLATE_BRIDGE_3C, TEMPLATE_BRIDGE_3D, TEMPLATE_BRIDGE_3E, TEMPLATE_BRIDGE_3F, TEMPLATE_CLEAR1, TEMPLATE_NONE,
   THEATER_INTERIOR, TICKS_PER_MINUTE, TIMER_MINUTE, TechnoClass, TemplateTypeClass, TerrainClass, UNITF_HARVESTER, UNITF_MCV, UNIT_COUNT, UNIT_FIRST,
@@ -551,7 +551,7 @@ export class CellClass {
     return reducer
   }
 
-  /** Damages the wall, by -1 to destroy it at once. Returns 1 if it is gone. */
+  /** Damages the wall. A damage of -1 destroys it at once. Returns 1 if it is gone. */
   Reduce_Wall(damage: number): number {
     if (this.Overlay !== OVERLAY_NONE) {
       let destroyed = false
@@ -1181,7 +1181,7 @@ export class CellClass {
         */
         case CRATE_HEAL_BASE:
           if (object.IsOwnedByPlayer) {
-            Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_HEAL, object.Center_Coord())
+            Sound_Effect_Coordinate(VOC_HEAL, object.Center_Coord())
           }
           for (let index = 0; index < Logic.Count(); index++) {
             const obj = Logic.Objects[index]!
@@ -1265,7 +1265,7 @@ export class CellClass {
           if (!ChronalVortex.Is_Active()) {
             ChronalVortex.Appear(this.Cell_Coord())
             ChronalVortex.Set_Target(object)
-            Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_TESLA_ZAP, object.Center_Coord())
+            Sound_Effect_Coordinate(VOC_TESLA_ZAP, object.Center_Coord())
           }
           break
 
