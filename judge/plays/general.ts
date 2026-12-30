@@ -1,5 +1,6 @@
 // A player who wants to win. He builds a base, digs for ore, gathers an army, and leads it from one enemy to the next until none is left. Missions
-// that ask for something else have a script in missions.ts, which takes the people it needs out of the general's hands.
+// that ask for something else have a script in missions.ts, which takes the people it needs out of the general's hands. He knows where everybody is,
+// as somebody who plays the mission for the tenth time, but he only clicks on what the game lets a player click on.
 
 import * as ra from '../../src/engine/all.ts'
 import type { Hands, Mine } from './hands.ts'
@@ -441,10 +442,10 @@ export class General extends Player {
       if (kind === 'land') for (const man of reserve) if (base.length > 0 && zoneAt(cellOf(man)) !== 0 && !base.includes(zoneAt(cellOf(man)))) this.wave.add(man)
       const out = people.filter((o) => this.wave.has(o))
       const home = people.filter((o) => !this.wave.has(o))
-      if (kind === 'sea') this.anchor(home)
-      else this.fight(home, threats, 40)
+      if (kind !== 'sea') this.fight(home, threats, 40)
       if (kind === 'land') this.campaign(out, foes, goals)
       else if (out.length > 0) this.march(out, foes, goals)
+      if (kind === 'sea') this.anchor(this.men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL && !this.led.has(o) && o.Cargo.How_Many() === 0) as Foot[])
     }
   }
 

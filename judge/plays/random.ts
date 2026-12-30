@@ -236,6 +236,7 @@ export class RandomPlayer extends Player {
     if (dice.chance(80)) return
     if (ra.Session.Type === ra.GAME_NORMAL) return hands.give('GAMESPEED', dice.below(7))
     const others = ra.Houses.ActivePointers.filter((h) => h !== this.house && !h.IsDefeated && h.Class >= ra.HOUSE_MULTI1)
+    if (ra.Frame > 12000 && dice.chance(5)) return hands.give('DESTRUCT') // the player gives up, and everything of his blows up
     if (others.length > 0) hands.give('ALLY', dice.pick(others).Class)
   }
 }

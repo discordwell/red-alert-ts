@@ -38,6 +38,7 @@ export class Landing {
   private readonly general: General
   /** Where each craft is to go. */
   private readonly berth = new Map<Foot, number>()
+  private readonly tries = new Map<number, number>()
   private sailing = false
   private since = 0
 
@@ -92,7 +93,7 @@ export class Landing {
     const zones = new Map<number, number>()
     for (const goal of goals) if (isBuilding(goal)) zones.set(zoneOf(goal), (zones.get(zoneOf(goal)) ?? 0) + 1)
     zones.delete(0)
-    const taken: number[] = []
+    const taken = [...this.tries].filter(([, tries]) => tries > 40).map(([berth]) => berth)
     for (const ship of loaded) {
       let berth = this.berth.get(ship) ?? -1
       for (const [zone] of [...zones].sort((a, b) => b[1] - a[1])) if (berth < 0) berth = shore(sea, zone, (cell) => 5 * dangers[cell]!, taken)
@@ -101,6 +102,10 @@ export class Landing {
       this.berth.set(ship, berth)
       if (apart(cellOf(ship), berth) <= 1) {
         if (ra.Frame % 60 < 15) hands.click([ship], ship)
+        // Where the door does not open he tries another place
+        const tries = (this.tries.get(berth) ?? 0) + 1
+        this.tries.set(berth, tries)
+        if (tries > 40) this.berth.delete(ship)
       } else if (ra.Frame % 45 < 15) {
         const way = ways(ship, dangers, 1).to(berth)
         const step = way[Math.min(8, way.length - 1)]
