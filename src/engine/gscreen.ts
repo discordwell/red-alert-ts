@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: GSCREEN.CPP and its header.
 // Left out: the pages in memory (HidPage, ShadowPage). Whoever draws reads IsToRedraw and IsToUpdate.
 
-import { GadgetClass, Keyboard, THEATER_NONE, Untranslated, type Ref } from './all.ts'
+import { DisplayClass, GadgetClass, Keyboard, THEATER_NONE, Untranslated, type Ref } from './all.ts'
 
 export class GScreenClass {
   /** The buttons on the screen, each class of the map adds its own. */
@@ -118,8 +118,16 @@ export class GScreenClass {
     }
   }
 
+  /**
+   * What drawing changes in the game, and nothing else. DisplayClass alone does it: the view moves to where it was sent, and clicks count from the view.
+   * src/browser/draw/gscreen.ts puts the whole function in its place.
+   */
   Render(): void {
-    throw new Untranslated('GScreenClass::Render')
+    if (this.IsToUpdate || this.IsToRedraw) {
+      DisplayClass.prototype.Draw_It.call(this as unknown as DisplayClass, this.IsToRedraw)
+      this.IsToUpdate = false
+      this.IsToRedraw = false
+    }
   }
 
   Draw_It(_complete = false): void {}
