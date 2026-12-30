@@ -1,0 +1,279 @@
+// The record of a mission: what the original (tools/original/judge.cpp) and the port write, tick by tick, and compare.ts holds against each other.
+//
+//   record 1
+//   mission SCG01EA
+//   seed 1
+//   difficulty 1              0 easy, 1 normal, 2 hard
+//   ticks 5000
+//   orders 0                  how many orders the run was given
+//   fields UNIT type coord    for each kind, the fields that the writer knows. Only fields that both know are compared
+//   tick -1 1234 95           the state after loading: tick, state of Scen.RandomNumber, how many steps it made since the last tick
+//   tick 0 5678 2             the state in Main_Loop after Queue_AI(), before Frame goes on
+//   event spring 57 los1      a trigger sprang (its place in the heap, its name). Also "event won" and "event lost": the mission goes on after them
+//   UNIT order 5 1 12 13      the list of objects changed: at position 5, one id went and 12 and 13 came
+//   UNIT 3 coord=5 facing=64  fields that changed. The first time, all of them
+//   end 4999                  the last tick. Without this line the run broke off
+//
+// Every value is a signed 32-bit number in decimal. An id is the object's place in its heap. Fields that hold a moment of the game
+// (timer, arm, ...) hold the frame at which the timer runs out and 0 when it has run out, so that they stand still while it counts.
+
+import * as defines from '../src/engine/defines.ts'
+
+const OBJECT = ['type', 'coord', 'strength', 'limbo']
+const TECHNO = [
+  ...OBJECT, 'house', 'mission', 'queue', 'status', 'timer', 'target', 'facing', 'turn', 'arm', 'ammo', 'cloak', 'cargo',
+]
+const FOOT = [...TECHNO, 'destination', 'head', 'speed', 'path']
+
+/** The kinds in the order in which a tick lists them, each with its fields. judge.cpp shows for each field what it reads. */
+export const FIELDS = {
+  GAME: ['speed', 'timer', 'globals', 'bridges'],
+  HOUSE: [
+    'type', 'credits', 'tiberium', 'capacity', 'power', 'drain', 'units', 'buildings', 'infantry', 'vessels', 'aircraft', 'state', 'enemy',
+    'center', 'timer', 'blockage',
+  ],
+  TRIGGER: ['type', 'cell', 'attached'],
+  TEAM: ['type', 'house', 'step', 'target', 'zone', 'total', 'timeout'],
+  FACTORY: ['house', 'object', 'special', 'stage', 'balance', 'suspended'],
+  BUILDING: [...TECHNO, 'state', 'stage', 'repairing'],
+  UNIT: [...FOOT, 'turret', 'turretturn', 'load'],
+  INFANTRY: [...FOOT, 'doing', 'fear'],
+  VESSEL: [...FOOT, 'turret', 'turretturn'],
+  AIRCRAFT: [...FOOT, 'body', 'bodyturn', 'height'],
+  BULLET: [...OBJECT, 'target', 'facing', 'turn', 'height'],
+  ANIM: [...OBJECT, 'stage', 'loops', 'house', 'attached'],
+  TERRAIN: [...OBJECT, 'stage'],
+  CELL: ['template', 'icon', 'overlay', 'overlaydata', 'smudge', 'smudgedata', 'mapped', 'visible'],
+} as const satisfies Record<string, readonly string[]>
+export type Kind = keyof typeof FIELDS
+export const KINDS = Object.keys(FIELDS) as Kind[]
+
+export interface Run {
+  mission: string
+  seed: number
+  difficulty: number
+  ticks: number
+  orders: Order[]
+}
+
+/** One order of the player: the values of an EventClass, given to OutList at the start of the tick. */
+export interface Order {
+  tick: number
+  type: string
+  values: number[]
+}
+
+const ORDER_VALUES: Record<string, string> = {
+  MEGAMISSION: 'whom mission target destination',
+  MEGAMISSION_F: 'whom mission target destination speed maxspeed',
+  IDLE: 'whom',
+  SCATTER: 'whom',
+  PRIMARY: 'whom',
+  REPAIR: 'whom',
+  SELL: 'whom',
+  ARCHIVE: 'whom where',
+  ALLY: 'house',
+  GAMESPEED: 'speed',
+  SELLCELL: 'cell',
+  PRODUCE: 'rtti id',
+  SUSPEND: 'rtti',
+  ABANDON: 'rtti',
+  PLACE: 'rtti cell',
+  SPECIAL_PLACE: 'weapon cell',
+  ANIMATION: 'anim house coord',
+  DESTRUCT: '',
+}
+
+/**
+ * A file of orders: one per line, sorted by tick, as `120 MEGAMISSION UNIT:3 2 0 CELL:4711`. A target is its number or KIND:id. `#` starts a
+ * comment. The original reads the same file.
+ */
+export function parseOrders(text: string): Order[] {
+  const orders: Order[] = []
+  for (const line of text.split('\n')) {
+    const [tick, type, ...words] = line.replace(/#.*/, '').trim().split(/\s+/)
+    if (!tick) continue
+    const names = ORDER_VALUES[type ?? '']
+    if (names === undefined || words.length !== names.split(' ').filter(Boolean).length) {
+      throw new Error(`not an order: ${line} (${type} takes: ${names ?? 'unknown'})`)
+    }
+    const values = words.map((word) => {
+      const [kind, id] = word.split(':')
+      return id === undefined ? Number(word) : (numberOf(`RTTI_${kind}`) << 24) | (kind === 'CELL' ? cellTarget(Number(id)) : Number(id))
+    })
+    if (values.some((value) => !Number.isInteger(value))) throw new Error(`not a number in: ${line}`)
+    if (Number(tick) < (orders.at(-1)?.tick ?? 0)) throw new Error(`the orders are not sorted by tick: ${line}`)
+    orders.push({ tick: Number(tick), type: type!, values })
+  }
+  return orders
+}
+
+/** The middle of a cell as As_Target(CELL) packs it: x and y in sixteenths of a cell. */
+function cellTarget(cell: number): number {
+  return ((((cell >> 7) << 4) | 8) << 12) | ((cell & 127) << 4) | 8
+}
+
+function numberOf(name: string): number {
+  const value = (defines as Record<string, unknown>)[name]
+  if (typeof value !== 'number') throw new Error(`no ${name} in DEFINES.H`)
+  return value
+}
+
+/** Writes a record. For each tick call `tick`, then for each kind `order` and one `row` for each of its objects, then at the end `end`. */
+export class RecordWriter {
+  private readonly out: (text: string) => void
+  private readonly fields: Partial<Record<Kind, readonly string[]>>
+  private readonly last = new Map<Kind, Map<number, readonly number[]>>()
+  private readonly orders = new Map<Kind, readonly number[]>()
+
+  /** `fields` holds the kinds and fields that the writer knows. A row holds the values in that order. */
+  constructor(out: (text: string) => void, run: Run, fields: Partial<Record<Kind, readonly string[]>> = FIELDS) {
+    this.out = out
+    this.fields = fields
+    out(`record 1\nmission ${run.mission}\nseed ${run.seed}\ndifficulty ${run.difficulty}\nticks ${run.ticks}\norders ${run.orders.length}\n`)
+    for (const kind of KINDS) if (fields[kind]) out(`fields ${kind} ${fields[kind].join(' ')}\n`)
+  }
+
+  tick(tick: number, seed: number, draws: number, events: readonly string[]): void {
+    this.out(`tick ${tick} ${seed | 0} ${draws}\n${events.map((event) => `event ${event}\n`).join('')}`)
+  }
+
+  /** The ids of all objects of a kind in the order of ActivePointers. GAME and CELL have none. */
+  order(kind: Kind, ids: readonly number[]): void {
+    const old = this.orders.get(kind) ?? []
+    let from = 0
+    while (from < ids.length && from < old.length && ids[from] === old[from]) from++
+    let same = 0
+    while (same < ids.length - from && same < old.length - from && ids.at(-1 - same) === old.at(-1 - same)) same++
+    if (from + same < ids.length || from + same < old.length) {
+      this.out([kind, 'order', from, old.length - from - same, ...ids.slice(from, ids.length - same)].join(' ') + '\n')
+      this.orders.set(kind, [...ids])
+    }
+  }
+
+  row(kind: Kind, id: number, values: readonly (number | boolean)[]): void {
+    const now = values.map((value) => Number(value) | 0)
+    let rows = this.last.get(kind)
+    if (!rows) this.last.set(kind, (rows = new Map()))
+    const old = rows.get(id)
+    const changed = this.fields[kind]!.flatMap((field, i) => (old && old[i] === now[i] ? [] : [`${field}=${now[i]}`]))
+    if (changed.length === 0) return
+    rows.set(id, now)
+    this.out(`${kind} ${id} ${changed.join(' ')}\n`)
+  }
+
+  end(tick: number): void {
+    this.out(`end ${tick}\n`)
+  }
+}
+
+/** A record while it is read: the state of the game at one tick. */
+export class RecordReader {
+  readonly header = new Map<string, string>()
+  readonly fields = new Map<string, string[]>()
+  tick = -2
+  seed = 0
+  draws = 0
+  events: string[] = []
+  readonly orders = new Map<string, number[]>()
+  readonly rows = new Map<string, Map<number, Map<string, number>>>()
+  /** What this tick changed: the kinds with a new order, and the rows as `KIND id`. */
+  readonly touched = new Set<string>()
+  /** The line that ends the record, or null as long as none was read. */
+  ended: string | null = null
+  private readonly lines: string[]
+  private at = 0
+
+  constructor(text: string) {
+    this.lines = text.split('\n')
+    if (this.lines[0] !== 'record 1') throw new Error('not a record')
+    for (this.at = 1; this.at < this.lines.length && !/^(tick|end) /.test(this.lines[this.at]!); this.at++) {
+      const [word, ...rest] = this.lines[this.at]!.split(' ')
+      if (word === 'fields') this.fields.set(rest[0]!, rest.slice(1))
+      else if (word) this.header.set(word, rest.join(' '))
+    }
+  }
+
+  /** Reads the next tick. False at the end, or where the record breaks off. */
+  next(): boolean {
+    const line = this.lines[this.at] ?? ''
+    if (line.startsWith('end ')) this.ended = line
+    // The last tick may be cut off in the middle. It counts only when another line follows its own.
+    if (!line.startsWith('tick ')) return false
+    const [, tick, seed, draws] = line.split(' ').map(Number)
+    this.tick = tick!
+    this.seed = seed!
+    this.draws = draws!
+    this.events = []
+    this.touched.clear()
+    for (this.at++; this.at < this.lines.length; this.at++) {
+      const words = this.lines[this.at]!.split(' ')
+      const kind = words[0]!
+      if (kind === 'tick' || kind === 'end' || kind === '') break
+      if (kind === 'event') this.events.push(words.slice(1).join(' '))
+      else if (words[1] === 'order') {
+        const order = this.orders.get(kind) ?? []
+        order.splice(Number(words[2]), Number(words[3]), ...words.slice(4).map(Number))
+        this.orders.set(kind, order)
+        this.touched.add(kind)
+      } else {
+        let rows = this.rows.get(kind)
+        if (!rows) this.rows.set(kind, (rows = new Map()))
+        let row = rows.get(Number(words[1]))
+        if (!row) rows.set(Number(words[1]), (row = new Map()))
+        for (const word of words.slice(2)) {
+          const equals = word.indexOf('=')
+          row.set(word.slice(0, equals), Number(word.slice(equals + 1)))
+        }
+        this.touched.add(`${kind} ${words[1]}`)
+      }
+    }
+    return true
+  }
+}
+
+const PREFIX: Record<string, string> = {
+  HOUSE: 'HOUSE_', BUILDING: 'STRUCT_', UNIT: 'UNIT_', INFANTRY: 'INFANTRY_', VESSEL: 'VESSEL_', AIRCRAFT: 'AIRCRAFT_', BULLET: 'BULLET_',
+  ANIM: 'ANIM_', TERRAIN: 'TERRAIN_',
+}
+
+function nameOf(prefix: string, value: number): string {
+  for (const [name, number] of Object.entries(defines)) {
+    if (number === value && name.startsWith(prefix) && !/_(COUNT|FIRST|LAST|RA_COUNT)$/.test(name)) return name
+  }
+  return String(value)
+}
+
+/** A value for people: `5 (MISSION_GUARD)`, `UNIT 3`, `cell 12,30 + 128,64`. */
+export function show(kind: string, field: string, value: number): string {
+  const named = (prefix: string) => {
+    const name = nameOf(prefix, value)
+    return name === String(value) ? name : `${value} (${name})`
+  }
+  switch (field) {
+    case 'type':
+      return PREFIX[kind] ? named(PREFIX[kind]) : String(value)
+    case 'mission':
+    case 'queue':
+      return named('MISSION_')
+    case 'house':
+    case 'enemy':
+      return named('HOUSE_')
+    case 'coord':
+    case 'head':
+    case 'center':
+      return `${value} (cell ${(value >>> 8) & 0xff},${value >>> 24} + ${value & 0xff},${(value >>> 16) & 0xff})`
+    case 'target':
+    case 'destination':
+    case 'zone':
+    case 'object':
+    case 'attached': {
+      if (kind === 'TRIGGER' || value === 0) return String(value)
+      const id = value & 0xffffff
+      const type = nameOf('RTTI_', value >>> 24).replace('RTTI_', '')
+      return type === 'CELL' ? `${value} (cell ${(id & 0xfff) >> 4},${id >> 16})` : `${value} (${type} ${id})`
+    }
+    default:
+      return String(value)
+  }
+}
