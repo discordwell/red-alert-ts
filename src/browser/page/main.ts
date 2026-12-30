@@ -218,6 +218,7 @@ async function Won(): Promise<void> {
     try {
       localStorage.setItem(FAME, JSON.stringify(fame))
     } catch {} // The player lets this page keep nothing.
+    Scen.IsSkipScore = true // Whoever closes the page now and comes back has the map before him, and not the same score a second time.
   }
   if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) await With_Input(() => loop.Show(Show_Who_Was_Responsible()))
   const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
