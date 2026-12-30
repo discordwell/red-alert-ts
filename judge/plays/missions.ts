@@ -408,7 +408,6 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   SCU11EA: crossing,
   SCU11EB: crossing,
   SCU13EA: spare,
-  SCU13EB: spare,
   SCG05EA: (g) => prison(g),
   SCG05EB: (g) => prison(g, [at(24, 87), at(25, 91)]),
   SCG05EC: (g) => prison(g),
