@@ -135,6 +135,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   then sprang what lay there, and crashed. The patch goes on with the first. So does the port.
 - In a team whose first member is a type that does not exist, the original took the next members for the team's missions, and crashed when a computer thought of building the one that is
   none. The patch leaves that member out, as the original does with a later one. So does the port. No mission of the game has such a team.
+- Behind a soldier or a vehicle that retreats, which nothing in the game's own missions does, stands an assertion that is the wrong way round: it ends the game when an edge of the map
+  is found. The patch leaves it out.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.

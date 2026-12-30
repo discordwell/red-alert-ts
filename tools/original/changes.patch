@@ -341,7 +341,7 @@ index 58b7c9d..00b6968 100644
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
 diff --git a/RA/foot.cpp b/RA/foot.cpp
-index 69b1376..308cfe5 100644
+index 69b1376..01e54b6 100644
 --- a/RA/foot.cpp
 +++ b/RA/foot.cpp
 @@ -998,6 +998,7 @@ int FootClass::Mission_Guard_Area(void)
@@ -377,6 +377,15 @@ index 69b1376..308cfe5 100644
  		TARGET target = NavQueue[0];
  
  		/*
+@@ -2527,7 +2530,7 @@ int FootClass::Mission_Retreat(void)
+ 					cell = Map.Calculated_Cell(House->Control.Edge, -1, Coord_Cell(Center_Coord()), Techno_Type_Class()->Speed);
+ 				}
+ 
+-				assert(cell == 0);		// An edge cell must be found!
++				// the assertion here had it the wrong way round: it ended the game when an edge was found
+ 
+ 				Assign_Destination(::As_Target(cell));
+ 				Status = TRAVELLING;
 diff --git a/RA/globals.cpp b/RA/globals.cpp
 index 23806ab..2ba2eec 100644
 --- a/RA/globals.cpp
