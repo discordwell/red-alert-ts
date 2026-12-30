@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import * as ra from '../../src/engine/all.ts'
-import { Start_Skirmish } from '../../src/engine/index.ts'
+import { Main_Loop, Start_Skirmish } from '../../src/engine/index.ts'
 
 const data = process.env.RA_DATA ?? 'data'
 
@@ -34,4 +34,24 @@ test('a tank that is shot at and drives onto a crate that blows it up does not s
   tank.Mission = ra.MISSION_GUARD
   tank.Take_Damage_Int_Int_Warheadtype_Techno_Bool({ Value: 10 }, 0, ra.WARHEAD_AP) // Here the original crashes.
   assert.ok(!tank.IsActive)
+})
+
+test('a tank that a crate blows up on its way to the repair bay leaves it free for others', { skip: !existsSync(data) && 'no data' }, () => {
+  const cell = Crate(ra.CRATE_EXPLOSION)
+  const at = cell.Cell_Number()
+  const put = <T extends ra.TechnoClass>(object: T | null, where: number): T => {
+    ra.G.ScenarioInit++
+    assert.ok(object!.Unlimbo(ra.Cell_Coord(where), ra.DIR_W))
+    ra.G.ScenarioInit--
+    return object!
+  }
+  const bay = put(ra.BuildingClass.New(ra.STRUCT_REPAIR, ra.HOUSE_MULTI1), at - 5 - ra.MAP_CELL_W)
+  for (let tick = 0; tick < 200; tick++) Main_Loop(() => {}, () => {}) // Until it stands.
+  cell.Overlay = ra.OVERLAY_WOOD_CRATE
+  const tank = put(ra.UnitClass.New(ra.UNIT_MTANK, ra.HOUSE_MULTI1), at + 1)
+  tank.Strength = 100
+  tank.Mission = ra.MISSION_ENTER
+  tank.Assign_Destination(bay.As_Target())
+  assert.ok(!tank.IsActive)
+  assert.ok(!bay.In_Radio_Contact()) // The original crashes here, and the port let the dead tank call the bay again.
 })

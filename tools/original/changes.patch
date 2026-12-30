@@ -799,7 +799,7 @@ index 3affd8f..18e8911 100644
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
 diff --git a/RA/unit.cpp b/RA/unit.cpp
-index f2f608a..d9c2948 100644
+index f2f608a..56b140f 100644
 --- a/RA/unit.cpp
 +++ b/RA/unit.cpp
 @@ -1004,6 +1004,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
@@ -855,6 +855,15 @@ index f2f608a..d9c2948 100644
  
  				/*
  				**	If the harvester isn't on Tiberium and it is not heading toward Tiberium, then
+@@ -4557,6 +4568,8 @@ if (*b != STRUCT_REPAIR) {
+ 		Path[0] = FACING_NONE;
+ 	}
+ 
++	if (!IsActive) return;	// what it asked to let it in told it where to go, and a crate blew it up on the way
++
+ 	/*
+ 	**	If the player clicked on a friendly repair facility and the repair
+ 	**	facility is currently not involved with some other unit (radio or unloading).
 diff --git a/RA/vessel.cpp b/RA/vessel.cpp
 index fd22930..318318f 100644
 --- a/RA/vessel.cpp

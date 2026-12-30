@@ -3051,6 +3051,9 @@ export class UnitClass extends DriveClass {
       this.Path[0] = FACING_NONE
     }
 
+    // What it asked to let it in told it where to go, and a crate blew it up on the way. The original goes on and crashes, and here the dead would stay on the radio.
+    if (!this.IsActive) return
+
     /*
     **	If the player clicked on a friendly repair facility and the repair
     **	facility is currently not involved with some other unit (radio or unloading).
