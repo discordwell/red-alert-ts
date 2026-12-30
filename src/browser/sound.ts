@@ -221,6 +221,6 @@ export class SoundClass {
     if (!this.Sample_Status(handle)) return
     if (ticks === 0) return this.Stop_Sample(handle)
     const st = this.SampleTracker[handle]!
-    st.Reducer = Math.trunc(st.Volume / ticks) + 1
+    st.Reducer = ((Math.trunc(st.Volume / ticks) + 1) << 16) >> 16
   }
 }
