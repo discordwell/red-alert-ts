@@ -1754,8 +1754,9 @@ export class DisplayClass extends MapClass {
             **	to NOT be a formation move.
             */
             if (G.FormMove) {
-              for (let index = 0; index < Logic.Count(); index++) {
-                const obj = Logic.Objects[index]!
+              const logic = Logic as unknown as LayerClass<ObjectClass> // Plain Logic will do once LogicClass has its base on main.
+              for (let index = 0; index < logic.Count(); index++) {
+                const obj = logic.Objects[index]!
 
                 /*
                 **	If the object is selected, then it has already been scanned
@@ -2303,7 +2304,8 @@ export class DisplayClass extends MapClass {
     */
     const staging_buffer = new Uint8Array(32000)
     const size = ini.Get_UUBlock('MapPack', staging_buffer)
-    Map.Read_Binary(new BufferStraw(staging_buffer.subarray(0, size)))
+    const map = Map as unknown as { Read_Binary(straw: BufferStraw): boolean } // Plain Map will do once map.ts is on main.
+    map.Read_Binary(new BufferStraw(staging_buffer.subarray(0, size)))
 
     G.LastTheater = Scen.Theater
   }
