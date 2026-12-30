@@ -13,7 +13,7 @@ import '../src/browser/draw/all.ts'
 import { Manage_Messages } from '../src/browser/draw/msglist.ts'
 import { GamePalette, SeenBuff } from '../src/browser/draw/shared.ts'
 import { ColorCycle, CurrentPalette } from '../src/browser/remap-palette.ts'
-import { FrameTimer, GScreenClass, KN_LMOUSE, KN_RMOUSE, KN_RLSE_BIT, Keyboard } from '../src/engine/all.ts'
+import { FrameTimer, G, GScreenClass, KN_LMOUSE, KN_RMOUSE, KN_RLSE_BIT, Keyboard, SDLG_NONE } from '../src/engine/all.ts'
 
 export const WIDTH = 640
 export const HEIGHT = 400
@@ -82,6 +82,7 @@ export class Shown {
 
   /** Behind the game's logic. The page is the one that Render left before it. */
   write(tick: number): void {
+    G.SpecialDialog = SDLG_NONE // nobody is there to answer a dialog
     Manage_Messages(this.clock)
     if (this.file === null || tick % this.every !== 0) return
     this.record.writeInt32LE(tick)

@@ -106,6 +106,7 @@ void Picture_Input(void)
 
 void Picture_Write(void)
 {
+	SpecialDialog = SDLG_NONE;		// nobody is there to answer a dialog
 	if (!Pages || Frame % Every != 0) return;
 	static unsigned char _page[HEIGHT][WIDTH];
 	if (SeenBuff.Get_Width() != WIDTH || SeenBuff.Get_Height() != HEIGHT) Fail("the page", "has another size");
