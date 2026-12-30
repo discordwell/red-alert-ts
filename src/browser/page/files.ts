@@ -11,6 +11,7 @@ const Wanted = /\.(MIX|INI|ENG|PKT|MPR|AUD)$/
 /** Films are not shown, and they are large. */
 const Films = /^MOVIES\d*\.MIX$/
 
+const MAIN = 'MAIN.MIX'
 /** What the MAIN.MIX of a disc holds beside its films. Only these parts of its 450 MB are kept. */
 const InMain = ['CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'SCORES', 'TEMPERAT', 'SNOW', 'INTERIOR', 'EXPAND', 'EXPAND2'].map((name) => `${name}.MIX`)
 /** The header of MAIN.MIX has a line for each of a dozen files. */
@@ -45,8 +46,10 @@ export class PlayerFolder implements FolderType {
     for (const file of files) {
       const name = file.name.toUpperCase()
       if (!Wanted.test(name) || Films.test(name)) continue
-      if (name === 'MAIN.MIX') for (const [part, blob] of await Parts_Of_Main(file)) chosen.set(part, blob)
-      else chosen.set(name, file)
+      if (name === MAIN) {
+        const Cut = async (start: number, end: number): Promise<Blob> => file.slice(start, end)
+        for (const { Name, Start, End } of await Parts_Of_Main(Cut)) chosen.set(Name, await Cut(Start, End))
+      } else chosen.set(name, file)
     }
     for (const [name, blob] of chosen) this.Files.set(name, new Uint8Array(await blob.arrayBuffer()))
     await this.Keep([...chosen.keys()])
@@ -54,19 +57,33 @@ export class PlayerFolder implements FolderType {
 
   /**
    * Takes the files from an address, a folder with an index.json that lists their names. What the player has given goes before them, and the browser keeps
-   * none of these.
+   * none of these. The server has to hand out parts of a file if MAIN.MIX is among them, since nobody wants its films.
    */
   async Fetch(address: string): Promise<void> {
-    const Get = async (name: string): Promise<Response> => {
-      const response = await fetch(new URL(name, new URL(address, location.href)))
+    const Get = async (name: string, headers: HeadersInit = {}): Promise<Response> => {
+      const response = await fetch(new URL(name, new URL(address, location.href)), { headers })
       if (!response.ok) throw new Error(`${response.url} answers ${response.status}`)
       return response
     }
-    const names = (await (await Get('index.json')).json()) as string[]
-    await Promise.all(names.map(async (name) => {
-      const known = name.toUpperCase()
-      if (Wanted.test(known) && !Films.test(known) && !this.Files.has(known)) this.Files.set(known, new Uint8Array(await (await Get(name)).arrayBuffer()))
-    }))
+    const Take = async (name: string, Read: () => Promise<Response | Blob>): Promise<void> => {
+      if (!this.Files.has(name)) this.Files.set(name, new Uint8Array(await (await Read()).arrayBuffer()))
+    }
+    const files = new Map<string, string>()
+    for (const path of (await (await Get('index.json')).json()) as string[]) {
+      const name = path.slice(path.lastIndexOf('/') + 1).toUpperCase()
+      if (Wanted.test(name) && !Films.test(name)) files.set(name, path.split('/').map(encodeURIComponent).join('/'))
+    }
+    const main = files.get(MAIN)
+    files.delete(MAIN)
+    await Promise.all([...files].map(([name, path]) => Take(name, () => Get(path))))
+    if (main === undefined) return
+    const Cut = async (start: number, end: number): Promise<Blob> => {
+      const response = await Get(main, { range: `bytes=${start}-${end - 1}` })
+      if (response.status === 206) return response.blob()
+      await response.body?.cancel()
+      throw new Error(`${response.url} comes only as a whole`)
+    }
+    await Promise.all((await Parts_Of_Main(Cut)).map(({ Name, Start, End }) => Take(Name, () => Cut(Start, End))))
   }
 
   /** Writes a file, such as REDALERT.INI with the player's settings. */
@@ -98,13 +115,14 @@ export class PlayerFolder implements FolderType {
   }
 }
 
-async function Parts_Of_Main(file: File): Promise<[name: string, part: Blob][]> {
-  const main = new MixFileClass(file.name, new Uint8Array(await file.slice(0, HEADER).arrayBuffer()), FastKey)
+/** Where the parts lie in MAIN.MIX, of which `Cut` reads a piece. */
+async function Parts_Of_Main(Cut: (start: number, end: number) => Promise<Blob>): Promise<{ Name: string; Start: number; End: number }[]> {
+  const main = new MixFileClass(MAIN, new Uint8Array(await (await Cut(0, HEADER)).arrayBuffer()), FastKey)
   main.Unlink()
   return InMain.flatMap((name) => {
     const block = main.HeaderBuffer.find(({ CRC }) => CRC === Calculate_CRC(name))
     if (block === undefined) return []
     const start = main.DataStart + block.Offset
-    return [[name, file.slice(start, start + block.Size)] as [string, Blob]]
+    return [{ Name: name, Start: start, End: start + block.Size }]
   })
 }

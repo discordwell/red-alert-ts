@@ -4,10 +4,13 @@
 //   node judge/run.ts SCG01EA --difficulty 0 --clicks judge/clicks/SCG01EA-won.txt --ticks 2400
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright'
+import { Calculate_CRC } from '../../src/formats/crc.ts'
 import { Serve } from '../../tools/page.ts'
 
 const data = process.env.RA_DATA
@@ -123,4 +126,37 @@ test('sound and colours are at the next start as the player left them', options,
   const values = ['Volume', 'Get_Brightness()', 'Get_Saturation()', 'Get_Contrast()', 'Get_Tint()'].map((name) => `Engine.Options.${name}`)
   assert.deepEqual(await page.evaluate(`[${values}].map((value) => Engine.Int_Times_Fixed(256, value))`), [10, 10, 10, 10, 10])
   await page.close()
+})
+
+/** Writes a MIX file with these files in it. */
+function Write_Mix(file: string, parts: [name: string, data: Uint8Array][]): void {
+  const header = Buffer.alloc(6 + 12 * parts.length)
+  header.writeInt16LE(parts.length, 0)
+  let end = 0
+  const blocks = parts.map(([name, { length }]) => ({ crc: Calculate_CRC(name), start: (end += length) - length, length }))
+  header.writeInt32LE(end, 2)
+  blocks.sort((a, b) => a.crc - b.crc).forEach(({ crc, start, length }, i) => [crc, start, length].forEach((value, j) => header.writeInt32LE(value, 6 + 12 * i + 4 * j)))
+  writeFileSync(file, Buffer.concat([header, ...parts.map(([, data]) => data)]))
+}
+
+test('the folder may be the disc, whose films stay where they are', options, async () => {
+  const disc = mkdtempSync(join(tmpdir(), 'disc-'))
+  const Files = (names: string[]) => names.map((name): [string, Uint8Array] => [`${name}.MIX`, readFileSync(join(data!, `${name}.MIX`))])
+  const films: [string, Uint8Array] = ['MOVIES1.MIX', new Uint8Array(50e6)]
+  mkdirSync(join(disc, 'install'))
+  Write_Mix(join(disc, 'install', 'redalert.mix'), Files(['LOCAL', 'HIRES', 'SPEECH']))
+  Write_Mix(join(disc, 'main.mix'), [films, ...Files(['CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'TEMPERAT', 'SNOW', 'INTERIOR'])])
+  const own = await Serve(0, disc)
+  const page = await browser.newPage()
+  try {
+    let bytes = 0
+    page.on('response', (response) => void (response.url().includes('/data/') && (bytes += Number(response.headers()['content-length'] ?? 0))))
+    await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
+    await page.selectOption('#mission', 'SCG01EA.INI')
+    assert.ok(bytes > 20e6 && bytes < 50e6, `${bytes} bytes`)
+  } finally {
+    await page.close()
+    own.close()
+    rmSync(disc, { recursive: true })
+  }
 })

@@ -3,12 +3,13 @@
 //   node tools/page.ts                    writes dist/, which any web server can hand out. The player chooses the game's files from their own disk
 //   node tools/page.ts --serve 8000       serves it on this machine, and builds it anew at each load
 //     --files ADDRESS                     takes the game's files from there: a folder with an index.json, which is a list of their names
-//     --data FOLDER                       with --serve: hands them out of a folder of this machine
+//     --data FOLDER                       with --serve: hands them out of a folder of this machine, which may be the game's disc
 
 import { build, type BuildOptions } from 'esbuild'
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
-import { join } from 'node:path'
+import { cpSync, createReadStream, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { join, sep } from 'node:path'
+import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -22,20 +23,35 @@ const Settings = (files: string, development: boolean): BuildOptions => ({
   define: { FILES_ADDRESS: JSON.stringify(files), DEVELOPMENT: String(development) },
 })
 
+/** The whole file, or the part of it that the request asks for. */
+function Send_File(file: string, request: IncomingMessage, response: ServerResponse): void {
+  const size = statSync(file).size
+  const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.range ?? '')
+  const start = range === null ? 0 : Number(range[1])
+  const end = range === null ? size : Math.min(Number(range[2]) + 1, size)
+  const headers = { 'content-type': 'application/octet-stream', 'content-length': end - start }
+  response.writeHead(range === null ? 200 : 206, range === null ? headers : { ...headers, 'content-range': `bytes ${start}-${end - 1}/${size}` })
+  if (start < end) pipeline(createReadStream(file, { start, end: end - 1 }), response, () => {}) // A browser may turn away before the end.
+  else response.end()
+}
+
 /** Hands out the page, and the files of the folder `data` under /data/, on this machine alone. */
 export function Serve(port: number, data: string | null, files = data === null ? '' : 'data/'): Promise<Server> {
+  let names: string[] = []
   const server = createServer(async (request, response) => {
     const Send = (type: string, body: string | Uint8Array): void => void response.writeHead(200, { 'content-type': type }).end(body)
     const path = decodeURIComponent(new URL(request.url!, 'http://localhost').pathname)
-    const names = data === null ? [] : readdirSync(data)
     if (path === '/') return Send('text/html', readFileSync(join(Page, 'index.html')))
     if (path === '/LICENSE.md') return Send('text/plain', readFileSync(join(Root, 'LICENSE.md')))
     if (path === '/page.js') {
       const made = await build({ ...Settings(files, true), write: false, sourcemap: 'inline' })
       return Send('text/javascript', made.outputFiles![0]!.contents)
     }
-    if (path === '/data/index.json' && data !== null) return Send('application/json', JSON.stringify(names))
-    if (path.startsWith('/data/') && names.includes(path.slice(6))) return Send('application/octet-stream', readFileSync(join(data!, path.slice(6))))
+    if (path === '/data/index.json' && data !== null) {
+      names = readdirSync(data, { recursive: true, encoding: 'utf8' }).map((name) => name.replaceAll(sep, '/'))
+      return Send('application/json', JSON.stringify(names))
+    }
+    if (path.startsWith('/data/') && names.includes(path.slice(6))) return Send_File(join(data!, path.slice(6)), request, response)
     response.writeHead(404).end()
   })
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)))

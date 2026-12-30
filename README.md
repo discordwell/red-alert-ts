@@ -13,7 +13,7 @@ pnpm install
 node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose the files
 ```
 
-The files stay in your browser. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address.
+The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
 There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
 ## How far it is
