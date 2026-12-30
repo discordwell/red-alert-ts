@@ -344,15 +344,14 @@ export class TeamTypeClass extends AbstractTypeClass {
       }
 
       /*
-      **	If the name was resolved, add this class. An error of the original: when the first name is unknown it stops here, and takes what
-      **	follows as the missions.
+      **	If the name was resolved, add this class. (The original stopped when the first name was unknown, took what follows as the missions, and
+      **	crashed when a computer thought of building the member that is none.)
       */
       if (otype !== null) {
         this.Members[index]!.Class = otype
         this.Members[index]!.Quantity = atoi(p2)
       } else {
         this.ClassCount--
-        if (index === 0) break
         index--
       }
     }

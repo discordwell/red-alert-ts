@@ -131,6 +131,10 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   was gone, and crashed. The patch stops there. So does the port.
 - A harvester that was destroyed while the next place of its queue of moves was a refinery took this place from the queue again and again, until the original's stack was full. The
   patch lets it do so once. So does the port.
+- A trigger that destroys others and then itself, as the first in the list of those that wait for the clock or a global, moved the list's place in front of its beginning. The original
+  then sprang what lay there, and crashed. The patch goes on with the first. So does the port.
+- In a team whose first member is a type that does not exist, the original took the next members for the team's missions, and crashed when a computer thought of building the one that is
+  none. The patch leaves that member out, as the original does with a later one. So does the port. No mission of the game has such a team.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.

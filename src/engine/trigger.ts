@@ -102,6 +102,7 @@ export class TriggerClass {
         if (G.LogicTriggerID < 0 && LogicTriggers.length === 0) {
           G.LogicTriggerID = 0
         }
+        if (G.LogicTriggerID < -1) G.LogicTriggerID = -1 // The loop goes on at the first. The original read what lies before the list.
       }
     }
 
@@ -111,6 +112,7 @@ export class TriggerClass {
         if (G.MapTriggerID < 0 && MapTriggers.length === 0) {
           G.MapTriggerID = 0
         }
+        if (G.MapTriggerID < -1) G.MapTriggerID = -1 // The loop goes on at the first. The original read what lies before the list.
       }
     }
 

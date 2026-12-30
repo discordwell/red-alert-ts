@@ -704,6 +704,18 @@ index aa66dc0..daf43d7 100644
  		bool					Bool;			// Boolean value.
  		int					Value;
  	} Data;
+diff --git a/RA/teamtype.cpp b/RA/teamtype.cpp
+index 196420a..fe99c1c 100644
+--- a/RA/teamtype.cpp
++++ b/RA/teamtype.cpp
+@@ -1758,7 +1758,6 @@ void TeamTypeClass::Fill_In(char * name, char * entry)
+ 			Members[index].Quantity = atoi(p2);
+ 		} else {
+ 			ClassCount--;
+-			if (index == 0) break;
+ 			index--;
+ 		}
+ 	}
 diff --git a/RA/teamtype.h b/RA/teamtype.h
 index 52df0a7..f396a3b 100644
 --- a/RA/teamtype.h
@@ -778,7 +790,7 @@ index 63dcf9e..3067866 100644
  		long	Value;							// Used for other events that need data.
  	} Data;
 diff --git a/RA/trigger.cpp b/RA/trigger.cpp
-index 3affd8f..18e8911 100644
+index 3affd8f..f53ec68 100644
 --- a/RA/trigger.cpp
 +++ b/RA/trigger.cpp
 @@ -48,6 +48,7 @@
@@ -789,7 +801,23 @@ index 3affd8f..18e8911 100644
  
  
  #if defined(CHEAT_KEYS) || defined(SCENARIO_EDITOR)
-@@ -298,6 +299,8 @@ bool TriggerClass::Spring(TEventType event, ObjectClass * obj, CELL cell, bool f
+@@ -160,6 +161,7 @@ TriggerClass::~TriggerClass(void)
+ 			if (LogicTriggerID < 0 && LogicTriggers.Count() == 0) {
+ 				LogicTriggerID = 0;
+ 			}
++			if (LogicTriggerID < -1) LogicTriggerID = -1;	// the loop goes on at the first
+ 		}
+ 	}
+ 
+@@ -169,6 +171,7 @@ TriggerClass::~TriggerClass(void)
+ 			if (MapTriggerID < 0 && MapTriggers.Count() == 0) {
+ 				MapTriggerID = 0;
+ 			}
++			if (MapTriggerID < -1) MapTriggerID = -1;	// the loop goes on at the first
+ 		}
+ 	}
+ 
+@@ -298,6 +301,8 @@ bool TriggerClass::Spring(TEventType event, ObjectClass * obj, CELL cell, bool f
  			}
  		}
  
