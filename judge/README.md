@@ -32,6 +32,18 @@ node judge/detail.ts SCG01EA 77           # what the original does in tick 77, f
 node judge/detail.ts SCG01EA 77 UNIT 1    # and only to this vehicle
 ```
 
+What both show is compared by another program. It needs `python3`, `nasm` and the variant `picture`:
+
+```sh
+tools/original/build.sh ../original-source build/original picture
+node judge/picture.ts                                    # every mission, the first 1000 ticks
+node judge/picture.ts SCG01EA --ticks 5000 --save ../pages
+node judge/picture.ts SCG01EA --input clicks.txt         # with the mouse and the keys (see picture-port.ts)
+```
+
+For the bar at the top, the field, the radar, the sidebar and the palette it names the first tick that differs, how many pixels do, and the rectangle
+around them. `--save` writes both pages and their difference as PNG. They hold the game's art, so it refuses a folder inside the repository.
+
 A run that crashes, stops early or cannot load is reported as `FAILED`, never as an agreement. `run.ts` can also hold the original against itself
 (`--port native`), against its WASM build (`--port wasm`), or against a copy with a planted fault (`--port native --fault "77 draw"`).
 
@@ -45,8 +57,11 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `plays/` | A player who watches the port play and gives orders by chance: `hands.ts` is his mouse and keyboard, `random.ts` what he does with them |
 | `options.ts` | The command line that the original, the port and the players share |
 | `original.ts` | Starts the programs and reads the original's log of a tick |
+| `picture.ts` | Holds what both show against each other |
+| `picture-port.ts` | What `port.ts` loads to draw: the pages, the mouse and the keys |
 | `writers.ts` | Which C++ functions write which field, made by `find-writers.ts` from the original's logs |
 | `../tools/original` | The changes to the C++: `changes.patch`, `judge.cpp` and a stand-in for SDL |
+| `../tools/original/picture` | What the variant `picture` changes besides |
 
 ## What the original's build changes
 
@@ -64,3 +79,20 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
 
 All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.
+
+## What the variant `picture` changes
+
+It plays the same game: `node judge/run.ts --port picture` holds it against `native`.
+
+**It draws as Electronic Arts' first release does.** The C++ is that of a port to SDL, whose author wrote anew what was assembly, and some of it draws
+something else: smoke, shadows and the edge of the shroud have other colours, lines lack their last pixel, text that is too long overlaps. So this variant
+is built with the original's own assembly, which is still in the source. `tasm2nasm.py` turns it into a form that NASM takes, instruction for instruction:
+
+- pixels, lines, rectangles, copies, scaling, icons, text and the frames of shapes (`WIN32LIB/DRAWBUFF`, `RA/2keyfbuf.asm`, `RA/2txtprnt.asm`),
+- the tables for fading and translucency (`WIN32LIB/MISC/FADING.ASM`), `Clip_Rect` and `Confine_Rect`, the colours of a font.
+- Unpacked frames are kept, as on any PC with more than 16 MB. The original then notes for each line of a frame which way to draw it.
+- `PaletteClass` has no source in the first release. `Adjust`, `Partial_Adjust` and `Closest_Color` follow Electronic Arts' release of 2020 (`PALETTEC.CPP`).
+
+**Its clock stands still within a tick**, and goes on by the length of the tick between two of them. So water, glowing colours, help texts and messages come
+at the same tick in every run. The page is taken when `Map.Render` is done. What the game draws later in the tick, straight onto the screen and only for a
+moment, is not in it: the flash of a tesla coil and the shaking of the screen. The pointer is not in it either, since the SDL port gives it to the system.
