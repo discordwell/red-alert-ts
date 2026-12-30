@@ -26,42 +26,42 @@ import { CDTimerClass } from './ftimer.ts'
  * others. Here an object holds one.
  */
 export class StageClass {
-	Stage = 0
+  Stage = 0
 
-	/** When this counts down to zero, the stage increments by one and the time cycle starts over again. */
-	readonly Timer = new CDTimerClass()
+  /** When this counts down to zero, the stage increments by one and the time cycle starts over again. */
+  readonly Timer = new CDTimerClass()
 
-	/** The value the timer is set to, so how many ticks a stage lasts. The stage stands still at zero. */
-	Rate = 0
+  /** The value the timer is set to, so how many ticks a stage lasts. The stage stands still at zero. */
+  Rate = 0
 
-	Fetch_Stage(): number {
-		return this.Stage
-	}
+  Fetch_Stage(): number {
+    return this.Stage
+  }
 
-	Fetch_Rate(): number {
-		return this.Rate
-	}
+  Fetch_Rate(): number {
+    return this.Rate
+  }
 
-	Set_Stage(stage: number): void {
-		this.Stage = stage
-	}
+  Set_Stage(stage: number): void {
+    this.Stage = stage
+  }
 
-	Set_Rate(rate: number): void {
-		this.Timer.Set(rate)
-		this.Rate = rate
-	}
+  Set_Rate(rate: number): void {
+    this.Timer.Set(rate)
+    this.Rate = rate
+  }
 
-	About_To_Change(): boolean {
-		return this.Rate !== 0 && this.Timer.Value() === 0
-	}
+  About_To_Change(): boolean {
+    return this.Rate !== 0 && this.Timer.Value() === 0
+  }
 
-	/** Returns whether the stage changed. */
-	Graphic_Logic(): boolean {
-		if (this.About_To_Change()) {
-			this.Stage++
-			this.Timer.Set(this.Rate)
-			return true
-		}
-		return false
-	}
+  /** Returns whether the stage changed. */
+  Graphic_Logic(): boolean {
+    if (this.About_To_Change()) {
+      this.Stage++
+      this.Timer.Set(this.Rate)
+      return true
+    }
+    return false
+  }
 }

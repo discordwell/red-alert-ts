@@ -25,51 +25,51 @@ const THROW_AWAY_BITS = 10 // Low bits to throw away.
 const SIGNIFICANT_MASK = (1 << SIGNIFICANT_BITS) - 1
 
 export class RandomClass {
-	/** The C++ `unsigned long`, kept as a signed 32-bit integer. */
-	Seed: number
+  /** The C++ `unsigned long`, kept as a signed 32-bit integer. */
+  Seed: number
 
-	/** How often a number was drawn, and how often one within a range was asked for: the C++ RANDOM_COUNT. */
-	Count1 = 0
-	Count2 = 0
+  /** How often a number was drawn, and how often one within a range was asked for: the C++ RANDOM_COUNT. */
+  Count1 = 0
+  Count2 = 0
 
-	constructor(seed = 0) {
-		this.Seed = seed | 0
-	}
+  constructor(seed = 0) {
+    this.Seed = seed | 0
+  }
 
-	/** C++ `operator ()(void)` and `operator int`: 0 to 32767. */
-	Next(): number {
-		this.Count1++
-		this.Seed = (Math.imul(this.Seed, MULT_CONSTANT) + ADD_CONSTANT) | 0
-		return (this.Seed >>> THROW_AWAY_BITS) & SIGNIFICANT_MASK
-	}
+  /** C++ `operator ()(void)` and `operator int`: 0 to 32767. */
+  Next(): number {
+    this.Count1++
+    this.Seed = (Math.imul(this.Seed, MULT_CONSTANT) + ADD_CONSTANT) | 0
+    return (this.Seed >>> THROW_AWAY_BITS) & SIGNIFICANT_MASK
+  }
 
-	/** C++ `operator ()(int minval, int maxval)`. Both ends can be picked, and they can be given in any order. */
-	Range(minval: number, maxval: number): number {
-		this.Count2++
-		if (minval === maxval) return minval
+  /** C++ `operator ()(int minval, int maxval)`. Both ends can be picked, and they can be given in any order. */
+  Range(minval: number, maxval: number): number {
+    this.Count2++
+    if (minval === maxval) return minval
 
-		if (minval > maxval) {
-			const temp = minval
-			minval = maxval
-			maxval = temp
-		}
+    if (minval > maxval) {
+      const temp = minval
+      minval = maxval
+      maxval = temp
+    }
 
-		/*
-		**	A mask from the highest bit of the magnitude that a random number can have. It covers one bit at least.
-		*/
-		const magnitude = (maxval - minval) | 0
-		const mask = -1 >>> Math.clz32((magnitude & SIGNIFICANT_MASK) | 1)
+    /*
+    **	A mask from the highest bit of the magnitude that a random number can have. It covers one bit at least.
+    */
+    const magnitude = (maxval - minval) | 0
+    const mask = -1 >>> Math.clz32((magnitude & SIGNIFICANT_MASK) | 1)
 
-		/*
-		**	Keep picking random numbers until it fits within the magnitude desired.
-		*/
-		let pick: number
-		do {
-			pick = this.Next() & mask
-		} while (pick > magnitude)
+    /*
+    **	Keep picking random numbers until it fits within the magnitude desired.
+    */
+    let pick: number
+    do {
+      pick = this.Next() & mask
+    } while (pick > magnitude)
 
-		return pick + minval
-	}
+    return pick + minval
+  }
 }
 
 /** The generator that the course of the game depends on. In C++ it is `Scen.RandomNumber`. There is one `Scen`, and it holds this one. */

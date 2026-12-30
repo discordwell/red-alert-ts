@@ -23,95 +23,95 @@
 
 /** The direction from the first point to the second as one of eight. Faster and coarser than `Desired_Facing256`. */
 export function Desired_Facing8(x1: number, y1: number, x2: number, y2: number): number {
-	let index = 0 // Facing composite value.
+  let index = 0 // Facing composite value.
 
-	/*
-	**	Figure the absolute X difference. This determines
-	**	if the facing is leftward or not.
-	*/
-	let xdiff = x2 - x1
-	if (xdiff < 0) {
-		index |= 0x00C0
-		xdiff = -xdiff
-	}
+  /*
+  **	Figure the absolute X difference. This determines
+  **	if the facing is leftward or not.
+  */
+  let xdiff = x2 - x1
+  if (xdiff < 0) {
+    index |= 0x00C0
+    xdiff = -xdiff
+  }
 
-	/*
-	**	Figure the absolute Y difference. This determines
-	**	if the facing is downward or not. This also clarifies
-	**	exactly which quadrant the facing lies.
-	*/
-	let ydiff = y1 - y2
-	if (ydiff < 0) {
-		index ^= 0x0040
-		ydiff = -ydiff
-	}
+  /*
+  **	Figure the absolute Y difference. This determines
+  **	if the facing is downward or not. This also clarifies
+  **	exactly which quadrant the facing lies.
+  */
+  let ydiff = y1 - y2
+  if (ydiff < 0) {
+    index ^= 0x0040
+    ydiff = -ydiff
+  }
 
-	const bigger = xdiff < ydiff ? ydiff : xdiff
-	const smaller = xdiff < ydiff ? xdiff : ydiff
+  const bigger = xdiff < ydiff ? ydiff : xdiff
+  const smaller = xdiff < ydiff ? xdiff : ydiff
 
-	/*
-	**	If on the diagonal, then incorporate this into the facing
-	**	and then bail. The facing is known.
-	*/
-	if ((bigger + 1) >>> 1 <= smaller) return index + 0x0020
+  /*
+  **	If on the diagonal, then incorporate this into the facing
+  **	and then bail. The facing is known.
+  */
+  if ((bigger + 1) >>> 1 <= smaller) return index + 0x0020
 
-	/*
-	**	Determine if the facing is closer to the Y axis or
-	**	the X axis.
-	*/
-	let adder = index & 0x0040
-	if (xdiff === bigger) {
-		adder ^= 0x0040
-	}
-	return (index + adder) & 0xFF
+  /*
+  **	Determine if the facing is closer to the Y axis or
+  **	the X axis.
+  */
+  let adder = index & 0x0040
+  if (xdiff === bigger) {
+    adder ^= 0x0040
+  }
+  return (index + adder) & 0xFF
 }
 
 /** The direction from the first point to the second. It is 0xFF when they are the same. */
 export function Desired_Facing256(srcx: number, srcy: number, dstx: number, dsty: number): number {
-	let composite = 0 // Facing built from intermediate calculations.
+  let composite = 0 // Facing built from intermediate calculations.
 
-	/*
-	**	Fetch the absolute X difference. This also gives a clue as
-	**	to which hemisphere the direction lies.
-	*/
-	let xdiff = dstx - srcx
-	if (xdiff < 0) {
-		composite |= 0x00C0
-		xdiff = -xdiff
-	}
+  /*
+  **	Fetch the absolute X difference. This also gives a clue as
+  **	to which hemisphere the direction lies.
+  */
+  let xdiff = dstx - srcx
+  if (xdiff < 0) {
+    composite |= 0x00C0
+    xdiff = -xdiff
+  }
 
-	/*
-	**	Fetch the absolute Y difference. This clarifies the exact
-	**	quadrant that the direction lies.
-	*/
-	let ydiff = srcy - dsty
-	if (ydiff < 0) {
-		composite ^= 0x0040
-		ydiff = -ydiff
-	}
+  /*
+  **	Fetch the absolute Y difference. This clarifies the exact
+  **	quadrant that the direction lies.
+  */
+  let ydiff = srcy - dsty
+  if (ydiff < 0) {
+    composite ^= 0x0040
+    ydiff = -ydiff
+  }
 
-	if (xdiff === 0 && ydiff === 0) return 0xFF
+  if (xdiff === 0 && ydiff === 0) return 0xFF
 
-	/*
-	**	How far from the orthogonal direction the facing lies: a
-	**	ratio from 0 (matches orthogonal) to 32 (matches diagonal).
-	*/
-	const bigger = xdiff < ydiff ? ydiff : xdiff
-	const smaller = xdiff < ydiff ? xdiff : ydiff
-	let frac = ((smaller << 5) / bigger) | 0
+  /*
+  **	How far from the orthogonal direction the facing lies: a
+  **	ratio from 0 (matches orthogonal) to 32 (matches diagonal).
+  */
+  const bigger = xdiff < ydiff ? ydiff : xdiff
+  const smaller = xdiff < ydiff ? xdiff : ydiff
+  let frac = ((smaller << 5) / bigger) | 0
 
-	/*
-	**	Given the quadrant and knowing whether the facing is closer
-	**	to the X or Y axis, we must make an adjustment toward the
-	**	subsequent quadrant if necessary.
-	*/
-	let adder = composite & 0x0040
-	if (xdiff > ydiff) {
-		adder ^= 0x0040
-	}
-	if (adder) {
-		frac = adder - frac - 1
-	}
+  /*
+  **	Given the quadrant and knowing whether the facing is closer
+  **	to the X or Y axis, we must make an adjustment toward the
+  **	subsequent quadrant if necessary.
+  */
+  let adder = composite & 0x0040
+  if (xdiff > ydiff) {
+    adder ^= 0x0040
+  }
+  if (adder) {
+    frac = adder - frac - 1
+  }
 
-	return (composite + frac) & 0xFF
+  return (composite + frac) & 0xFF
 }
