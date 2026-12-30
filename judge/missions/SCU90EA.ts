@@ -54,6 +54,8 @@ const mission: Mission = {
     INFANTRY: [
       man('E1', 34, 4), man('E1', 35, 4, MINE, 'Sleep', 100), man('MEDI', 34, 6), man('E6', 36, 6), man('SPY', 34, 8), man('THF', 36, 8), man('DOG', 34, 10), man('E7', 36, 10), man('E6', 37, 12),
       man('E1', 40, 5, ENEMY),
+      // More than one tick has room for orders
+      ...Array.from({ length: 60 }, (_, i) => man('E1', 26 + Math.floor(i / 5), 1, MINE).replace(',0,Sleep', `,${i % 5},Sleep`)),
       // They find the buildings. The player has none before he sees it.
       ...[[6, 6], [10, 9], [14, 6], [18, 9], [6, 13], [10, 13], [14, 13], [19, 13]].map(([x, y]) => man('E2', x!, y!)),
     ],
