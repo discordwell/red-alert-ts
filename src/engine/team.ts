@@ -58,7 +58,7 @@ function Is_Unit_Of_Type(object: FootClass, type: number): boolean {
 
 /**
  * What the C++ overwrites with `TeamMaxSpeed[index] = value` when the index lies behind its ten places: TeamSpeed with its ten, then FormMove,
- * FormSpeed, FormMaxSpeed and a buffer for pictures.
+ * FormSpeed, FormMaxSpeed and a buffer for pictures. The arrays here have more places than that, so the effect is written out.
  */
 function Write_Behind_TeamMaxSpeed(index: number, value: number): void {
   if (index < 20) TeamSpeed[index - 10] = value
