@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: BULLET.CPP and its header.
 
-import { FacingClass, FlyClass, FuseClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { FacingClass, FlyClass, FuseClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, Bullets, type CCPtr, type Ref } from './all.ts'
 
 export class BulletClass extends ObjectClass {
   Fly = new FlyClass()
@@ -85,15 +85,39 @@ export class BulletClass extends ObjectClass {
     throw new Untranslated('BulletClass::AI')
   }
 
-  override Occupy_List(_arg0?: boolean): Int16Array | null {
+  override Occupy_List(_arg0?: boolean): readonly number[] {
     throw new Untranslated('BulletClass::Occupy_List')
   }
 
-  Overlap_List_Void(): Int16Array | null {
+  Overlap_List_Void(): readonly number[] {
     throw new Untranslated('BulletClass::Overlap_List')
   }
 
   override Target_Coord(): number {
     throw new Untranslated('BulletClass::Target_Coord')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Bullets.Avail() first. */
+  static New(id: number, target: number, Payback: TechnoClass | null, strength: number, warhead: number, speed: number): BulletClass | null {
+    const object = Bullets.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Bullet(id, target, Payback, strength, warhead, speed)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Bullet()
+    this.IsActive = false
+    Bullets.Free(this)
+  }
+
+  Construct_Bullet(_id: number, _target: number, _Payback: TechnoClass | null, _strength: number, _warhead: number, _speed: number): void {
+    throw new Untranslated('BulletClass::BulletClass')
+  }
+
+  Destruct_Bullet(): void {
+    throw new Untranslated('BulletClass::~BulletClass')
   }
 }

@@ -86,4 +86,17 @@ export class AbstractClass {
   AI(): void {
     throw new Untranslated('AbstractClass::AI')
   }
+
+  /** C++ delete, through a pointer to any class. */
+  Delete(): void {
+    throw new Untranslated('AbstractClass::operator delete')
+  }
+
+  Construct_Abstract(_rtti: number, _id: number): void {
+    throw new Untranslated('AbstractClass::AbstractClass')
+  }
+
+  Destruct_Abstract(): void {
+    throw new Untranslated('AbstractClass::~AbstractClass')
+  }
 }

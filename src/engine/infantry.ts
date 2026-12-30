@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: INFANTRY.CPP and its header.
 
-import { BulletClass, CCINIClass, CDTimerClass, FootClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { BulletClass, CCINIClass, CDTimerClass, FootClass, ObjectClass, ObjectTypeClass, TechnoClass, Untranslated, Infantry, type CCPtr, type Ref } from './all.ts'
 
 export class InfantryClass extends FootClass {
   Class: CCPtr = -1
@@ -75,7 +75,7 @@ export class InfantryClass extends FootClass {
     throw new Untranslated('InfantryClass::Detach')
   }
 
-  override Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  override Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('InfantryClass::Overlap_List')
   }
 
@@ -213,5 +213,29 @@ export class InfantryClass extends FootClass {
 
   override Scatter(_threat: number, _forced?: boolean, _nokidding?: boolean): void {
     throw new Untranslated('InfantryClass::Scatter')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Infantry.Avail() first. */
+  static New(classid: number, house: number): InfantryClass | null {
+    const object = Infantry.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Infantry(classid, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Infantry()
+    this.IsActive = false
+    Infantry.Free(this)
+  }
+
+  Construct_Infantry(_classid: number, _house: number): void {
+    throw new Untranslated('InfantryClass::InfantryClass')
+  }
+
+  Destruct_Infantry(): void {
+    throw new Untranslated('InfantryClass::~InfantryClass')
   }
 }

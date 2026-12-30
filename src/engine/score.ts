@@ -83,3 +83,15 @@ export class ScoreClass {
     throw new Untranslated('ScoreClass::Input_Name')
   }
 }
+
+export function Multi_Score_Presentation(): void {
+  throw new Untranslated('Multi_Score_Presentation')
+}
+
+export function Call_Back_Delay(_time: number): void {
+  throw new Untranslated('Call_Back_Delay')
+}
+
+export function Alloc_Object(_obj: unknown): number {
+  throw new Untranslated('Alloc_Object')
+}

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: WARHEAD.CPP and its header.
 
-import { CCINIClass, Untranslated, type fixed } from './all.ts'
+import { CCINIClass, Untranslated, Warheads, type fixed } from './all.ts'
 
 export class WarheadTypeClass {
   ID: number = 0
@@ -42,5 +42,27 @@ export class WarheadTypeClass {
 
   static As_Pointer(_weapon: number): WarheadTypeClass | null {
     throw new Untranslated('WarheadTypeClass::As_Pointer')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Warheads.Avail() first. */
+  static New(name: string): WarheadTypeClass | null {
+    const object = Warheads.Allocate()
+    if (object === null) return null
+    object.Construct_WarheadType(name)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_WarheadType()
+    Warheads.Free(this)
+  }
+
+  Construct_WarheadType(_name: string): void {
+    throw new Untranslated('WarheadTypeClass::WarheadTypeClass')
+  }
+
+  Destruct_WarheadType(): void {
+    throw new Untranslated('WarheadTypeClass::~WarheadTypeClass')
   }
 }

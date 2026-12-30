@@ -15,7 +15,7 @@ const work = mkdtempSync(join(tmpdir(), 'enums-'))
 const gpp = (args: string[]) => execFileSync('g++', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
 
 // Everything the preprocessor leaves of these headers themselves. An enum inside a class gets the name of the class in front: EventClass_EMPTY.
-const HEADERS = /\/RA\/(defines|face|tevent|taction|teamtype|trigtype|fly|event|vortex|door)\.h$/i
+const HEADERS = /\/RA\/(defines|face|tevent|taction|teamtype|trigtype|fly|event|vortex|door|session|gadget)\.h$/i
 const main = join(work, 'main.cpp')
 writeFileSync(main, '#include "function.h"\n')
 let inside = false
@@ -38,7 +38,11 @@ for (const m of text.matchAll(/(?:typedef\s+)?enum\s*(\w*)\s*(?::\s*[\w ]+)?\{([
 if (enums.length === 0) throw new Error('no enum found in defines.h')
 
 // Macros without parameters whose value is an integer. The compiler decides which those are.
-const own = new Set([...readFileSync(join(source, 'RA/defines.h'), 'latin1').matchAll(/^\s*#\s*define\s+([A-Z]\w*)[ \t]+\S/gm)].map((m) => m[1]!))
+const own = new Set([
+  ...readFileSync(join(source, 'RA/defines.h'), 'latin1').matchAll(/^\s*#\s*define\s+([A-Z]\w*)[ \t]+\S/gm),
+  // The numbers of the texts. The texts themselves are in the game's data.
+  ...readFileSync(join(source, 'RA/conquer.h'), 'latin1').matchAll(/^\s*#\s*define\s+(TXT_\w+)[ \t]+\S/gm),
+].map((m) => m[1]!))
 const defined = new Set([...gpp([...flags, '-dM', '-E', main]).matchAll(/^#define (\w+) \S/gm)].map((m) => m[1]!))
 const names = new Set(enums.flatMap((e) => e.members.map((n) => (e.scope ? `${e.scope}::${n}` : n))))
 const macros = [...own].filter((n) => defined.has(n) && !names.has(n))

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: HOUSE.CPP and its header.
 
-import { BuildingClass, BuildingTypeClass, CCINIClass, CDTimerClass, FactoryClass, FootClass, ObjectClass, ObjectTypeClass, RegionClass, SuperClass, TeamTypeClass, TechnoClass, TechnoTypeClass, UnitClass, UnitTrackerClass, Untranslated, ZoneInfoType, type CCPtr, type fixed } from './all.ts'
+import { BuildingClass, BuildingTypeClass, CCINIClass, CDTimerClass, FactoryClass, FootClass, ObjectClass, ObjectTypeClass, RegionClass, SuperClass, TeamTypeClass, TechnoClass, TechnoTypeClass, UnitClass, UnitTrackerClass, Untranslated, ZoneInfoType, Houses, type CCPtr, type fixed } from './all.ts'
 
 export class HouseStaticClass {
   IQ: number = 0
@@ -659,5 +659,29 @@ export class HouseClass {
 
   QuantityV(_index: number): number {
     throw new Untranslated('HouseClass::QuantityV')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Houses.Avail() first. */
+  static New(house: number): HouseClass | null {
+    const object = Houses.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_House(house)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_House()
+    this.IsActive = false
+    Houses.Free(this)
+  }
+
+  Construct_House(_house: number): void {
+    throw new Untranslated('HouseClass::HouseClass')
+  }
+
+  Destruct_House(): void {
+    throw new Untranslated('HouseClass::~HouseClass')
   }
 }

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: BDATA.CPP and its header.
 
-import { AnimControlType, CCINIClass, HouseClass, ObjectClass, TechnoTypeClass, Untranslated, type Ref } from './all.ts'
+import { AnimControlType, CCINIClass, HouseClass, ObjectClass, TechnoTypeClass, Untranslated, BuildingTypes, type Ref } from './all.ts'
 
 export class BuildingTypeClass extends TechnoTypeClass {
   IsBase: boolean = false
@@ -34,7 +34,7 @@ export class BuildingTypeClass extends TechnoTypeClass {
   Adjacent: number = 0
   ToBuild: number = 0
   ExitCoordinate: number = 0
-  ExitList: Int16Array | null = null
+  ExitList: readonly number[] | null = null
   Type: number = 0
   StartFace: number = 0
   Capacity: number = 0
@@ -42,8 +42,8 @@ export class BuildingTypeClass extends TechnoTypeClass {
   Drain: number = 0
   Size: number = 0
   Anims: AnimControlType[] = Array.from({ length: 6 }, () => new AnimControlType())
-  OccupyList: Int16Array | null = null
-  OverlapList: Int16Array | null = null
+  OccupyList: readonly number[] | null = null
+  OverlapList: readonly number[] | null = null
   BuildupData: unknown = null // const void *
 
   static Init_Heap(): void {
@@ -114,11 +114,11 @@ export class BuildingTypeClass extends TechnoTypeClass {
     throw new Untranslated('BuildingTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('BuildingTypeClass::Occupy_List')
   }
 
-  override Overlap_List_Void(): Int16Array | null {
+  override Overlap_List_Void(): readonly number[] {
     throw new Untranslated('BuildingTypeClass::Overlap_List')
   }
 
@@ -140,5 +140,27 @@ export class BuildingTypeClass extends TechnoTypeClass {
 
   Init_Anim(_state: number, _start: number, _count: number, _rate: number): void {
     throw new Untranslated('BuildingTypeClass::Init_Anim')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks BuildingTypes.Avail() first. */
+  static New(type: number, name: number, ininame: string, foundation: number, exitpoint: number, remap: number, verticaloffset: number, primaryoffset: number, primarylateral: number, is_fake: boolean, is_regulated: boolean, is_nominal: boolean, is_wall: boolean, is_simpledamage: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean, is_insignificant: boolean, is_theater: boolean, is_turret_equipped: boolean, is_remappable: boolean, tobuild: number, sframe: number, size: number, exitlist: Int16Array | null, sizelist: Int16Array | null, overlap: Int16Array | null): BuildingTypeClass | null {
+    const object = BuildingTypes.Allocate()
+    if (object === null) return null
+    object.Construct_BuildingType(type, name, ininame, foundation, exitpoint, remap, verticaloffset, primaryoffset, primarylateral, is_fake, is_regulated, is_nominal, is_wall, is_simpledamage, is_stealthy, is_selectable, is_legal_target, is_insignificant, is_theater, is_turret_equipped, is_remappable, tobuild, sframe, size, exitlist, sizelist, overlap)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_BuildingType()
+    BuildingTypes.Free(this)
+  }
+
+  Construct_BuildingType(_type: number, _name: number, _ininame: string, _foundation: number, _exitpoint: number, _remap: number, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _is_fake: boolean, _is_regulated: boolean, _is_nominal: boolean, _is_wall: boolean, _is_simpledamage: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_theater: boolean, _is_turret_equipped: boolean, _is_remappable: boolean, _tobuild: number, _sframe: number, _size: number, _exitlist: Int16Array | null, _sizelist: Int16Array | null, _overlap: Int16Array | null): void {
+    throw new Untranslated('BuildingTypeClass::BuildingTypeClass')
+  }
+
+  Destruct_BuildingType(): void {
+    throw new Untranslated('BuildingTypeClass::~BuildingTypeClass')
   }
 }

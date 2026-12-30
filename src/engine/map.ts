@@ -26,7 +26,6 @@ export class MapClass extends GScreenClass {
   MapCellWidth: number = 0
   MapCellHeight: number = 0
   TotalValue: number = 0
-  /** The cells, by CELL. C++ `Map[cell]` is `Map.Array[cell]`, and `Map[coord]` is `Map.Array[Coord_Cell(coord)]`. */
   Array: CellClass[] = []
   XSize: number = 0
   YSize: number = 0

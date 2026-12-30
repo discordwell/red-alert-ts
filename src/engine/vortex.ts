@@ -139,3 +139,7 @@ export class ChronalVortexClass {
     throw new Untranslated('ChronalVortexClass::Show')
   }
 }
+
+export function Coordinate_Remap(_inbuffer: unknown, _x: number, _y: number, _width: number, _height: number, _remap_table: unknown): void {
+  throw new Untranslated('Coordinate_Remap')
+}

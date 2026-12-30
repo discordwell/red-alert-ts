@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: AADATA.CPP and its header.
 
-import { HouseClass, ObjectClass, TechnoTypeClass, Untranslated, type Ref } from './all.ts'
+import { HouseClass, ObjectClass, TechnoTypeClass, Untranslated, AircraftTypes, type Ref } from './all.ts'
 
 export class AircraftTypeClass extends TechnoTypeClass {
   IsFixedWing: boolean = false
@@ -66,15 +66,37 @@ export class AircraftTypeClass extends TechnoTypeClass {
     throw new Untranslated('AircraftTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('AircraftTypeClass::Occupy_List')
   }
 
-  override Overlap_List_Void(): Int16Array | null {
+  override Overlap_List_Void(): readonly number[] {
     throw new Untranslated('AircraftTypeClass::Overlap_List')
   }
 
   override Max_Pips(): number {
     throw new Untranslated('AircraftTypeClass::Max_Pips')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks AircraftTypes.Avail() first. */
+  static New(airtype: number, name: number, ininame: string, verticaloffset: number, primaryoffset: number, primarylateral: number, is_fixedwing: boolean, is_rotorequipped: boolean, is_rotorcustom: boolean, is_landable: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean, is_insignificant: boolean, is_immune: boolean, building: number, landingspeed: number, rotation: number, deforder: number): AircraftTypeClass | null {
+    const object = AircraftTypes.Allocate()
+    if (object === null) return null
+    object.Construct_AircraftType(airtype, name, ininame, verticaloffset, primaryoffset, primarylateral, is_fixedwing, is_rotorequipped, is_rotorcustom, is_landable, is_stealthy, is_selectable, is_legal_target, is_insignificant, is_immune, building, landingspeed, rotation, deforder)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_AircraftType()
+    AircraftTypes.Free(this)
+  }
+
+  Construct_AircraftType(_airtype: number, _name: number, _ininame: string, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _is_fixedwing: boolean, _is_rotorequipped: boolean, _is_rotorcustom: boolean, _is_landable: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _building: number, _landingspeed: number, _rotation: number, _deforder: number): void {
+    throw new Untranslated('AircraftTypeClass::AircraftTypeClass')
+  }
+
+  Destruct_AircraftType(): void {
+    throw new Untranslated('AircraftTypeClass::~AircraftTypeClass')
   }
 }

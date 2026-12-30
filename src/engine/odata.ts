@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: ODATA.CPP and its header.
 
-import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated } from './all.ts'
+import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, OverlayTypes } from './all.ts'
 
 export class OverlayTypeClass extends ObjectTypeClass {
   Type: number = 0
@@ -69,7 +69,7 @@ export class OverlayTypeClass extends ObjectTypeClass {
     throw new Untranslated('OverlayTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('OverlayTypeClass::Occupy_List')
   }
 
@@ -79,5 +79,27 @@ export class OverlayTypeClass extends ObjectTypeClass {
 
   Radar_Icon(_data: number): unknown {
     throw new Untranslated('OverlayTypeClass::Radar_Icon')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks OverlayTypes.Avail() first. */
+  static New(iconset: number, ininame: string, fullname: number, ground: number, damagelevels: number, damagepoints: number, isradarinvisible: boolean, iswooden: boolean, istarget: boolean, iscrushable: boolean, istiberium: boolean, high: boolean, theater: boolean, iswall: boolean, iscrate: boolean): OverlayTypeClass | null {
+    const object = OverlayTypes.Allocate()
+    if (object === null) return null
+    object.Construct_OverlayType(iconset, ininame, fullname, ground, damagelevels, damagepoints, isradarinvisible, iswooden, istarget, iscrushable, istiberium, high, theater, iswall, iscrate)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_OverlayType()
+    OverlayTypes.Free(this)
+  }
+
+  Construct_OverlayType(_iconset: number, _ininame: string, _fullname: number, _ground: number, _damagelevels: number, _damagepoints: number, _isradarinvisible: boolean, _iswooden: boolean, _istarget: boolean, _iscrushable: boolean, _istiberium: boolean, _high: boolean, _theater: boolean, _iswall: boolean, _iscrate: boolean): void {
+    throw new Untranslated('OverlayTypeClass::OverlayTypeClass')
+  }
+
+  Destruct_OverlayType(): void {
+    throw new Untranslated('OverlayTypeClass::~OverlayTypeClass')
   }
 }

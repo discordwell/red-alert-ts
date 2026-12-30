@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TEAMTYPE.CPP and its header.
 
-import { AbstractTypeClass, CCINIClass, HouseClass, TeamClass, TechnoTypeClass, Untranslated, type CCPtr } from './all.ts'
+import { AbstractTypeClass, CCINIClass, HouseClass, TeamClass, TechnoTypeClass, Untranslated, TeamTypes, type CCPtr } from './all.ts'
 
 export class TeamMissionClass {
   Mission: number = 0
@@ -110,4 +110,32 @@ export class TeamTypeClass extends AbstractTypeClass {
   static From_Name(_name: string): TeamTypeClass | null {
     throw new Untranslated('TeamTypeClass::From_Name')
   }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks TeamTypes.Avail() first. */
+  static New(): TeamTypeClass | null {
+    const object = TeamTypes.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_TeamType()
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_TeamType()
+    this.IsActive = false
+    TeamTypes.Free(this)
+  }
+
+  Construct_TeamType(): void {
+    throw new Untranslated('TeamTypeClass::TeamTypeClass')
+  }
+
+  Destruct_TeamType(): void {
+    throw new Untranslated('TeamTypeClass::~TeamTypeClass')
+  }
+}
+
+export function TeamMission_Needs(_tmtype: number): number {
+  throw new Untranslated('TeamMission_Needs')
 }

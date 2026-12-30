@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: ANIM.CPP and its header.
 
-import { ObjectClass, ObjectTypeClass, StageClass, Untranslated, type CCPtr, type fixed } from './all.ts'
+import { ObjectClass, ObjectTypeClass, StageClass, Untranslated, Anims, type CCPtr, type fixed } from './all.ts'
 
 export class AnimClass extends ObjectClass {
   Stage = new StageClass()
@@ -76,11 +76,11 @@ export class AnimClass extends ObjectClass {
     throw new Untranslated('AnimClass::Class_Of')
   }
 
-  override Occupy_List(_arg0?: boolean): Int16Array | null {
+  override Occupy_List(_arg0?: boolean): readonly number[] {
     throw new Untranslated('AnimClass::Occupy_List')
   }
 
-  Overlap_List_Void(): Int16Array | null {
+  Overlap_List_Void(): readonly number[] {
     throw new Untranslated('AnimClass::Overlap_List')
   }
 
@@ -103,4 +103,36 @@ export class AnimClass extends ObjectClass {
   Start(): void {
     throw new Untranslated('AnimClass::Start')
   }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Anims.Avail() first. */
+  static New(animnum: number, coord: number, timedelay?: number, loop?: number): AnimClass | null {
+    const object = Anims.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Anim(animnum, coord, timedelay, loop)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Anim()
+    this.IsActive = false
+    Anims.Free(this)
+  }
+
+  Construct_Anim(_animnum: number, _coord: number, _timedelay?: number, _loop?: number): void {
+    throw new Untranslated('AnimClass::AnimClass')
+  }
+
+  Destruct_Anim(): void {
+    throw new Untranslated('AnimClass::~AnimClass')
+  }
+}
+
+export function Shorten_Attached_Anims(_obj: ObjectClass | null): void {
+  throw new Untranslated('Shorten_Attached_Anims')
+}
+
+export function Anim_From_Name(_name: string): number {
+  throw new Untranslated('Anim_From_Name')
 }

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: VDATA.CPP and its header.
 
-import { HouseClass, ObjectClass, TechnoTypeClass, Untranslated, type Ref } from './all.ts'
+import { HouseClass, ObjectClass, TechnoTypeClass, Untranslated, VesselTypes, type Ref } from './all.ts'
 
 export class VesselTypeClass extends TechnoTypeClass {
   IsPieceOfEight: boolean = false
@@ -68,11 +68,33 @@ export class VesselTypeClass extends TechnoTypeClass {
     throw new Untranslated('VesselTypeClass::Max_Pips')
   }
 
-  override Overlap_List_Void(): Int16Array | null {
+  override Overlap_List_Void(): readonly number[] {
     throw new Untranslated('VesselTypeClass::Overlap_List')
   }
 
   Turret_Adjust(_dir: number, _x: Ref<number>, _y: Ref<number>): void {
     throw new Untranslated('VesselTypeClass::Turret_Adjust')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks VesselTypes.Avail() first. */
+  static New(type: number, name: number, ininame: string, exp: number, verticaloffset: number, primaryoffset: number, primarylateral: number, secondaryoffset: number, secondarylateral: number, is_eight: boolean, is_nominal: boolean, is_turret_equipped: boolean, rotation: number, toffset: number): VesselTypeClass | null {
+    const object = VesselTypes.Allocate()
+    if (object === null) return null
+    object.Construct_VesselType(type, name, ininame, exp, verticaloffset, primaryoffset, primarylateral, secondaryoffset, secondarylateral, is_eight, is_nominal, is_turret_equipped, rotation, toffset)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_VesselType()
+    VesselTypes.Free(this)
+  }
+
+  Construct_VesselType(_type: number, _name: number, _ininame: string, _exp: number, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _secondaryoffset: number, _secondarylateral: number, _is_eight: boolean, _is_nominal: boolean, _is_turret_equipped: boolean, _rotation: number, _toffset: number): void {
+    throw new Untranslated('VesselTypeClass::VesselTypeClass')
+  }
+
+  Destruct_VesselType(): void {
+    throw new Untranslated('VesselTypeClass::~VesselTypeClass')
   }
 }

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: CDATA.CPP and its header.
 
-import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated } from './all.ts'
+import { HouseClass, ObjectClass, ObjectTypeClass, Untranslated, TemplateTypes } from './all.ts'
 
 export class TemplateTypeClass extends ObjectTypeClass {
   Type: number = 0
@@ -62,11 +62,33 @@ export class TemplateTypeClass extends ObjectTypeClass {
     throw new Untranslated('TemplateTypeClass::Create_One_Of')
   }
 
-  override Occupy_List(_placement?: boolean): Int16Array | null {
+  override Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('TemplateTypeClass::Occupy_List')
   }
 
   Land_Type(_icon: number): number {
     throw new Untranslated('TemplateTypeClass::Land_Type')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks TemplateTypes.Avail() first. */
+  static New(iconset: number, theater: number, ininame: string, fullname: number): TemplateTypeClass | null {
+    const object = TemplateTypes.Allocate()
+    if (object === null) return null
+    object.Construct_TemplateType(iconset, theater, ininame, fullname)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_TemplateType()
+    TemplateTypes.Free(this)
+  }
+
+  Construct_TemplateType(_iconset: number, _theater: number, _ininame: string, _fullname: number): void {
+    throw new Untranslated('TemplateTypeClass::TemplateTypeClass')
+  }
+
+  Destruct_TemplateType(): void {
+    throw new Untranslated('TemplateTypeClass::~TemplateTypeClass')
   }
 }

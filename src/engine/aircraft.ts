@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: AIRCRAFT.CPP and its header.
 
-import { BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, Aircraft, type CCPtr, type Ref } from './all.ts'
 
 export class AircraftClass extends FootClass {
   Fly = new FlyClass()
@@ -177,7 +177,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::Exit_Object')
   }
 
-  override Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  override Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('AircraftClass::Overlap_List')
   }
 
@@ -263,5 +263,29 @@ export class AircraftClass extends FootClass {
 
   static INI_Name(): string {
     throw new Untranslated('AircraftClass::INI_Name')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Aircraft.Avail() first. */
+  static New(classid: number, house: number): AircraftClass | null {
+    const object = Aircraft.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Aircraft(classid, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Aircraft()
+    this.IsActive = false
+    Aircraft.Free(this)
+  }
+
+  Construct_Aircraft(_classid: number, _house: number): void {
+    throw new Untranslated('AircraftClass::AircraftClass')
+  }
+
+  Destruct_Aircraft(): void {
+    throw new Untranslated('AircraftClass::~AircraftClass')
   }
 }

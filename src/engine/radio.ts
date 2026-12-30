@@ -51,4 +51,12 @@ export class RadioClass extends MissionClass {
   override Limbo(): boolean {
     throw new Untranslated('RadioClass::Limbo')
   }
+
+  Construct_Radio(_rtti: number, _id: number): void {
+    throw new Untranslated('RadioClass::RadioClass')
+  }
+
+  Destruct_Radio(): void {
+    throw new Untranslated('RadioClass::~RadioClass')
+  }
 }

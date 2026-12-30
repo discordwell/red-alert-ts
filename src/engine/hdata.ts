@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: HDATA.CPP and its header.
 
-import { AbstractTypeClass, CCINIClass, Untranslated, type fixed } from './all.ts'
+import { AbstractTypeClass, CCINIClass, Untranslated, HouseTypes, type fixed } from './all.ts'
 
 export class HouseTypeClass extends AbstractTypeClass {
   House: number = 0
@@ -56,5 +56,27 @@ export class HouseTypeClass extends AbstractTypeClass {
 
   Read_INI(_ini: CCINIClass): boolean {
     throw new Untranslated('HouseTypeClass::Read_INI')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks HouseTypes.Avail() first. */
+  static New(house: number, ini: string, fullname: number, ext: string, lemon: number, remapcolor: number, prefix: number): HouseTypeClass | null {
+    const object = HouseTypes.Allocate()
+    if (object === null) return null
+    object.Construct_HouseType(house, ini, fullname, ext, lemon, remapcolor, prefix)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_HouseType()
+    HouseTypes.Free(this)
+  }
+
+  Construct_HouseType(_house: number, _ini: string, _fullname: number, _ext: string, _lemon: number, _remapcolor: number, _prefix: number): void {
+    throw new Untranslated('HouseTypeClass::HouseTypeClass')
+  }
+
+  Destruct_HouseType(): void {
+    throw new Untranslated('HouseTypeClass::~HouseTypeClass')
   }
 }

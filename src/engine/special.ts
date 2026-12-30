@@ -35,3 +35,11 @@ export class SpecialClass {
     throw new Untranslated('SpecialClass::Init')
   }
 }
+
+export function Special_Dialog(_simple?: boolean): void {
+  throw new Untranslated('Special_Dialog')
+}
+
+export function Fetch_Password(_caption: number, _message: number, _btext?: number): string {
+  throw new Untranslated('Fetch_Password')
+}

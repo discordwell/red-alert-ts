@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: VESSEL.CPP and its header.
 
-import { BulletClass, CCINIClass, CDTimerClass, DriveClass, FacingClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, type CCPtr, type Ref } from './all.ts'
+import { BulletClass, CCINIClass, CDTimerClass, DriveClass, FacingClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, Vessels, type CCPtr, type Ref } from './all.ts'
 
 export class VesselClass extends DriveClass {
   Class: CCPtr = -1
@@ -96,7 +96,7 @@ export class VesselClass extends DriveClass {
     throw new Untranslated('VesselClass::Draw_It')
   }
 
-  override Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  override Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('VesselClass::Overlap_List')
   }
 
@@ -120,7 +120,7 @@ export class VesselClass extends DriveClass {
     throw new Untranslated('VesselClass::Assign_Destination')
   }
 
-  Take_Damage_Int_Int_Warheadtype_Techno_Int(_damage: Ref<number>, _distance: number, _warhead: number, _source?: TechnoClass | null, _forced?: number): number {
+  override Take_Damage_Int_Int_Warheadtype_Techno_Bool(_damage: Ref<number>, _distance: number, _warhead: number, _source?: TechnoClass | null, _forced?: boolean): number {
     throw new Untranslated('VesselClass::Take_Damage')
   }
 
@@ -166,5 +166,29 @@ export class VesselClass extends DriveClass {
 
   static INI_Name(): string {
     throw new Untranslated('VesselClass::INI_Name')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Vessels.Avail() first. */
+  static New(classid: number, house: number): VesselClass | null {
+    const object = Vessels.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Vessel(classid, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Vessel()
+    this.IsActive = false
+    Vessels.Free(this)
+  }
+
+  Construct_Vessel(_classid: number, _house: number): void {
+    throw new Untranslated('VesselClass::VesselClass')
+  }
+
+  Destruct_Vessel(): void {
+    throw new Untranslated('VesselClass::~VesselClass')
   }
 }

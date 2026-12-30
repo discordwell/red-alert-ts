@@ -53,6 +53,14 @@ export class AbstractTypeClass {
   Get_Ownable(): number {
     throw new Untranslated('AbstractTypeClass::Get_Ownable')
   }
+
+  Construct_AbstractType(_rtti: number, _id: number, _name: number, _ini: string): void {
+    throw new Untranslated('AbstractTypeClass::AbstractTypeClass')
+  }
+
+  Destruct_AbstractType(): void {
+    throw new Untranslated('AbstractTypeClass::~AbstractTypeClass')
+  }
 }
 
 export class ObjectTypeClass extends AbstractTypeClass {
@@ -107,11 +115,11 @@ export class ObjectTypeClass extends AbstractTypeClass {
     throw new Untranslated('ObjectTypeClass::Create_One_Of')
   }
 
-  Occupy_List(_placement?: boolean): Int16Array | null {
+  Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('ObjectTypeClass::Occupy_List')
   }
 
-  Overlap_List_Void(): Int16Array | null {
+  Overlap_List_Void(): readonly number[] {
     throw new Untranslated('ObjectTypeClass::Overlap_List')
   }
 
@@ -129,6 +137,14 @@ export class ObjectTypeClass extends AbstractTypeClass {
 
   Get_Radar_Data(): unknown {
     throw new Untranslated('ObjectTypeClass::Get_Radar_Data')
+  }
+
+  Construct_ObjectType(_rtti: number, _id: number, _is_sentient: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _is_footprint: boolean, _fullname: number, _name: string): void {
+    throw new Untranslated('ObjectTypeClass::ObjectTypeClass')
+  }
+
+  Destruct_ObjectType(): void {
+    throw new Untranslated('ObjectTypeClass::~ObjectTypeClass')
   }
 }
 
@@ -214,5 +230,13 @@ export class TechnoTypeClass extends ObjectTypeClass {
 
   Read_INI(_ini: CCINIClass): boolean {
     throw new Untranslated('TechnoTypeClass::Read_INI')
+  }
+
+  Construct_TechnoType(_rtti: number, _id: number, _name: number, _ininame: string, _remap: number, _verticaloffset: number, _primaryoffset: number, _primarylateral: number, _secondaryoffset: number, _secondarylateral: number, _is_nominal: boolean, _is_stealthy: boolean, _is_selectable: boolean, _is_legal_target: boolean, _is_insignificant: boolean, _is_immune: boolean, _is_theater: boolean, _is_turret_equipped: boolean, _is_remappable: boolean, _is_footprint: boolean, _rotation: number, _speed: number): void {
+    throw new Untranslated('TechnoTypeClass::TechnoTypeClass')
+  }
+
+  Destruct_TechnoType(): void {
+    throw new Untranslated('TechnoTypeClass::~TechnoTypeClass')
   }
 }

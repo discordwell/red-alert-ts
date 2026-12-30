@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: TRIGGER.CPP and its header.
 
-import { ObjectClass, TDEventClass, Untranslated, type CCPtr } from './all.ts'
+import { ObjectClass, TDEventClass, Untranslated, TriggerTypeClass, Triggers, type CCPtr } from './all.ts'
 
 export class TriggerClass {
   RTTI: number = 0
@@ -57,4 +57,32 @@ export class TriggerClass {
   Name(): string {
     throw new Untranslated('TriggerClass::Name')
   }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Triggers.Avail() first. */
+  static New(trigtype?: TriggerTypeClass | null): TriggerClass | null {
+    const object = Triggers.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Trigger(trigtype)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_Trigger()
+    this.IsActive = false
+    Triggers.Free(this)
+  }
+
+  Construct_Trigger(_trigtype?: TriggerTypeClass | null): void {
+    throw new Untranslated('TriggerClass::TriggerClass')
+  }
+
+  Destruct_Trigger(): void {
+    throw new Untranslated('TriggerClass::~TriggerClass')
+  }
+}
+
+export function Find_Or_Make(_trigtype: TriggerTypeClass | null): TriggerClass | null {
+  throw new Untranslated('Find_Or_Make')
 }

@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: BBDATA.CPP and its header.
 
-import { CCINIClass, HouseClass, ObjectClass, ObjectTypeClass, Untranslated } from './all.ts'
+import { CCINIClass, HouseClass, ObjectClass, ObjectTypeClass, Untranslated, BulletTypes } from './all.ts'
 
 export class BulletTypeClass extends ObjectTypeClass {
   IsHigh: boolean = false
@@ -70,5 +70,27 @@ export class BulletTypeClass extends ObjectTypeClass {
 
   override Create_One_Of(_arg0: HouseClass | null): ObjectClass | null {
     throw new Untranslated('BulletTypeClass::Create_One_Of')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks BulletTypes.Avail() first. */
+  static New(name: string): BulletTypeClass | null {
+    const object = BulletTypes.Allocate()
+    if (object === null) return null
+    object.Construct_BulletType(name)
+    return object
+  }
+
+  /** C++ delete. */
+  Delete(): void {
+    this.Destruct_BulletType()
+    BulletTypes.Free(this)
+  }
+
+  Construct_BulletType(_name: string): void {
+    throw new Untranslated('BulletTypeClass::BulletTypeClass')
+  }
+
+  Destruct_BulletType(): void {
+    throw new Untranslated('BulletTypeClass::~BulletTypeClass')
   }
 }

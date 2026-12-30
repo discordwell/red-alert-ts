@@ -169,11 +169,11 @@ export class ObjectClass extends AbstractClass {
     throw new Untranslated('ObjectClass::Render')
   }
 
-  Occupy_List(_placement?: boolean): Int16Array | null {
+  Occupy_List(_placement?: boolean): readonly number[] {
     throw new Untranslated('ObjectClass::Occupy_List')
   }
 
-  Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('ObjectClass::Overlap_List')
   }
 
@@ -283,5 +283,13 @@ export class ObjectClass extends AbstractClass {
 
   Move(_arg0: number): void {
     throw new Untranslated('ObjectClass::Move')
+  }
+
+  Construct_Object(_rtti: number, _id: number): void {
+    throw new Untranslated('ObjectClass::ObjectClass')
+  }
+
+  Destruct_Object(): void {
+    throw new Untranslated('ObjectClass::~ObjectClass')
   }
 }

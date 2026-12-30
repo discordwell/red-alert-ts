@@ -202,7 +202,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::Cell_Shadow')
   }
 
-  Text_Overlap_List(_text: string, _x: number, _y: number): Int16Array | null {
+  Text_Overlap_List(_text: string, _x: number, _y: number): readonly number[] {
     throw new Untranslated('DisplayClass::Text_Overlap_List')
   }
 

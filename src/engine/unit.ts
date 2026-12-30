@@ -18,7 +18,7 @@
 
 // Translated to TypeScript and changed: UNIT.CPP and its header.
 
-import { BulletClass, CCINIClass, CDTimerClass, DriveClass, FacingClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, type CCPtr, type Ref, type fixed } from './all.ts'
+import { BulletClass, CCINIClass, CDTimerClass, DriveClass, FacingClass, ObjectClass, ObjectTypeClass, RadioClass, TechnoClass, Untranslated, Units, type CCPtr, type Ref, type fixed } from './all.ts'
 
 export class UnitClass extends DriveClass {
   Class: CCPtr = -1
@@ -133,7 +133,7 @@ export class UnitClass extends DriveClass {
     throw new Untranslated('UnitClass::Unlimbo')
   }
 
-  override Overlap_List_Bool(_redraw?: boolean): Int16Array | null {
+  override Overlap_List_Bool(_redraw?: boolean): readonly number[] {
     throw new Untranslated('UnitClass::Overlap_List')
   }
 
@@ -271,5 +271,29 @@ export class UnitClass extends DriveClass {
 
   static INI_Name(): string {
     throw new Untranslated('UnitClass::INI_Name')
+  }
+
+  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks Units.Avail() first. */
+  static New(classid: number, house: number): UnitClass | null {
+    const object = Units.Allocate()
+    if (object === null) return null
+    object.IsActive = true
+    object.Construct_Unit(classid, house)
+    return object
+  }
+
+  /** C++ delete. */
+  override Delete(): void {
+    this.Destruct_Unit()
+    this.IsActive = false
+    Units.Free(this)
+  }
+
+  Construct_Unit(_classid: number, _house: number): void {
+    throw new Untranslated('UnitClass::UnitClass')
+  }
+
+  Destruct_Unit(): void {
+    throw new Untranslated('UnitClass::~UnitClass')
   }
 }
