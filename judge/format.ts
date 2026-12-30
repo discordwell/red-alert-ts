@@ -152,12 +152,11 @@ export class RecordWriter {
   }
 
   row(kind: Kind, id: number, values: readonly (number | boolean)[]): void {
-    const now = values.map((value) => Number(value) | 0)
-    let rows = this.last.get(kind)
-    if (!rows) this.last.set(kind, (rows = new Map()))
+    const rows = inside(this.last, kind, () => new Map())
     const old = rows.get(id)
+    if (old && values.every((value, i) => (Number(value) | 0) === old[i])) return
+    const now = values.map((value) => Number(value) | 0)
     const changed = this.fields[kind]!.flatMap((field, i) => (old && old[i] === now[i] ? [] : [`${field}=${now[i]}`]))
-    if (changed.length === 0) return
     rows.set(id, now)
     this.out(`${kind} ${id} ${changed.join(' ')}\n`)
   }
