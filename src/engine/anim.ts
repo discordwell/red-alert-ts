@@ -24,6 +24,7 @@ import {
   Fixed_Minus, Fixed_Plus, Fixed_To_Int, G, GAME_NORMAL, HOUSE_NONE, LAYER_AIR, LAYER_GROUND, LAYER_SURFACE, Logic, MAP_CELL_W, MARK_CHANGE, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, Map,
   ObjectClass, ObjectTypeClass, Options, Percent_Chance, REFRESH_EOL, RESULT_DESTROYED, RTTI_ANIM, RTTI_BUILDING, Random_Pick, Rule, SMUDGE_CRATER1, SMUDGE_SCORCH1, SMUDGE_SCORCH6, STRUCT_MSLO,
   Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect_Coordinate, StageClass, TARGET_NONE, Target_Legal, TechnoClass, Untranslated, WARHEAD_FIRE, Wide_Area_Damage, XYP_Coord, fixed, type CCPtr,
+  type LayerClass, type LogicClass,
 } from './all.ts'
 import { Get_Build_Frame_Count } from '../formats/keyframe.ts'
 
@@ -534,8 +535,9 @@ export class AnimClass extends ObjectClass {
     let building: TechnoClass | null = null
     let backup: TechnoClass | null = null
     if (ownerhouse !== HOUSE_NONE) {
-      for (let index = 0; index < Logic.Count(); index++) {
-        const obj = Logic.Objects[index]!
+      const logic = Logic as LogicClass & LayerClass<ObjectClass> // Plain Logic will do once LogicClass has its base on main.
+      for (let index = 0; index < logic.Count(); index++) {
+        const obj = logic.Objects[index]!
 
         if (obj.Is_Techno() && obj.Owner() === ownerhouse) {
           backup = obj as TechnoClass
