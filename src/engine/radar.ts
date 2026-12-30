@@ -120,17 +120,9 @@ export class RTacticalClass extends GadgetClass {
               break
 
             default:
-              action = ACTION_NONE
+              action = ACTION_NOMOVE
               object = null
               break
-          }
-
-          if (action === ACTION_NONE) {
-            if (object && object.IsSelected) {
-              object = null
-            } else {
-              action = ACTION_NOMOVE
-            }
           }
 
           if (flags & GadgetClass_RIGHTPRESS) {
@@ -261,66 +253,35 @@ export class RadarClass extends DisplayClass {
     }
   }
 
-  /** 0 turns the radar off, 1 on, both with their animation. 2 and 3 do so at once, 4 takes it away, -1 changes to the other state. Returns whether it was on. */
+  /** 0 turns the radar off, 1 on, both with their animation. 3 turns it on at once, and 4 takes it away. Returns whether it was on. */
   Radar_Activate(control: number): boolean {
     const old = this.IsRadarActive
 
     switch (control) {
-      case -1:
-        if (!this.IsRadarActive) {
-          this.Radar_Activate(1)
-        } else {
-          this.Radar_Activate(0)
-        }
-        break
-
       case 0:
-        if (Map.IsSidebarActive) {
-          if (this.IsRadarActive && !this.IsRadarDeactivating) {
-            Sound_Effect(VOC_RADAR_OFF)
-            this.IsRadarDeactivating = true
-            this.IsRadarActive = false
-            if (this.IsRadarActivating) {
-              this.IsRadarActivating = false
-            } else {
-              this.RadarAnimFrame = RADAR_ACTIVATED_FRAME
-            }
-          }
-        } else {
-          this.Radar_Activate(2)
+        if (this.IsRadarActive && !this.IsRadarDeactivating) {
+          Sound_Effect(VOC_RADAR_OFF)
+          this.IsRadarDeactivating = true
+          this.IsRadarActive = false
+          this.RadarAnimFrame = RADAR_ACTIVATED_FRAME
         }
         return old
 
       case 1:
-        if (Map.IsSidebarActive) {
-          if (!this.IsRadarActivating && !this.IsRadarActive) {
-            Sound_Effect(VOC_RADAR_ON)
-            this.IsRadarActivating = true
-            if (this.IsRadarDeactivating) {
-              this.IsRadarDeactivating = false
+        if (!this.IsRadarActivating && !this.IsRadarActive) {
+          Sound_Effect(VOC_RADAR_ON)
+          this.IsRadarActivating = true
+          if (this.IsRadarDeactivating) {
+            this.IsRadarDeactivating = false
+          } else {
+            if (this.DoesRadarExist) {
+              this.RadarAnimFrame = MAX_RADAR_FRAMES
             } else {
-              if (this.DoesRadarExist) {
-                this.RadarAnimFrame = MAX_RADAR_FRAMES
-              } else {
-                this.RadarAnimFrame = 0
-              }
+              this.RadarAnimFrame = 0
             }
           }
-        } else {
-          this.Radar_Activate(3)
         }
         return old
-
-      case 2:
-        if (Session.Type === GAME_NORMAL) {
-          SidebarClass.Zoom.Disable()
-        } else {
-          SidebarClass.Zoom.Enable()
-        }
-        this.IsRadarActive = false
-        this.IsRadarActivating = false
-        this.IsRadarDeactivating = false
-        break
 
       case 3:
         if (Session.Type === GAME_NORMAL && this.Is_Zoomable()) {
@@ -338,9 +299,6 @@ export class RadarClass extends DisplayClass {
         this.DoesRadarExist = false
         this.Flag_To_Redraw(false)
         this.IsToRedraw_Radar = true
-        break
-
-      default:
         break
     }
 
@@ -665,10 +623,6 @@ export class RadarClass extends DisplayClass {
     }
   }
 
-  Radar_Position(): number {
-    return this.RadarCell
-  }
-
   override Set_Map_Dimensions(x: number, y: number, w: number, h: number): void {
     this.Set_Radar_Position(XY_Cell(x, y))
     super.Set_Map_Dimensions(x, y, w, h)
@@ -735,7 +689,7 @@ export class RadarClass extends DisplayClass {
       house = firsthouse
     }
 
-    if (house < firsthouse) house = firsthouse
+    if (house < firsthouse) house = firsthouse // The last game was a mission, and the radar showed the house of a spy.
 
     while (house < maxhouse && !tospy) {
       const hptr = HouseClass.As_Pointer(house)
@@ -781,9 +735,5 @@ export class RadarClass extends DisplayClass {
   Get_Jammed(): boolean {
     if (G.PlayerPtr!.IsGPSActive) return false
     return this.IsRadarJammed
-  }
-
-  override Flag_Cell(cell: number): void {
-    super.Flag_Cell(cell)
   }
 }

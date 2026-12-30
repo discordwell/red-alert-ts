@@ -91,11 +91,6 @@ export class MouseClass extends ScrollClass {
     this.Override_Mouse_Shape(this.NormalMouseShape, false)
   }
 
-  /** A pointer without a small version is then shown as MOUSE_NORMAL, until the shape is set again. */
-  override Mouse_Small(wsmall: boolean): void {
-    this.IsSmall = wsmall
-  }
-
   /** Returns whether the pointer changed. Its animation then starts anew. */
   override Override_Mouse_Shape(mouse: number, wsmall = false): boolean {
     /*
@@ -113,9 +108,5 @@ export class MouseClass extends ScrollClass {
       return true
     }
     return false
-  }
-
-  override Get_Mouse_Shape(): number {
-    return this.NormalMouseShape
   }
 }

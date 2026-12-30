@@ -44,11 +44,8 @@ export function fixed(value: number, denominator?: number): fixed {
 }
 
 export const _1_2 = fixed(1, 2)
-export const _1_3 = fixed(1, 3)
 export const _1_4 = fixed(1, 4)
 export const _3_4 = fixed(3, 4)
-export const _2_3 = fixed(2, 3)
-
 function atoi(text: string): number {
   const [, sign, digits] = /^\s*([+-]?)(\d*)/.exec(text)!
   let value = 0

@@ -23,7 +23,7 @@ import {
   CRATE_ARMOR, CRATE_CLOAK, CRATE_COUNT, CRATE_DARKNESS, CRATE_EXPLOSION, CRATE_FIREPOWER, CRATE_FIRST, CRATE_HEAL_BASE, CRATE_ICBM, CRATE_INVULN, CRATE_MONEY,
   CRATE_NAPALM, CRATE_PARA_BOMB, CRATE_REVEAL, CRATE_SONAR, CRATE_SPEED, CRATE_SQUAD, CRATE_TIMEQUAKE, CRATE_UNIT, CRATE_VORTEX, ChronalVortex, Coord_Add,
   Coord_Fraction, Coord_Mid, Coord_Scatter, Coord_Whole, Coord_X, Coord_Y, CrateAnims, CrateData, CrateShares, Detach_This_From_All, DisplayClass, Distance, Explosion_Damage,
-  FACING_COUNT, FACING_E, FACING_FIRST, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_W, Fixed_Times, FootClass, G, GAME_INTERNET, GAME_NORMAL, Ground,
+  FACING_COUNT, FACING_E, FACING_FIRST, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_W, Fixed_Times, FootClass, G, GAME_NORMAL, Ground,
   HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NONE, HouseClass, HouseTypes, Houses, INFANTRY_COUNT, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_RENOVATOR,
   InfantryTypeClass, Int_Times_Fixed, Inverse, LAND_CLEAR, LAND_ROCK, LAND_TIBERIUM, LAYER_GROUND, Logic, MAP_CELL_TOTAL, MARK_CHANGE,
   MZONEF_CRUSHER, MZONEF_NORMAL, MZONE_COUNT, MZONE_CRUSHER, MZONE_DESTROYER, MZONE_NORMAL, Map, OVERLAY_BARBWIRE_WALL, OVERLAY_BRICK_WALL,
@@ -952,13 +952,6 @@ export class CellClass {
               break
           }
         }
-      }
-
-      /*
-      ** Keep track of the number of each type of crate found
-      */
-      if (Session.Type === GAME_INTERNET) {
-        house.TotalCrates!.Increment_Unit_Total(powerup)
       }
 
       /*

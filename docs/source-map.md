@@ -470,7 +470,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/filepcx` | PCX pictures (title) | browser | 34 | 2 | - | - |
 | `RA/writepcx` | Screenshots | dropped | 96 | 2 | SDLLIB/gbuffer, SDLLIB/buffer | conquer |
 | `RA/profile` | The older INI reader | dropped | 389 | 20 | ini, readline | expand |
-| `RA/utracker` | Counts units per house, only for the statistics packet. `HouseClass` increments it | dropped | 73 | 9 | - | house, techno, building, cell |
+| `RA/utracker` | Counts units per house, only for the statistics packet | dropped | 73 | 9 | - | house, techno, building, cell |
 
 ### Objects
 

@@ -245,14 +245,6 @@ export class ThemeClass {
     return ''
   }
 
-  /** Length of the song, in seconds. */
-  Track_Length(theme: number): number {
-    if (theme >>> 0 < THEME_COUNT) {
-      return ThemeClass._themes[theme]!.Duration
-    }
-    return 0
-  }
-
   Stop(): void {
     const sound = this.Sound()
     if (sound !== null && this.Current !== -1) {
@@ -318,14 +310,6 @@ export class ThemeClass {
     **	Since all tests passed, return with the "is allowed" flag.
     */
     return true
-  }
-
-  Is_Regular(theme: number): boolean {
-    return theme !== THEME_NONE && ThemeClass._themes[theme]!.Normal
-  }
-
-  Max_Themes(): number {
-    return THEME_COUNT
   }
 
   Fade_Out(): void {

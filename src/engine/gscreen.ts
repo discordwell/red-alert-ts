@@ -150,6 +150,4 @@ export class GScreenClass {
   }
 
   Revert_Mouse_Shape(): void {}
-
-  Mouse_Small(_wsmall: boolean): void {}
 }

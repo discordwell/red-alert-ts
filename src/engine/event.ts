@@ -24,14 +24,14 @@
 import {
   EventClass_ABANDON, EventClass_ALLY, EventClass_ANIMATION, EventClass_ARCHIVE, EventClass_DESTRUCT, EventClass_EMPTY, EventClass_EXIT,
   EventClass_GAMESPEED, EventClass_IDLE, EventClass_MEGAMISSION, EventClass_MEGAMISSION_F, EventClass_OPTIONS, EventClass_PLACE,
-  EventClass_PRIMARY, EventClass_PRODUCE, EventClass_REPAIR, EventClass_SAVEGAME, EventClass_SCATTER, EventClass_SELL, EventClass_SELLCELL,
-  EventClass_SPECIAL, EventClass_SPECIAL_PLACE, EventClass_SUSPEND,
-  HOUSE_NONE, MISSION_GUARD_AREA, MISSION_MOVE, MISSION_QMOVE, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_ANIM, RTTI_BUILDING, RTTI_BULLET,
-  RTTI_INFANTRY, RTTI_NONE, RTTI_OVERLAY, RTTI_SMUDGE, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, SDLG_OPTIONS, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
-  TARGET_NONE, THEME_NONE, TPF_6PT_GRAD, TPF_FULLSHADOW, TPF_USE_GRAD_PAL, TXT_SPECIAL_WARNING, VOX_CONTROL_EXIT,
-  Aircraft, AnimClass, Anims, BuildingClass, BuildingTypes, Buildings, Bullets, Coord_Cell, FootClass, Frame, G, HouseTypes, Houses, Infantry,
-  Map, ObjectClass, Options, Overlays, Session, Smudges, Speak, Special, SpecialClass, Stop_Speaking, Target_Kind, Target_Value, Teams,
-  TechnoClass, Terrains, Text_String, Theme, Units, Untranslated, VesselClass, Vessels,
+  EventClass_PRIMARY, EventClass_PRODUCE, EventClass_REPAIR, EventClass_SCATTER, EventClass_SELL, EventClass_SELLCELL,
+  EventClass_SPECIAL_PLACE, EventClass_SUSPEND,
+  HOUSE_NONE, MISSION_GUARD_AREA, MISSION_MOVE, MISSION_QMOVE, RADIO_OVER_OUT, RTTI_AIRCRAFT, RTTI_BUILDING,
+  RTTI_INFANTRY, RTTI_NONE, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL, SDLG_OPTIONS, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
+  TARGET_NONE, THEME_NONE, VOX_CONTROL_EXIT,
+  Aircraft, AnimClass, BuildingClass, BuildingTypes, Buildings, Coord_Cell, FootClass, Frame, G, HouseTypes, Houses, Infantry,
+  Map, ObjectClass, Options, Session, Speak, Stop_Speaking, Target_Kind, Target_Value, Teams,
+  TechnoClass, Terrains, Theme, Units, VesselClass, Vessels,
 } from './all.ts'
 
 /**
@@ -62,8 +62,6 @@ export class EventDataClass {
   AnimWhat = 0
   AnimOwner = 0
   AnimWhere = 0
-  /** Options.Data */
-  Special: SpecialClass | null = null
 }
 
 const To_Cell = (value: number): number => (value << 16) >> 16
@@ -86,10 +84,6 @@ function As_Any_Object(target: number): ObjectClass | null {
   const id = Target_Value(target)
   switch (Target_Kind(target)) {
     case RTTI_TERRAIN: return Terrains.Raw_Ptr(id)
-    case RTTI_SMUDGE: return Smudges.Raw_Ptr(id)
-    case RTTI_OVERLAY: return Overlays.Raw_Ptr(id)
-    case RTTI_BULLET: return Bullets.Raw_Ptr(id)
-    case RTTI_ANIM: return Anims.Raw_Ptr(id)
     default: return As_Any_Techno(target)
   }
 }
@@ -140,20 +134,6 @@ export class EventClass {
       case EventClass_DESTRUCT:
         Houses.Raw_Ptr(this.ID).Flag_To_Die()
         break
-
-      /*
-      **	Update the special control flags. This is necessary so that in a multiplay
-      **	game, all machines will agree on the rules. If these options change during
-      **	game play, then all players are informed that options have changed.
-      */
-      case EventClass_SPECIAL: {
-        Object.assign(Special, data.Special)
-        const house = Houses.Raw_Ptr(this.ID)
-        const txt = Text_String(TXT_SPECIAL_WARNING).replace('%s', () => house.Name())
-        Session.Messages.Add_Message(null, 0, txt, house.RemapColor, TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW, 1200)
-        Map.Flag_To_Redraw(false)
-        break
-      }
 
       /*
       **	Starts or stops repair on the specified object. This event is triggered by the
@@ -437,18 +417,6 @@ export class EventClass {
       case EventClass_GAMESPEED:
         Options.GameSpeed = data.Value
         break
-
-      /*
-      **	Save a multiplayer game (this event is only generated in multiplayer mode)
-      */
-      case EventClass_SAVEGAME:
-        throw new Untranslated('Save_Game')
-
-      /*
-      **	Default: do nothing.
-      */
-      default:
-        break
     }
   }
 }
@@ -539,11 +507,5 @@ export function EventClass_Int_Cell(type: number, id: number, cell: number): Eve
   const event = New_Event(type)
   event.Data.ID = id | 0
   event.Data.Cell = To_Cell(cell)
-  return event
-}
-
-export function EventClass_Special(special: SpecialClass): EventClass {
-  const event = New_Event(EventClass_SPECIAL)
-  event.Data.Special = Object.assign(new SpecialClass(), special)
   return event
 }

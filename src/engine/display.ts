@@ -20,7 +20,7 @@
 // The functions are in the order of DISPLAY.CPP. What only draws is not here: the icons of the ground, the shroud, the colour tables, the clipping window.
 
 import {
-  ACTION_AIR_STRIKE, ACTION_ATTACK, ACTION_CAPTURE, ACTION_CHRONO2, ACTION_CHRONOSPHERE, ACTION_DAMAGE, ACTION_ENTER, ACTION_GREPAIR, ACTION_GUARD_AREA, ACTION_HARVEST,
+  ACTION_ATTACK, ACTION_CAPTURE, ACTION_CHRONO2, ACTION_CHRONOSPHERE, ACTION_DAMAGE, ACTION_ENTER, ACTION_GREPAIR, ACTION_GUARD_AREA, ACTION_HARVEST,
   ACTION_HEAL, ACTION_IRON_CURTAIN, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_NO_DEPLOY, ACTION_NO_ENTER, ACTION_NO_GREPAIR, ACTION_NO_REPAIR, ACTION_NO_SELL,
   ACTION_NUKE_BOMB, ACTION_PARA_BOMB, ACTION_PARA_INFANTRY, ACTION_REPAIR, ACTION_SABOTAGE, ACTION_SELECT, ACTION_SELF, ACTION_SELL, ACTION_SELL_UNIT, ACTION_SPY_MISSION,
   ACTION_TOGGLE_SELECT, CLOAKED, DIR_E, DIR_N, DIR_S, DIR_W, EventClass_PLACE, EventClass_REPAIR, EventClass_SELL, EventClass_SELLCELL, EventClass_SPECIAL_PLACE, FACING_COUNT,
@@ -110,14 +110,9 @@ const NO_FORMATION = 0x80000000 | 0
 /** The MIX file of the theater that was read last. */
 let TheaterData: MixFileClass | null = null
 
-/** The pointer over a cell under the shroud. It must not tell what is there. */
+/** The pointer over a cell under the shroud. It must not tell what is there. The original has pointers for more actions, which nobody finds there. */
 function Mouse_Over_Shadow(action: number): number {
   switch (action) {
-    case ACTION_NO_DEPLOY: return MOUSE_NO_DEPLOY
-    case ACTION_NO_ENTER: return MOUSE_NO_ENTER
-    case ACTION_NO_GREPAIR: return MOUSE_NO_GREPAIR
-    case ACTION_DAMAGE: return MOUSE_NORMAL
-    case ACTION_GREPAIR: return MOUSE_NORMAL
     case ACTION_GUARD_AREA: return MOUSE_AREA_GUARD
     case ACTION_NONE: return MOUSE_NORMAL
     case ACTION_NO_SELL:
@@ -126,14 +121,11 @@ function Mouse_Over_Shadow(action: number): number {
     case ACTION_NO_REPAIR:
     case ACTION_REPAIR: return MOUSE_NO_REPAIR
     case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
-    case ACTION_AIR_STRIKE:
     case ACTION_PARA_BOMB:
     case ACTION_PARA_INFANTRY:
     case ACTION_SPY_MISSION:
     case ACTION_IRON_CURTAIN: return MOUSE_AIR_STRIKE
     case ACTION_CHRONOSPHERE: return MOUSE_CHRONO_SELECT
-    case ACTION_CHRONO2: return MOUSE_CHRONO_DEST
-    case ACTION_HEAL: return MOUSE_HEAL
     case ACTION_NOMOVE:
       if (CurrentObject.length && CurrentObject[0]!.What_Am_I() === RTTI_AIRCRAFT) return MOUSE_NO_MOVE
       return MOUSE_CAN_MOVE
@@ -170,7 +162,6 @@ function Mouse_Over_Clear(action: number, target: number): number {
     case ACTION_SELL_UNIT: return MOUSE_SELL_UNIT
     case ACTION_SELL: return MOUSE_SELL_BACK
     case ACTION_NUKE_BOMB: return MOUSE_NUCLEAR_BOMB
-    case ACTION_AIR_STRIKE:
     case ACTION_PARA_BOMB:
     case ACTION_PARA_INFANTRY:
     case ACTION_SPY_MISSION:
@@ -434,13 +425,6 @@ export class DisplayClass extends MapClass {
   **	The functions of DISPLAY.H.
   */
   Help_Text(_text: number, _x?: number, _y?: number, _color?: number, _quick?: boolean): void {}
-
-  /** Has no body in C++. MouseClass has the only one. */
-  Get_Mouse_Shape(): number {
-    throw new Error('DisplayClass::Get_Mouse_Shape is pure virtual')
-  }
-
-  Put_Place_Back(_techno: TechnoClass | null): void {}
 
   Is_Cell_Flagged(cell: number): boolean {
     return DisplayClass.CellRedraw[cell] === 1
@@ -1010,10 +994,6 @@ export class DisplayClass extends MapClass {
             this.Map_Cell(c, house)
           } else {
             cptr.IsVisible = true
-          }
-        } else {
-          if (shadow !== -2 && !cptr.IsMapped) {
-            this.Map_Cell(c, house)
           }
         }
       }
@@ -2016,7 +1996,7 @@ export class DisplayClass extends MapClass {
     Map.Set_Tactical_Position(Coord_Whole(Cell_Coord(As_CELL(Scen.Views[0]! - MAP_CELL_W * 4 * RESFACTOR - 5 * RESFACTOR))))
   }
 
-  /** 0 turns the sale of buildings off, 1 on, -1 to the other. */
+  /** 0 turns the sale of buildings off, -1 to the other. */
   Sell_Mode_Control(control: number): void {
     let mode = this.IsSellMode
     switch (control) {
@@ -2026,10 +2006,6 @@ export class DisplayClass extends MapClass {
 
       case -1:
         mode = !this.IsSellMode
-        break
-
-      case 1:
-        mode = true
         break
     }
 
@@ -2045,7 +2021,7 @@ export class DisplayClass extends MapClass {
     }
   }
 
-  /** 0 turns the repair of buildings off, 1 on, -1 to the other. */
+  /** 0 turns the repair of buildings off, -1 to the other. */
   Repair_Mode_Control(control: number): void {
     let mode = this.IsRepairMode
     switch (control) {
@@ -2055,10 +2031,6 @@ export class DisplayClass extends MapClass {
 
       case -1:
         mode = !this.IsRepairMode
-        break
-
-      case 1:
-        mode = true
         break
     }
 
@@ -2092,13 +2064,6 @@ export class DisplayClass extends MapClass {
       return 0x00800080
     }
     return Map.Array[Coord_Cell(coord)]!.Closest_Free_Spot(coord, any)
-  }
-
-  Is_Spot_Free(coord: number): boolean {
-    if (coord & HIGH_COORD_MASK) {
-      return true
-    }
-    return Map.Array[Coord_Cell(coord)]!.Is_Spot_Free(CellClass.Spot_Index(coord))
   }
 
   /** Centers the view on a coordinate, or without one on the middle of what is selected. */

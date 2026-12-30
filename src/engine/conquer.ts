@@ -24,12 +24,12 @@ import { Build_Frame, Get_Build_Frame_Count, Get_Build_Frame_Height, Get_Build_F
 import {
   Aircraft, AircraftTypeClass, Buildings, BuildingTypeClass, BuildingTypes, CELL_LEPTON_W, CRATE_COUNT, CRATE_FIRST, CRATE_MONEY, Cell_Coord, Cell_X,
   Cell_Y, ChronalVortex, Coord_Cell, Coord_Whole, CrateNames, CurrentObject, DIFF_EASY, DIFF_HARD, DIR_E, DIR_N, DIR_S, DIR_W, DisplayClass, Do_Lose,
-  Do_Restart, Do_Win, EventClass_ALLY, EventClass_IDLE, EventClass_Int, EventClass_Mission, EventClass_SCATTER, EventClass_Target, FACING_E, FACING_N,
-  FACING_NE, FACING_NONE, FACING_NW, FACING_S, FACING_SE, FACING_SW, FACING_W, FootClass, Frame, G, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_SOVIET,
+  Do_Restart, Do_Win, EventClass_ALLY, EventClass_IDLE, EventClass_Int, EventClass_Mission, EventClass_SCATTER, EventClass_Target,
+  FootClass, Frame, G, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_SOVIET,
   HOUSE_MULTI1, HOUSE_MULTI8, HOUSE_NONE, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryTypeClass, InfantryTypes, Is_Film_Available, KN_0, KN_1, KN_2, KN_3, KN_4,
-  KN_5, KN_6, KN_7, KN_8, KN_9, KN_ALT_BIT, KN_CTRL_BIT, KN_DOWN, KN_DOWNLEFT, KN_DOWNRIGHT, KN_LEFT, KN_NONE, KN_RIGHT, KN_SHIFT_BIT, KN_UP,
-  KN_UPLEFT, KN_UPRIGHT, Keyboard, LAYER_GROUND, Logic, MAP_CELL_W, MARK_CHANGE, MISSION_GUARD_AREA, MPH_LIGHT_SPEED, Map, NameOverride, ObjectClass,
-  Options, OutList, Queue_AI, Queue_Options, REFRESH_EOL, RESFACTOR, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY,
+  KN_5, KN_6, KN_7, KN_8, KN_9, KN_ALT_BIT, KN_CTRL_BIT, KN_NONE, KN_SHIFT_BIT,
+  Keyboard, LAYER_GROUND, Logic, MAP_CELL_W, MARK_CHANGE, MISSION_GUARD_AREA, MPH_LIGHT_SPEED, Map, NameOverride, ObjectClass,
+  Options, OutList, Queue_AI, Queue_Options, RESFACTOR, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY,
   RTTI_INFANTRYTYPE, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SDLG_NONE, SOURCE_COUNT, SOURCE_FIRST, SOURCE_NONE, SPEED_WHEEL,
   STRUCT_CONST, Scen, Score, Select_Game, Session, Set_Frame, SoundQueue, SourceName, Speak_AI, SystemStrings, THEATER_COUNT, THEATER_FIRST, THEATER_NONE,
   THEME_NONE, THEME_PICK_ANOTHER, TICKS_PER_SECOND, TIMER_SECOND, TXT_NONE, TeamMaxSpeed, TeamSpeed, TechnoTypeClass, Theaters, Theme, UNIT_MCV,
@@ -498,13 +498,6 @@ export function Source_From_Name(name: string | null): number {
   return SOURCE_NONE
 }
 
-export function Name_From_Source(source: number): string {
-  if (source >>> 0 < SOURCE_COUNT) {
-    return SourceName[source]!
-  }
-  return 'None'
-}
-
 /** TheaterType by its name. */
 export function Theater_From_Name(name: string | null): number {
   if (name !== null) {
@@ -519,37 +512,6 @@ export function Theater_From_Name(name: string | null): number {
 
 /** C++ `stricmp(a, b) == 0`. */
 const Same_Name = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
-
-/** FacingType of an arrow key. */
-export function KN_To_Facing(input: number): number {
-  input &= ~(KN_ALT_BIT | KN_SHIFT_BIT | KN_CTRL_BIT)
-  switch (input) {
-    case KN_LEFT:
-      return FACING_W
-
-    case KN_RIGHT:
-      return FACING_E
-
-    case KN_UP:
-      return FACING_N
-
-    case KN_DOWN:
-      return FACING_S
-
-    case KN_UPLEFT:
-      return FACING_NW
-
-    case KN_UPRIGHT:
-      return FACING_NE
-
-    case KN_DOWNLEFT:
-      return FACING_SW
-
-    case KN_DOWNRIGHT:
-      return FACING_SE
-  }
-  return FACING_NONE
-}
 
 /** How long the current tick is shown, in sixtieths of a second. The original waits so long in Sync_Delay. It changes nothing in the game. */
 export let FrameTimer = 0
@@ -1087,17 +1049,6 @@ export function Shake_The_Screen(shakes: number): void {
   Map.Take_Back_Page()
   Interludes.push({ What: 'Shake', Time: shakes + shakes })
 }
-
-/** Copies a list of cells with the mark of its end, but no more than `len` entries. */
-export function List_Copy(source: readonly number[], len: number, dest: number[]): void {
-  for (let index = 0; index < len; index++) {
-    dest[index] = source[index]!
-    if (dest[index] === REFRESH_EOL) break
-  }
-}
-
-/** Both expansions count as installed. Their files may be missing all the same. */
-export const Is_Counterstrike_Installed = (): boolean => true
 export const Is_Aftermath_Installed = (): boolean => true
 
 /**

@@ -131,20 +131,4 @@ export class ScrollClass extends HelpClass {
 
     super.AI(input, x, y)
   }
-
-  /** Sets IsAutoScroll, or turns it over with -1. Returns what it was. */
-  Set_Autoscroll(control: number): boolean {
-    const old = this.IsAutoScroll
-
-    switch (control) {
-      case -1:
-        this.IsAutoScroll = !this.IsAutoScroll
-        break
-
-      default:
-        this.IsAutoScroll = (control & 1) !== 0
-        break
-    }
-    return old
-  }
 }

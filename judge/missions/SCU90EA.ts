@@ -270,6 +270,16 @@ export default function* play(hand: Hand): Generator<void> {
   yield* hand.on(Cell(30, 24))
   yield* hand.wait(60)
 
+  // A button of the sidebar goes up while the pointer is beside it, and does nothing if it is let go there
+  const { X, Y } = ra.StripClass.DownButton[0]!
+  yield* hand.move(X + 8, Y + 8)
+  yield* hand.press(KN_LMOUSE)
+  for (const y of [Y + 8, Y - 40, Y + 8, Y - 40]) {
+    yield* hand.move(X + 8, y)
+    yield* hand.wait(6)
+  }
+  yield* hand.release(KN_LMOUSE)
+
   // A power plant at the edge of the view, where the outline of a new building stops, and then where there is room for it
   yield* hand.icon(ra.RTTI_BUILDINGTYPE, ra.STRUCT_POWER)
   while (!ra.Factories.Count() || !ra.Factories.Ptr(0).Has_Completed()) yield

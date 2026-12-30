@@ -40,10 +40,6 @@ export class LinkClass {
     return this.Next
   }
 
-  Get_Prev(): LinkClass | null {
-    return this.Prev
-  }
-
   Head_Of_List(): LinkClass {
     let link: LinkClass = this
     while (link.Prev) {
@@ -60,40 +56,6 @@ export class LinkClass {
       if (link === this) break // Safety check
     }
     return link
-  }
-
-  /** Puts this one behind `list`, and returns the head. */
-  Add(list: LinkClass): LinkClass {
-    /*
-    **	Save ptr to next gadget.
-    */
-    const ptr = list.Next
-
-    /*
-    **	Link myself in after 'list'.
-    */
-    list.Next = this
-    this.Prev = list
-
-    /*
-    **	Link myself to next gadget, if there is one.
-    */
-    this.Next = ptr
-    if (ptr) {
-      ptr.Prev = this
-    }
-
-    return this.Head_Of_List()
-  }
-
-  Add_Head(list: LinkClass): LinkClass {
-    const ptr = list.Head_Of_List()
-
-    ptr.Prev = this
-    this.Next = ptr
-    this.Prev = null
-
-    return this
   }
 
   Add_Tail(list: LinkClass): LinkClass {
@@ -138,9 +100,6 @@ export class GadgetClass extends LinkClass {
   /** The list that Input went through last. */
   static LastList: GadgetClass | null = null
 
-  /** The one that gets all keys. */
-  static Focused: GadgetClass | null = null
-
   static ColorScheme: { Color: number } = { Color: 0 }
 
   X: number
@@ -165,27 +124,6 @@ export class GadgetClass extends LinkClass {
     if (this.IsSticky) {
       this.Flags |= GadgetClass_LEFTPRESS | GadgetClass_LEFTRELEASE
     }
-  }
-
-  /** The destructor: nothing may point to this one any more. */
-  Delete(): void {
-    if (this.Has_Focus()) {
-      this.Clear_Focus()
-    }
-
-    if (this === GadgetClass.StuckOn) {
-      GadgetClass.StuckOn = null
-    }
-
-    if (this === GadgetClass.LastList) {
-      GadgetClass.LastList = null
-    }
-
-    if (this === GadgetClass.Focused) {
-      GadgetClass.Focused = null
-    }
-
-    this.Remove()
   }
 
   static Set_Color_Scheme(scheme: { Color: number }): void {
@@ -224,55 +162,19 @@ export class GadgetClass extends LinkClass {
   Enable(): void {
     this.IsDisabled = false
     this.IsToRepaint = true
-    this.Clear_Focus()
   }
 
   Disable(): void {
     this.IsDisabled = true
     this.IsToRepaint = true
-    this.Clear_Focus()
   }
-
-  Get_ID(): number {
-    return 0
-  }
-
-  Flag_List_To_Redraw(): void {
-    GadgetClass.LastList = null
-  }
-
-  Peer_To_Peer(_flags: number, _key: Ref<number>, _whom: ControlClass): void {}
 
   override Remove(): GadgetClass | null {
-    this.Clear_Focus()
     return super.Remove() as GadgetClass | null
   }
 
   override Get_Next(): GadgetClass | null {
     return super.Get_Next() as GadgetClass | null
-  }
-
-  override Get_Prev(): GadgetClass | null {
-    return super.Get_Prev() as GadgetClass | null
-  }
-
-  Delete_List(): void {
-    let g: GadgetClass | null = this
-
-    /*
-    **	Move to head of the list.
-    */
-    while (g.Get_Prev()) {
-      g = g.Get_Prev()!
-    }
-
-    while (g) {
-      g.Clear_Focus()
-
-      const temp: GadgetClass = g
-      g = g.Get_Next()
-      temp.Delete()
-    }
   }
 
   /** Returns whether the heir has to draw. */
@@ -322,7 +224,6 @@ export class GadgetClass extends LinkClass {
       GadgetClass.LastList = this
       forced = true
       GadgetClass.StuckOn = null
-      GadgetClass.Focused = null
     }
 
     /*
@@ -412,62 +313,38 @@ export class GadgetClass extends LinkClass {
       ;(GadgetClass.StuckOn ?? oldstuck).Draw_Me(false)
     } else {
       /*
-      **	If there is a gadget that has the keyboard focus, then route all keyboard
-      **	events to it.
+      **	Sweep through all the buttons in the chain and pass the current button state
+      **	and keyboard input data to them. These routines will detect whether they should
+      **	perform some action and return a flag to this effect. They also have the option
+      **	of changing the key value so that an appropriate return value is use for this
+      **	processing routine.
       */
-      if (GadgetClass.Focused && flags & GadgetClass_KEYBOARD) {
-        GadgetClass.Focused.Draw_Me(false)
-        GadgetClass.Focused.Clicked_On(key, flags, mousex, mousey)
-        GadgetClass.Focused?.Draw_Me(false)
-      } else {
+      let next_button: GadgetClass | null = this
+      while (next_button !== null) {
         /*
-        **	Sweep through all the buttons in the chain and pass the current button state
-        **	and keyboard input data to them. These routines will detect whether they should
-        **	perform some action and return a flag to this effect. They also have the option
-        **	of changing the key value so that an appropriate return value is use for this
-        **	processing routine.
+        **	Maybe redraw the button if it needs to or is being forced to redraw.
         */
-        let next_button: GadgetClass | null = this
-        while (next_button !== null) {
+        next_button.Draw_Me(forced)
+
+        if (!next_button.IsDisabled) {
           /*
-          **	Maybe redraw the button if it needs to or is being forced to redraw.
+          **	Process this button. If the button was recognized and action was
+          **	performed, then bail from further processing (speed reasons?).
           */
-          next_button.Draw_Me(forced)
-
-          if (!next_button.IsDisabled) {
+          if (next_button.Clicked_On(key, flags, mousex, mousey)) {
             /*
-            **	Process this button. If the button was recognized and action was
-            **	performed, then bail from further processing (speed reasons?).
+            **	Some buttons will require repainting when they perform some action.
+            **	Do so at this time.
             */
-            if (next_button.Clicked_On(key, flags, mousex, mousey)) {
-              /*
-              **	Some buttons will require repainting when they perform some action.
-              **	Do so at this time.
-              */
-              next_button.Draw_Me(false)
-              break
-            }
+            next_button.Draw_Me(false)
+            break
           }
-
-          next_button = next_button.Get_Next()
         }
+
+        next_button = next_button.Get_Next()
       }
     }
     return key.Value
-  }
-
-  Extract_Gadget(id: number): ControlClass | null {
-    let g: GadgetClass | null = this
-
-    if (id !== 0) {
-      while (g !== null) {
-        if (g.Get_ID() === id) {
-          return g as ControlClass
-        }
-        g = g.Get_Next()
-      }
-    }
-    return null
   }
 
   Flag_To_Redraw(): void {
@@ -484,26 +361,6 @@ export class GadgetClass extends LinkClass {
     }
   }
 
-  Set_Focus(): void {
-    if (GadgetClass.Focused) {
-      GadgetClass.Focused.Flag_To_Redraw()
-      GadgetClass.Focused.Clear_Focus()
-    }
-    this.Flags |= GadgetClass_KEYBOARD
-    GadgetClass.Focused = this
-  }
-
-  Clear_Focus(): void {
-    if (GadgetClass.Focused === this) {
-      this.Flags &= ~GadgetClass_KEYBOARD
-      GadgetClass.Focused = null
-    }
-  }
-
-  Has_Focus(): boolean {
-    return this === GadgetClass.Focused
-  }
-
   Is_List_To_Redraw(): boolean {
     let gadget: GadgetClass | null = this
 
@@ -515,23 +372,11 @@ export class GadgetClass extends LinkClass {
     }
     return false
   }
-
-  Is_To_Redraw(): boolean {
-    return this.IsToRepaint
-  }
-
-  Set_Position(x: number, y: number): void {
-    this.X = x
-    this.Y = y
-  }
 }
 
 /** A gadget with a number, which Input returns when something happens to it. */
 export class ControlClass extends GadgetClass {
   ID: number
-
-  /** Another gadget that hears of every Action of this one. */
-  Peer: GadgetClass | null = null
 
   constructor(id: number, x: number, y: number, w: number, h: number, flags = GadgetClass_LEFTPRESS | GadgetClass_RIGHTPRESS, sticky = false) {
     super(x, y, w, h, flags, sticky)
@@ -551,30 +396,7 @@ export class ControlClass extends GadgetClass {
       }
     }
 
-    /*
-    **	If there is a peer link established, inform that gadget of this
-    **	action call.
-    */
-    if (this.Peer) {
-      this.Peer.Peer_To_Peer(flags, key, this)
-    }
-
     return super.Action(flags, key)
-  }
-
-  override Draw_Me(forced = false): boolean {
-    if (this.Peer) {
-      this.Peer.Draw_Me()
-    }
-    return super.Draw_Me(forced)
-  }
-
-  Make_Peer(gadget: GadgetClass): void {
-    this.Peer = gadget
-  }
-
-  override Get_ID(): number {
-    return this.ID
   }
 }
 
@@ -589,11 +411,6 @@ export class ToggleClass extends ControlClass {
 
   constructor(id: number, x: number, y: number, w: number, h: number) {
     super(id, x, y, w, h, GadgetClass_LEFTPRESS | GadgetClass_LEFTRELEASE, true)
-  }
-
-  Turn_On(): void {
-    this.IsOn = true
-    this.Flag_To_Redraw()
   }
 
   Turn_Off(): void {
@@ -679,9 +496,5 @@ export class ShapeButtonClass extends ToggleClass {
       this.Width = Get_Build_Frame_Width(this.ShapeData)
       this.Height = Get_Build_Frame_Height(this.ShapeData)
     }
-  }
-
-  Get_Shape_Data(): Uint8Array | null {
-    return this.ShapeData
   }
 }

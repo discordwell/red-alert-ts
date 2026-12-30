@@ -237,13 +237,3 @@ export function Is_Mission_Counterstrike(file_name: string): boolean {
   }
   return Number(scenario_number ?? 0) > 24
 }
-
-export function Is_Mission_Aftermath(file_name: string): boolean {
-  if (!file_name.toLowerCase().startsWith('scm')) return false
-
-  if (Is_Digit(file_name, 5)) {
-    return false
-  }
-
-  return !Is_Digit(file_name, 3) || !Is_Digit(file_name, 4)
-}

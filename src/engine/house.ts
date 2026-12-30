@@ -20,7 +20,7 @@
 
 import {
   AIRCRAFT_BADGER, AIRCRAFT_COUNT, AIRCRAFT_HIND, AIRCRAFT_LONGBOW, AIRCRAFT_MIG, AIRCRAFT_NONE, AIRCRAFT_U2, AIRCRAFT_YAK, BULLET_NUKE_DOWN,
-  CELL_LEPTON_H, CELL_LEPTON_W, CRATE_COUNT, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, GAME_INTERNET, GAME_NORMAL,
+  CELL_LEPTON_H, CELL_LEPTON_W, DIFF_HARD, DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, GAME_NORMAL,
   HOUSE_COUNT, HOUSE_FIRST, HOUSE_MULTI1, HOUSE_NEUTRAL, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR, INFANTRYF_DOG, INFANTRY_COUNT, INFANTRY_DOG,
   INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_FIRST, INFANTRY_NONE, INFANTRY_RA_COUNT, INFANTRY_RENOVATOR, INFANTRY_TANYA,
   MAP_CELL_TOTAL, MAP_CELL_W, MAP_REGION_WIDTH, MAP_TOTAL_REGIONS, MARK_CHANGE, MARK_DOWN, MARK_UP, MISSION_DECONSTRUCTION, MISSION_GUARD_AREA,
@@ -52,7 +52,7 @@ import {
   FactoryClass, Fetch_Techno_Type, Fixed_Times, Frame, G, HouseTriggers, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryTypeClass,
   InfantryTypes, Int_Times_Fixed, Is_Target_Trigger, Keyboard, Logic, Map, Options, OverlayTypeClass, Percent_Chance, Random_Pick, Raw, RegionClass,
   Round_Up, Rule, Scen, Session, Sound_Effect, Sound_Effect_Coordinate, Speak, Special, SuperClass, TFixedIHeapClass, Target_Legal, TeamTypeClass,
-  TeamTypes, Teams, Text_String, TriggerTypes, Triggers, UnitTrackerClass, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated,
+  TeamTypes, Teams, Text_String, TriggerTypes, Triggers, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated,
   VesselTypeClass, VesselTypes, Vessels, XY_Cell, XY_Coord, ZoneInfoType, fixed,
   type AircraftClass, type AircraftType, type BuildingClass, type CCINIClass, type CCPtr, type CELL, type COORDINATE, type DiffType,
   type DriveClass, type FootClass, type HousesType, type InfantryClass, type InfantryType, type ObjectClass, type ObjectTypeClass,
@@ -218,7 +218,6 @@ export class HouseClass {
   IsGPSActive: boolean = false
   IsBuiltSomething: boolean = false
   IsResigner: boolean = false
-  IsGiverUpper: boolean = false
   IsParanoid: boolean = false
   IsToLook: boolean = false
   IQ: number = 0
@@ -261,18 +260,6 @@ export class HouseClass {
   Tiberium: number = 0
   Credits: number = 0
   Capacity: number = 0
-  AircraftTotals: UnitTrackerClass | null = null
-  InfantryTotals: UnitTrackerClass | null = null
-  UnitTotals: UnitTrackerClass | null = null
-  BuildingTotals: UnitTrackerClass | null = null
-  VesselTotals: UnitTrackerClass | null = null
-  DestroyedAircraft: UnitTrackerClass | null = null
-  DestroyedInfantry: UnitTrackerClass | null = null
-  DestroyedUnits: UnitTrackerClass | null = null
-  DestroyedBuildings: UnitTrackerClass | null = null
-  DestroyedVessels: UnitTrackerClass | null = null
-  CapturedBuildings: UnitTrackerClass | null = null
-  TotalCrates: UnitTrackerClass | null = null
   AircraftFactories: number = 0
   InfantryFactories: number = 0
   UnitFactories: number = 0
@@ -454,7 +441,6 @@ export class HouseClass {
     this.IsGPSActive = false
     this.IsBuiltSomething = false
     this.IsResigner = false
-    this.IsGiverUpper = false
     this.IsParanoid = false
     this.IsToLook = true
     this.IQ = this.Control.IQ
@@ -494,18 +480,6 @@ export class HouseClass {
     this.Tiberium = 0
     this.Credits = 0
     this.Capacity = 0
-    this.AircraftTotals = null
-    this.InfantryTotals = null
-    this.UnitTotals = null
-    this.BuildingTotals = null
-    this.VesselTotals = null
-    this.DestroyedAircraft = null
-    this.DestroyedInfantry = null
-    this.DestroyedUnits = null
-    this.DestroyedBuildings = null
-    this.DestroyedVessels = null
-    this.CapturedBuildings = null
-    this.TotalCrates = null
     this.AircraftFactories = 0
     this.InfantryFactories = 0
     this.UnitFactories = 0
@@ -593,22 +567,6 @@ export class HouseClass {
     */
     this.Attack.Set(Int_Times_Fixed(Random_Pick(TICKS_PER_MINUTE / 2, TICKS_PER_MINUTE * 2), Rule.AttackDelay))
 
-    if (Session.Type === GAME_INTERNET) {
-      this.AircraftTotals = new UnitTrackerClass(AIRCRAFT_COUNT)
-      this.InfantryTotals = new UnitTrackerClass(INFANTRY_COUNT)
-      this.UnitTotals = new UnitTrackerClass(UNIT_COUNT)
-      this.BuildingTotals = new UnitTrackerClass(STRUCT_COUNT)
-      this.VesselTotals = new UnitTrackerClass(VESSEL_COUNT)
-
-      this.DestroyedAircraft = new UnitTrackerClass(AIRCRAFT_COUNT)
-      this.DestroyedInfantry = new UnitTrackerClass(INFANTRY_COUNT)
-      this.DestroyedUnits = new UnitTrackerClass(UNIT_COUNT)
-      this.DestroyedBuildings = new UnitTrackerClass(STRUCT_COUNT)
-      this.DestroyedVessels = new UnitTrackerClass(VESSEL_COUNT)
-
-      this.CapturedBuildings = new UnitTrackerClass(STRUCT_COUNT)
-      this.TotalCrates = new UnitTrackerClass(CRATE_COUNT)
-    }
   }
 
   Destruct_House(): void {
@@ -4420,9 +4378,6 @@ export class HouseClass {
         const building = (techno.Class_Of() as BuildingTypeClass).Type
         this.BQuantity[building]!++
         this.BScan |= 1 << building
-        if (Session.Type === GAME_INTERNET) {
-          this.BuildingTotals!.Increment_Unit_Total(techno.Class_Of().ID)
-        }
         break
       }
 
@@ -4431,9 +4386,6 @@ export class HouseClass {
         const aircraft = (techno.Class_Of() as AircraftTypeClass).Type
         this.AQuantity[aircraft]!++
         this.AScan |= 1 << aircraft
-        if (Session.Type === GAME_INTERNET) {
-          this.AircraftTotals!.Increment_Unit_Total(techno.Class_Of().ID)
-        }
         break
       }
 
@@ -4445,9 +4397,6 @@ export class HouseClass {
           quant = infantry
           if (quant >= INFANTRY_RA_COUNT) quant -= INFANTRY_RA_COUNT
           this.IQuantity[quant]!++
-          if (!type.IsCivilian && Session.Type === GAME_INTERNET) {
-            this.InfantryTotals!.Increment_Unit_Total(techno.Class_Of().ID)
-          }
           this.IScan |= 1 << infantry
         }
         break
@@ -4460,9 +4409,6 @@ export class HouseClass {
         if (quant >= UNIT_RA_COUNT) quant -= UNIT_RA_COUNT
         this.UQuantity[quant]!++
         this.UScan |= 1 << unit
-        if (Session.Type === GAME_INTERNET) {
-          this.UnitTotals!.Increment_Unit_Total(techno.Class_Of().ID)
-        }
         break
       }
 
@@ -4473,9 +4419,6 @@ export class HouseClass {
         if (quant >= VESSEL_RA_COUNT) quant -= VESSEL_RA_COUNT
         this.VQuantity[quant]!++
         this.VScan |= 1 << vessel
-        if (Session.Type === GAME_INTERNET) {
-          this.VesselTotals!.Increment_Unit_Total(techno.Class_Of().ID)
-        }
         break
       }
 
