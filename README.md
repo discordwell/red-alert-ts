@@ -16,6 +16,20 @@ node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose
 The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
 There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
+The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
+
+| Key | What it does |
+|---|---|
+| Escape, space | Options. The game stands still |
+| Ctrl and 1 to 0; the number; with shift; with alt | Makes a group; selects it; adds it to the selection; selects and shows it |
+| Ctrl and click; alt and click | Fires at anything; moves there, also onto something |
+| S, G, X, F | Stop, guard the area, scatter, keep formation |
+| N, B, E, H | Next one, previous one, all in view, home |
+| T, Y, U | Repair, sell, map |
+| Up, down | Moves the sidebar |
+| Ctrl and F9 to F12; the key | Remembers a place; goes there. On a Mac with fn, and F11 may belong to the system |
+| Right click | Lets go of whatever is selected or about to be placed |
+
 ## How far it is
 
 <!-- judge/table.ts writes from here -->
