@@ -28,7 +28,7 @@ export class FlyClass {
     throw new Untranslated('FlyClass::Fly_Speed')
   }
 
-  Physics(_coord: Ref<number>, _facing: unknown): number {
+  Physics(_coord: Ref<number>, _facing: number): number {
     throw new Untranslated('FlyClass::Physics')
   }
 

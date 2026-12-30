@@ -133,7 +133,7 @@ export class ObjectClass extends AbstractClass {
     throw new Untranslated('ObjectClass::Limbo')
   }
 
-  Unlimbo(_arg0: number, _facing?: unknown): boolean {
+  Unlimbo(_arg0: number, _facing?: number): boolean {
     throw new Untranslated('ObjectClass::Unlimbo')
   }
 

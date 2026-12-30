@@ -84,7 +84,7 @@ export class TechnoClass extends RadioClass {
     throw new Untranslated('TechnoClass::How_Many_Survivors')
   }
 
-  Turret_Facing(): unknown {
+  Turret_Facing(): number {
     throw new Untranslated('TechnoClass::Turret_Facing')
   }
 
@@ -140,11 +140,11 @@ export class TechnoClass extends RadioClass {
     throw new Untranslated('TechnoClass::Fire_Coord')
   }
 
-  Desired_Load_Dir(_arg0: ObjectClass | null, _moveto: Ref<number>): unknown {
+  Desired_Load_Dir(_arg0: ObjectClass | null, _moveto: Ref<number>): number {
     throw new Untranslated('TechnoClass::Desired_Load_Dir')
   }
 
-  Fire_Direction(): unknown {
+  Fire_Direction(): number {
     throw new Untranslated('TechnoClass::Fire_Direction')
   }
 
@@ -356,7 +356,7 @@ export class TechnoClass extends RadioClass {
     throw new Untranslated('TechnoClass::Visual_Character')
   }
 
-  Techno_Draw_Object(_shapefile: unknown, _shapenum: number, _x: number, _y: number, _window: number, _rotation?: unknown, _scale?: number): void {
+  Techno_Draw_Object(_shapefile: unknown, _shapenum: number, _x: number, _y: number, _window: number, _rotation?: number, _scale?: number): void {
     throw new Untranslated('TechnoClass::Techno_Draw_Object')
   }
 
@@ -416,7 +416,7 @@ export class TechnoClass extends RadioClass {
     throw new Untranslated('TechnoClass::Look')
   }
 
-  override Unlimbo(_arg0: number, _facing?: unknown): boolean {
+  override Unlimbo(_arg0: number, _facing?: number): boolean {
     throw new Untranslated('TechnoClass::Unlimbo')
   }
 

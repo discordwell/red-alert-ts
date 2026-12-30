@@ -60,7 +60,7 @@ export class VesselClass extends DriveClass {
     throw new Untranslated('VesselClass::Repair_AI')
   }
 
-  override Turret_Facing(): unknown {
+  override Turret_Facing(): number {
     throw new Untranslated('VesselClass::Turret_Facing')
   }
 
@@ -100,7 +100,7 @@ export class VesselClass extends DriveClass {
     throw new Untranslated('VesselClass::Overlap_List')
   }
 
-  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): unknown {
+  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): number {
     throw new Untranslated('VesselClass::Desired_Load_Dir')
   }
 

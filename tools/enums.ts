@@ -9,13 +9,13 @@ import { join } from 'node:path'
 
 const source = process.argv[2]
 if (!source) throw new Error('usage: node tools/enums.ts <folder of the original C++>')
-const flags = ['-std=gnu++11', '-w', '-DWIN32', '-DENGLISH=1', '-DPORTABLE=1', '-DWINSOCK_IPX=1', '-D__cdecl=', '-D__far=', '-D__stdcall=', '-Dcdecl=', '-Dfar=',
+const flags = ['-std=gnu++11', '-w', '-fno-access-control', '-DWIN32', '-DENGLISH=1', '-DPORTABLE=1', '-DWINSOCK_IPX=1', '-D__cdecl=', '-D__far=', '-D__stdcall=', '-Dcdecl=', '-Dfar=',
   ...['RA', 'SDLLIB/include', 'port', 'WINVQ/INCLUDE', 'WINVQ/INCLUDE/VQA32', 'WINVQ/INCLUDE/WWLIB32'].map((d) => `-I${join(source, d)}`)]
 const work = mkdtempSync(join(tmpdir(), 'enums-'))
 const gpp = (args: string[]) => execFileSync('g++', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
 
 // Everything the preprocessor leaves of these headers themselves. An enum inside a class gets the name of the class in front: EventClass_EMPTY.
-const HEADERS = /\/(RA\/(defines|tevent|taction|teamtype|trigtype|fly|event|vortex|door)|RA\/face)\.h$/i
+const HEADERS = /\/RA\/(defines|face|tevent|taction|teamtype|trigtype|fly|event|vortex|door)\.h$/i
 const main = join(work, 'main.cpp')
 writeFileSync(main, '#include "function.h"\n')
 let inside = false

@@ -72,7 +72,7 @@ export class BuildingClass extends TechnoClass {
     throw new Untranslated('BuildingClass::How_Many_Survivors')
   }
 
-  override Turret_Facing(): unknown {
+  override Turret_Facing(): number {
     throw new Untranslated('BuildingClass::Turret_Facing')
   }
 
@@ -108,7 +108,7 @@ export class BuildingClass extends TechnoClass {
     throw new Untranslated('BuildingClass::Class_Of')
   }
 
-  override Fire_Direction(): unknown {
+  override Fire_Direction(): number {
     throw new Untranslated('BuildingClass::Fire_Direction')
   }
 
@@ -168,7 +168,7 @@ export class BuildingClass extends TechnoClass {
     throw new Untranslated('BuildingClass::Can_Enter_Cell')
   }
 
-  override Unlimbo(_arg0: number, _dir?: unknown): boolean {
+  override Unlimbo(_arg0: number, _dir?: number): boolean {
     throw new Untranslated('BuildingClass::Unlimbo')
   }
 

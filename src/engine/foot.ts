@@ -100,7 +100,7 @@ export class FootClass extends TechnoClass {
     throw new Untranslated('FootClass::Is_Allowed_To_Leave_Map')
   }
 
-  override Unlimbo(_arg0: number, _dir?: unknown): boolean {
+  override Unlimbo(_arg0: number, _dir?: number): boolean {
     throw new Untranslated('FootClass::Unlimbo')
   }
 

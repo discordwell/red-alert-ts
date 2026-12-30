@@ -89,7 +89,7 @@ export class UnitClass extends DriveClass {
     throw new Untranslated('UnitClass::Credit_Load')
   }
 
-  override Turret_Facing(): unknown {
+  override Turret_Facing(): number {
     throw new Untranslated('UnitClass::Turret_Facing')
   }
 
@@ -105,11 +105,11 @@ export class UnitClass extends DriveClass {
     throw new Untranslated('UnitClass::Crew_Type')
   }
 
-  override Fire_Direction(): unknown {
+  override Fire_Direction(): number {
     throw new Untranslated('UnitClass::Fire_Direction')
   }
 
-  override Ok_To_Move(_facing: unknown): boolean {
+  override Ok_To_Move(_facing: number): boolean {
     throw new Untranslated('UnitClass::Ok_To_Move')
   }
 
@@ -129,7 +129,7 @@ export class UnitClass extends DriveClass {
     throw new Untranslated('UnitClass::Limbo')
   }
 
-  override Unlimbo(_arg0: number, _facing?: unknown): boolean {
+  override Unlimbo(_arg0: number, _facing?: number): boolean {
     throw new Untranslated('UnitClass::Unlimbo')
   }
 
@@ -173,7 +173,7 @@ export class UnitClass extends DriveClass {
     throw new Untranslated('UnitClass::Greatest_Threat')
   }
 
-  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): unknown {
+  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): number {
     throw new Untranslated('UnitClass::Desired_Load_Dir')
   }
 

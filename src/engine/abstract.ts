@@ -51,19 +51,19 @@ export class AbstractClass {
     throw new Untranslated('AbstractClass::Target_Coord')
   }
 
-  Direction_Abstract(_object: AbstractClass | null): unknown {
+  Direction_Abstract(_object: AbstractClass | null): number {
     throw new Untranslated('AbstractClass::Direction')
   }
 
-  Direction_Coordinate(_coord: number): unknown {
+  Direction_Coordinate(_coord: number): number {
     throw new Untranslated('AbstractClass::Direction')
   }
 
-  Direction_Target(_target: number): unknown {
+  Direction_Target(_target: number): number {
     throw new Untranslated('AbstractClass::Direction')
   }
 
-  Direction_Cell(_cell: number): unknown {
+  Direction_Cell(_cell: number): number {
     throw new Untranslated('AbstractClass::Direction')
   }
 

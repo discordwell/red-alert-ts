@@ -72,7 +72,7 @@ export class VesselTypeClass extends TechnoTypeClass {
     throw new Untranslated('VesselTypeClass::Overlap_List')
   }
 
-  Turret_Adjust(_dir: unknown, _x: Ref<number>, _y: Ref<number>): void {
+  Turret_Adjust(_dir: number, _x: Ref<number>, _y: Ref<number>): void {
     throw new Untranslated('VesselTypeClass::Turret_Adjust')
   }
 }
