@@ -148,8 +148,9 @@ export abstract class TechnoClass extends RadioClass {
     this.IsOwnedByPlayer = G.PlayerPtr === Houses.Deref(this.House)
   }
 
+  // The C++ sets House to none here. An object that deletes itself in its own turn goes on with that turn, though, and asks its house. In 1996 that read
+  // whatever lay near address 0. Today's compilers drop the store, since the object is dead, so it keeps its house in the reference, and here.
   Destruct_Techno(): void {
-    this.House = -1
     this.Cargo.CargoHold = null
     this.Destruct_Radio()
   }
