@@ -345,7 +345,7 @@ Fields and globals that the engine reads from there:
 - **both**: the state and the rules are translated into `src/engine`; the drawing and clicking go into a file of the same name in `src/browser`.
 - **formats**: `src/formats` gives the same result, in its own shape.
 - **browser**: replaced by drawing, sound and input in the browser, `src/browser`.
-- **dropped**: network, films, editor, DOS, copy protection, debugging, or not compiled.
+- **dropped**: network, films as MPEG, editor, DOS, copy protection, debugging, or not compiled.
 
 `WIN32LIB`, the first release's library, is not compiled: `SDLLIB` replaces it, so it has no rows. Of `WINVQ`, the player for films, `src/formats/vqa.ts` has what unpacks a film, with its assembly from the first release (`UNVQBUFF.ASM`, `SOSCODEC.ASM`, `AUDUNZAP.ASM`), which the fork rewrote or left out.
 
@@ -396,7 +396,7 @@ There is no floating point in the engine.
 | `RA/lint` | Settings for a source checker | dropped | 0 | not compiled | - | - |
 | `RA/watcom` | Settings for the Watcom compiler | dropped | 15 | not compiled | - | - |
 | `RA/language` | Which text is which number | engine | 96 | 0 | - | - |
-| `RA/conquer` | `Main_Loop`, `Keyboard_Process`, names of cells, crates and sources, `Fetch_Techno_Type`. `CC_Draw_Shape`, palette cycling, films and the CD go or are dropped | both | 3862 | 43 | session, object, foot, heap, ccfile, ccptr, options, techno +59 | saveload, scenario, init, nulldlg, score, dialog, techno, sidebar +43 |
+| `RA/conquer` | `Main_Loop`, `Keyboard_Process`, names of cells, crates and sources, `Fetch_Techno_Type`. `CC_Draw_Shape` and palette cycling go to the browser side, `Play_Movie` to `page/movie.ts`, and the CD is dropped | both | 3862 | 43 | session, object, foot, heap, ccfile, ccptr, options, techno +59 | saveload, scenario, init, nulldlg, score, dialog, techno, sidebar +43 |
 | `port` | C library functions that Watcom had | dropped | 139 | 8 | - | session, init, nulldlg, conquer, bdata, taction, tevent, mixfile +28 |
 
 ### Files, INI, compression
@@ -661,7 +661,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/screen` | Header only | dropped | 18 | not compiled | - | - |
 | `RA/message` | Header only | dropped | 29 | not compiled | - | - |
 | `RA/movie` | Header only | dropped | 37 | not compiled | - | - |
-| `RA/interpal` | Doubling the size of films | dropped | 216 | 5 | SDLLIB/gbuffer, ccfile, SDLLIB/mouse, function, SDLLIB/drawbuff_sdl, SDLLIB/wwstd, SDLLIB/misc | mapsel, score, nondosstub, conquer |
+| `RA/interpal` | Doubling the size of films (`blit.ts`) | browser | 216 | 5 | SDLLIB/gbuffer, ccfile, SDLLIB/mouse, function, SDLLIB/drawbuff_sdl, SDLLIB/wwstd, SDLLIB/misc | mapsel, score, nondosstub, conquer |
 | `RA/mci` | Films | dropped | 191 | 0 | - | - |
 | `RA/mcimovie` | Films | dropped | 192 | 0 | - | - |
 | `RA/mpgset` | Films | dropped | 395 | 7 | toggle, gadget, ini, list, textbtn, SDLLIB/misc, SDLLIB/mouse, dialog +8 | - |
@@ -670,7 +670,7 @@ The engine needs their results and not their classes. One reader over loaded byt
 | `RA/getcpu` | Not compiled | dropped | 15 | not compiled | - | - |
 | `RA/dpmi` | DOS. Not compiled | dropped | 194 | not compiled | - | - |
 | `RA/key` | The first release's keyboard; `SDLLIB/keyboard` replaces it. Not compiled | dropped | 819 | not compiled | - | - |
-| `RA/winasm` | Doubling the size of films | dropped | 79 | 4 | - | only what is dropped |
+| `RA/winasm` | Doubling the size of films (`blit.ts`) | browser | 79 | 4 | - | only what is dropped |
 | `RA/bench` | Time measurement | dropped | 65 | 10 | ftimer | - |
 | `RA/debug` | Debugging keys | dropped | 398 | 0 | - | - |
 | `RA/monoc` | Second, monochrome screen for debugging | dropped | 558 | 43 | inline, nondosstub | queue, init, nulldlg, base, conquer, globals, jshell, vessel |
