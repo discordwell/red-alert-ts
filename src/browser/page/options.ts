@@ -46,6 +46,11 @@ function Sound_Controls(): HTMLElement[] {
     Labelled('Music', Slider(Int_Times_Fixed(256, Options.ScoreVolume), 256, (value) => {
       Options.Set_Score_Volume(fixed(value, 256), true)
       if (Session.Type !== GAME_NORMAL) Options.MultiScoreVolume = Options.ScoreVolume
+      // A skirmish begins without music, and a song that is chosen then does not start. The original has a button for that.
+      Theme.AI()
+      if (value === 0 || Theme.Still_Playing()) return
+      if (songs.value === '') songs.selectedIndex = 1
+      Theme.Queue_Song(Number(songs.value))
     })),
     Labelled('Play a song', songs), Labelled('In any order', shuffle), Labelled('Repeat the song', repeat),
   ]

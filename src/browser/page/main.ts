@@ -56,9 +56,9 @@ async function Main(): Promise<void> {
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
-  // Held down, as browsers ask for to leave the full screen, Escape would open and close the options all the time.
+  // Held down, as browsers ask for to leave the full screen, Escape would open and close the options all the time. So would the space key.
   addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !event.repeat) return
+    if (!event.repeat || (event.key !== 'Escape' && !(event.key === ' ' && event.target instanceof HTMLButtonElement))) return
     event.preventDefault()
     event.stopImmediatePropagation()
   }, { capture: true })

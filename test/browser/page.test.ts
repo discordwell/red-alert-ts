@@ -4,10 +4,10 @@
 //   node judge/run.ts judge/clicks/*.txt
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright'
 import { Calculate_CRC } from '../../src/formats/crc.ts'
@@ -193,5 +193,40 @@ test('the folder may be the disc, whose films stay where they are', options, asy
     await page.close()
     own.close()
     rmSync(disc, { recursive: true })
+  }
+})
+
+test('music that is turned up in a skirmish plays, with the song that was chosen', options, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'songs-'))
+  for (const name of readdirSync(data!)) if (name !== 'SCORES.MIX') symlinkSync(resolve(data!, name), join(folder, name))
+  // A minute of silence: the header, and blocks that are not compressed.
+  const block = Buffer.alloc(8 + 4096)
+  block.writeUInt16LE(4096, 0)
+  block.writeUInt16LE(4096, 2)
+  block.writeUInt32LE(0xdeaf, 4)
+  const header = Buffer.alloc(12)
+  header.writeUInt16LE(22050, 0)
+  header.writeInt32LE(4096 * 650, 6)
+  header.set([2, 99], 10)
+  const song = Buffer.concat([header, ...Array<Buffer>(650).fill(block)])
+  Write_Mix(join(folder, 'SCORES.MIX'), [['BIGF226M.AUD', song], ['HELL226M.AUD', song], ['SMSH226M.AUD', song]])
+
+  const own = await Serve(0, folder)
+  const page = await browser.newPage()
+  try {
+    await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
+    await page.click('text=Skirmish')
+    await page.click('button[value=play]')
+    await page.waitForSelector('.playing')
+    await page.keyboard.press('Escape')
+    const songs = page.locator('dialog label:has-text("Play a song") select')
+    await songs.selectOption({ index: 2 }) // As long as the volume is 0, this starts nothing.
+    await page.locator('dialog label:has-text("Music") input').fill('100')
+    await page.waitForFunction('Engine.Theme.Still_Playing()', undefined, { timeout: 5000 })
+    assert.equal(await page.evaluate('String(Engine.Theme.What_Is_Playing())'), await songs.inputValue())
+  } finally {
+    await page.close()
+    own.close()
+    rmSync(folder, { recursive: true })
   }
 })
