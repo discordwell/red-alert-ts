@@ -67,7 +67,7 @@ send(300, units.names.harvester!, MISSION_ENTER, 0, structures.names.bay!)
 // The other side
 building(FOE, 'APWR', 60, 6), building(FOE, 'APWR', 64, 6), building(FOE, 'APWR', 68, 6), building(FOE, 'POWR', 72, 6, 'power')
 building(FOE, 'DOME', 60, 12, 'dome', 50), building(FOE, 'DOME', 64, 12, 'dome2', 50), building(FOE, 'BARR', 68, 12, 'barracks', 50)
-building(FOE, 'GAP', 72, 12, 'gap', 50), building(FOE, 'HPAD', 76, 12, 'foepad', 40), building(FOE, 'AFLD', 40, 36, 'field', 50), building(FOE, 'FACF', 85, 12, 'fake', 50)
+building(FOE, 'GAP', 72, 12, 'gap', 50), building(FOE, 'HPAD', 76, 12, 'foepad', 40), building(FOE, 'AFLD', 36, 36, 'field', 50), building(FOE, 'FACF', 85, 12, 'fake', 50)
 building(FOE, 'PROC', 60, 20, 'refinery', 40), building(FOE, 'FIX', 66, 20, 'foebay')
 building(FOE, 'SAM', 84, 34), building(FOE, 'GUN', 110, 20, 'gun')
 unit(FOE, 'HARV', 72, 20, 'foeharvester', 'Harvest', 100)
@@ -80,9 +80,9 @@ spies.forEach((where, i) => {
 order(200, 'SELECT', structures.names.barracks!)
 order(201, 'SELECT', structures.names.power!)
 ;['dome', 'gap', 'foepad', 'field', 'fake', 'barracks'].forEach((where, i) => {
-  man(ME, 'E6', [60, 72, 76, 41, 85, 68][i]!, [17, 17, 14, 41, 17, 17][i]!, `engineer${i}`)
-  // The airfield just when the plane has landed and is still rolling
-  send({ foepad: 2, barracks: 500, field: 770 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
+  man(ME, 'E6', [60, 72, 76, 37, 85, 68][i]!, [17, 17, 14, 41, 17, 17][i]!, `engineer${i}`)
+  // The airfield in the moment in which the plane has landed, a little beside its place
+  send({ foepad: 2, barracks: 500, field: 677 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
 })
 man(FOE, 'E6', 71, 17, 'revenge')
 send(900, infantry.names.revenge!, MISSION_CAPTURE, 0, structures.names.barracks!)
@@ -107,15 +107,13 @@ send(10, infantry.names.tanya2!, MISSION_SABOTAGE, 0, structures.names.blast!)
 
 // The harbours
 building(ME, 'SYRD', 8, 108, 'harbour'), building(ME, 'SYRD', 20, 108, 'harbour2', 60)
-building(FOE, 'SPEN', 60, 104, 'pen', 60), building(ME, 'SPEF', 72, 104, 'fakepen')
+building(FOE, 'SPEN', 60, 102, 'pen', 60), building(ME, 'SPEF', 72, 104, 'fakepen')
 ship(ME, 'DD', 4, 104, 'destroyer', 'Sleep', 60), ship(ME, 'DD', 16, 104, 'destroyer2', 'Sleep', 60)
 ship(ME, 'CA', 30, 116, 'cruiser'), ship(FOE, 'CA', 78, 110, undefined, 'Hunt')
-// They lie in the corner of the harbour, which is water, and are near enough to it only there
-send(10, ships.names.destroyer!, MISSION_MOVE, 0, cell(8, 108)), send(10, ships.names.destroyer2!, MISSION_MOVE, 0, cell(20, 108))
-send(235, ships.names.destroyer!, MISSION_MOVE, 0, structures.names.harbour!), send(235, ships.names.destroyer2!, MISSION_MOVE, 0, structures.names.harbour2!)
+send(10, ships.names.destroyer!, MISSION_MOVE, 0, structures.names.harbour!), send(10, ships.names.destroyer2!, MISSION_MOVE, 0, structures.names.harbour2!)
 order(300, 'SELL', structures.names.harbour!)
 send(300, ships.names.cruiser!, MISSION_ATTACK, structures.names.harbour2!)
-man(ME, 'SPY', 60, 101, 'spy9')
+man(ME, 'SPY', 61, 99, 'spy9')
 send(10, infantry.names.spy9!, MISSION_CAPTURE, 0, structures.names.pen!)
 send(600, ships.names.cruiser!, MISSION_ATTACK, structures.names.pen!)
 
