@@ -1,22 +1,23 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  Frame, G, GAME_NORMAL, Init_Game, KN_ESC, Keyboard, Main_Game, NUMFAMENAMES, Next_Mission, Options, Play_Again, Scen, Session, THEME_NONE, TIMER_MINUTE,
-  TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, type Fame,
+  Frame, G, GAME_NORMAL, HOUSE_USSR, Init_Game, KN_ESC, Keyboard, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, Play_Again, Queue_First_Song, Scen, Session,
+  SoundQueue, THEME_NONE, TIMER_MINUTE, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, VQ_ALLYEND, VQ_NONE, VQ_REDINTRO, VQ_SOVFINAL, VQ_TITLE, type Fame,
 } from '../../engine/all.ts'
 import { Is_Paused } from '../comfort.ts'
 import { Show_Who_Was_Responsible } from '../draw/egos.ts'
 import { Manage_Messages } from '../draw/msglist.ts'
 import { Announce, FADE_PALETTE_FAST, FADE_PALETTE_MEDIUM, Fade_To, Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
-import { GamePalette } from '../draw/shared.ts'
+import { GamePalette, SeenBuff } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { Change_Files, Choose_Files } from './choose.ts'
 import { PlayerFolder } from './files.ts'
+import { MoviesClass } from './movie.ts'
 import { Go_Back, Keep_By_Itself, Keep_From_Now_On, Keep_In_Play, Kept_Times, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Map_Selection } from './mapsel.ts'
-import { List_Missions, Main_Menu, type GameChoice } from './menu.ts'
+import { Intro, List_Missions, Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
 import { PageSound } from './sound.ts'
@@ -39,6 +40,7 @@ const loop = new LoopClass(() => {
 })
 const sound = new PageSound(() => loop.TickCount)
 const Play_Sample = (name: string, volume: number): void => sound.Play(name, volume)
+const movies = new MoviesClass(folder, sound, (screen) => With_Input(() => loop.Show(screen)))
 
 /** Where the browser keeps the best scores. */
 const FAME = 'red-alert-ts fame'
@@ -79,15 +81,16 @@ async function Main(): Promise<void> {
     event.preventDefault()
     event.stopImmediatePropagation()
   }, { capture: true })
-  // Where the browser does not lend it to the page, the Escape key ends the full screen and does nothing else. The player asked for the options with it.
-  document.addEventListener('fullscreenchange', () => void (document.fullscreenElement === null && loop.IsRunning && Keyboard.Put_Key_Message(KN_ESC)))
+  // Where the browser does not lend it to the page, the Escape key ends the full screen and does nothing else. The player asked for the options with it, or for the end of a film.
+  document.addEventListener('fullscreenchange', () => void (document.fullscreenElement === null && (loop.IsRunning || sound.InMovie) && Keyboard.Put_Key_Message(KN_ESC)))
   addEventListener('beforeunload', (event) => void (G.GameActive && !failed && event.preventDefault())) // Or the game would be lost.
 
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop, folder })
 
+  await Title()
   for (;;) {
     document.body.classList.remove('in-game')
-    const choice = await Main_Menu(folder)
+    const choice = await Main_Menu(folder, movies)
     if (choice === 'files') {
       const change = await Change_Files(folder)
       if (change === 'none') return location.reload()
@@ -98,6 +101,8 @@ async function Main(): Promise<void> {
     if (choice === 'credits') {
       await Credits()
       Theme.Queue_Song(THEME_NONE)
+    } else if (choice === 'intro') {
+      for (const name of Intro) await movies.Play(name)
     } else if (choice === 'load') {
       if (await Load_Dialog()) await Play()
     } else if (await Start(choice)) await Play()
@@ -112,12 +117,27 @@ function Read_Files(): void {
   List_Missions()
 }
 
+/** The film at the start, each time the page is opened. The Windows version has it in 640 by 400, the DOS version in 320 by 200. */
+async function Title(): Promise<void> {
+  const { Films } = folder
+  const Name = (): number | undefined => [VQ_REDINTRO, VQ_TITLE].find((name) => movies.Has(name))
+  if (Films.IsWaiting || (Name() !== undefined && !(await sound.Is_Allowed()))) {
+    await Tell('The game is ready', [
+      Films.IsWaiting ? 'The films are on your disk, and your browser asks you whether this page may read them again.' : 'It begins with a film, and browsers let no page make a sound before the first click.',
+    ], 'Start')
+    // Whoever closes the box with the Escape key has not clicked, and goes on to the menu.
+    if (Films.IsWaiting) await Films.Ask_Browser().catch(console.warn)
+  }
+  const name = Name()
+  if (name !== undefined && (await sound.Is_Allowed())) await movies.Play(name)
+}
+
 /** Returns whether the game is there. */
 async function Start(choice: GameChoice): Promise<boolean> {
   // The original takes the seed from the clock.
   G.CustomSeed = 1 + Math.floor(Math.random() * 0x7ffffffe)
   if (Main_Game(choice.Name, choice.Difficulty)) {
-    await Begin()
+    await Begin(false, FADE_PALETTE_MEDIUM)
     return true
   }
   await Tell('This mission does not load', [])
@@ -136,18 +156,29 @@ async function Play(): Promise<void> {
 /** To the next dialog. */
 async function Play_On(): Promise<void> {
   // A game may have been saved by itself behind its end.
-  switch (Scen.Waits || (await With_Input(() => loop.Run()))) {
+  const why = Scen.Waits || (await With_Input(() => loop.Run()))
+  await Play_Films()
+  switch (why) {
     case 'dialog':
       setTimeout(() => void Keep_By_Itself(), 50) // The dialog is there by then, and the game stands still.
-      return Special_Dialog(folder)
+      return Special_Dialog(folder, movies)
     case 'restarted':
-      return Begin()
+      return Begin(true, FADE_PALETTE_MEDIUM)
     case 'won':
       return Won()
     case 'lost':
       return Lost()
     case 'over':
       if (Session.Type !== GAME_NORMAL) await Skirmish_Over()
+  }
+}
+
+/** The films for which triggers asked in the last tick. What it let be heard behind a film comes after it. */
+async function Play_Films(): Promise<void> {
+  for (let request = SoundQueue[0]; request?.What === 'Play_Movie'; request = SoundQueue[0]) {
+    SoundQueue.shift()
+    await movies.Play(request.name)
+    sound.Call_Back()
   }
 }
 
@@ -176,11 +207,29 @@ function Report(error: unknown): HTMLElement {
   return Make('details', {}, Make('summary', {}, 'For whoever mends it'), [`${where}${error}`, ...lines].join('\n'))
 }
 
-/** A mission is loaded: its map appears, and the briefing on top of it. The maps of skirmishes hold briefings of other missions, which nobody is to see. */
-async function Begin(time = FADE_PALETTE_MEDIUM): Promise<void> {
-  await loop.Show(Fade_To(GamePalette, time))
+/**
+ * A mission is loaded. Its films come, but not when it is played `again`, and where there is none of the briefing, that as text. Then its map appears. For
+ * a player without these films the map comes first, and the briefing on top of it. The maps of skirmishes hold films and briefings of other missions, which
+ * nobody is to see.
+ */
+async function Begin(again: boolean, time: number): Promise<void> {
   Keep_From_Now_On()
-  if (Session.Type === GAME_NORMAL) await Restate_Mission()
+  const mission = Session.Type === GAME_NORMAL
+  const Brief = async (): Promise<void> => void (mission && !movies.Has(Scen.BriefMovie) && (await Restate_Mission(false)))
+  const films = mission && !again && [Scen.IntroMovie, Scen.BriefMovie, Scen.ActionMovie].some((name) => movies.Has(name))
+  if (films) {
+    Theme.Queue_Song(THEME_NONE)
+    SeenBuff.Clear()
+    await movies.Play(Scen.IntroMovie)
+    await movies.Play(Scen.BriefMovie)
+    await Brief()
+    await movies.Play(Scen.ActionMovie)
+    Queue_First_Song(true)
+    Map.Flag_To_Redraw(true)
+    Map.Render()
+  }
+  await loop.Show(Fade_To(GamePalette, time))
+  if (!films) await Brief()
 }
 
 /** The keys and the mouse belong to the game while it runs, and not to the page. */
@@ -204,6 +253,8 @@ const Say_The_End = (text: number): Promise<void> => loop.Show(Announce(text, ()
 
 async function Won(): Promise<void> {
   if (!Scen.IsSkipScore || G.AntsEnabled) await Say_The_End(TXT_SCENARIO_WON)
+  await movies.Play(Scen.WinMovie)
+  Scen.WinMovie = VQ_NONE // As with the score below.
   if (!Scen.IsSkipScore) {
     const fame = Read_Fame()
     await With_Input(() => loop.Show(Score_Screen(fame, Play_Sample)))
@@ -212,10 +263,13 @@ async function Won(): Promise<void> {
     } catch {} // The player lets this page keep nothing.
     Scen.IsSkipScore = true // Whoever closes the page now and comes back has the map before him, and not the same score a second time.
   }
-  if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) await Credits()
+  if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) {
+    await movies.Play(G.PlayerPtr!.ActLike === HOUSE_USSR ? VQ_SOVFINAL : VQ_ALLYEND)
+    await Credits()
+  }
   const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
   Next_Mission(chosen ? 0 : await With_Input(() => loop.Show(Map_Selection(Play_Sample))))
-  if (G.GameActive) await Begin(FADE_PALETTE_FAST)
+  if (G.GameActive) await Begin(false, FADE_PALETTE_FAST)
 }
 
 /** The best scores, which the original keeps in HALLFAME.DAT. */
@@ -229,9 +283,10 @@ function Read_Fame(): Fame[] {
 
 async function Lost(): Promise<void> {
   await Say_The_End(TXT_SCENARIO_LOST)
+  await movies.Play(Scen.LoseMovie)
   const again = await Ask('Play this mission again?', [], [{ Value: 'yes', Label: 'Yes' }, { Value: 'no', Label: 'No' }])
   Play_Again(again === 'yes')
-  if (G.GameActive) await Begin(FADE_PALETTE_FAST)
+  if (G.GameActive) await Begin(true, FADE_PALETTE_FAST)
 }
 
 async function Skirmish_Over(): Promise<void> {

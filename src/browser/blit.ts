@@ -164,6 +164,19 @@ export function Create_Palette_Interpolation_Table(InterpolationPalette: Uint8Ar
   return table
 }
 
+/** The tables of a .VQP file, one for each palette of its film. It holds them up to the diagonal, since both colors count the same. */
+export function Load_Interpolated_Palettes(data: Uint8Array): Uint8Array[] {
+  const count = new DataView(data.buffer, data.byteOffset).getInt32(0, true)
+  return Array.from({ length: count }, (_, index) => {
+    const table = new Uint8Array(SIZE_OF_PALETTE * SIZE_OF_PALETTE)
+    let from = 4 + index * ((SIZE_OF_PALETTE * (SIZE_OF_PALETTE + 1)) / 2)
+    for (let y = 0; y < SIZE_OF_PALETTE; y++) {
+      for (let x = 0; x <= y; x++, from++) table[y * SIZE_OF_PALETTE + x] = table[x * SIZE_OF_PALETTE + y] = data[from]
+    }
+    return table
+  })
+}
+
 /**
  * Doubles a picture. Between two pixels of a line comes the color halfway between them, and the last pixel of
  * each line is black. The lines between are left alone, or with line_double (the original's CopyType 1) are

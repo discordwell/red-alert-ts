@@ -3,21 +3,24 @@
 
 import {
   CCINIClass, EventClass_DESTRUCT, EventClass_GAMESPEED, EventClass_Int, EventClass_Type, G, GAME_NORMAL, Int_Times_Fixed, Load_Alloc_Data, MOUSE_NORMAL, Map, Options,
-  OptionsClass, OutList, Queue_Exit, SDLG_NONE, SDLG_SURRENDER, Scen, Session, THEME_COUNT, TXT_NONE, Theme, fixed,
+  OptionsClass, OutList, Queue_Exit, SDLG_NONE, SDLG_SURRENDER, Scen, Session, THEME_COUNT, THEME_PICK_ANOTHER, TXT_NONE, Theme, fixed,
 } from '../../engine/all.ts'
 import { FilePipe } from '../../formats/pipe.ts'
 import { Comfort, Set_Comfort } from '../comfort.ts'
 import type { PlayerFolder } from './files.ts'
+import type { MoviesClass } from './movie.ts'
 import { Load_Dialog, Save_Dialog } from './games.ts'
 import { Ask, Choice, Labelled, Make, Slider, Tell, type AnswerType } from './panel.ts'
 
 const SPEEDS = OptionsClass.MAX_SPEED_SETTING - 1
 const SCROLLS = OptionsClass.MAX_SCROLL_SETTING - 1
 
-/** The original shows the briefing once more when there is no film of it. */
-export async function Restate_Mission(): Promise<void> {
-  // An @ begins a new line.
-  if (Scen.BriefingText !== '') await Tell('Briefing', [Scen.BriefingText.replaceAll('@', '\n')])
+/** The written briefing. If there is a film of it, the player is asked for that too. Returns whether he wants it. */
+export async function Restate_Mission(is_film: boolean): Promise<boolean> {
+  const text = Scen.BriefingText.replaceAll('@', '\n') // An @ begins a new line.
+  if (is_film) return text === '' || (await Ask('Briefing', [text], [{ Value: 'resume', Label: 'Resume', IsEscape: true }, { Value: 'film', Label: 'Film' }])) === 'film'
+  if (text !== '') await Tell('Briefing', [text])
+  return false
 }
 
 /** What the player sees changes at once: VISUDLG.CPP. */
@@ -131,19 +134,19 @@ const Sure = async (question: string, yes: string): Promise<boolean> =>
   (await Ask(question, [], [{ Value: 'yes', Label: yes }, { Value: 'no', Label: 'Cancel', IsEscape: true }])) === 'yes'
 
 /** Shows the dialog that the game asked for, while it stands still. */
-export async function Special_Dialog(folder: PlayerFolder): Promise<void> {
+export async function Special_Dialog(folder: PlayerFolder, movies: MoviesClass): Promise<void> {
   Map.Help_Text(TXT_NONE)
   Map.Override_Mouse_Shape(MOUSE_NORMAL, false)
 
   if (G.SpecialDialog === SDLG_SURRENDER) {
     if (await Sure('Give up?', 'Give up')) OutList.Add(EventClass_Type(EventClass_DESTRUCT))
-  } else await Options_Dialog(folder)
+  } else await Options_Dialog(folder, movies)
 
   Map.Revert_Mouse_Shape()
   G.SpecialDialog = SDLG_NONE
 }
 
-async function Options_Dialog(folder: PlayerFolder): Promise<void> {
+async function Options_Dialog(folder: PlayerFolder, movies: MoviesClass): Promise<void> {
   const mission = Session.Type === GAME_NORMAL
   const answers: AnswerType<'resume' | 'save' | 'load' | 'briefing' | 'restart' | 'resign' | 'quit'>[] = [
     { Value: 'resume', Label: 'Resume', IsEscape: true }, { Value: 'save', Label: 'Save' }, { Value: 'load', Label: 'Load' },
@@ -159,7 +162,13 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
     Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
     if (answer === 'resume') return
-    if (answer === 'briefing') return Restate_Mission()
+    if (answer === 'briefing') {
+      if (!(await Restate_Mission(movies.Has(Scen.BriefMovie)))) return
+      await movies.Play(Scen.BriefMovie)
+      Map.Flag_To_Redraw(true)
+      Theme.Queue_Song(THEME_PICK_ANOTHER)
+      return
+    }
     if (answer === 'save') await Save_Dialog()
     if (answer === 'load' && (await Load_Dialog())) return
     if (answer === 'restart' && (await Sure('Start this mission again?', 'Restart'))) {

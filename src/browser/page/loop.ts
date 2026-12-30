@@ -1,10 +1,10 @@
 // The time of the game. The engine never sees the clock: it is told when a sixtieth of a second has gone by.
 
-import { FrameTimer, G, Process_Input, SDLG_NONE, Scen, Tick } from '../../engine/all.ts'
+import { FrameTimer, G, Process_Input, SDLG_NONE, Scen, SoundQueue, Tick } from '../../engine/all.ts'
 import { Scroll_By_Arrows } from '../comfort.ts'
 
 /** Why the game stands still: the original waits here for the player, inside Main_Game, Do_Win, Do_Lose and Do_Restart. */
-export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over'
+export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over' | 'film'
 
 /** Later than this the game does not catch up, but goes on from now, as the original does on a slow machine. */
 const MOST_AT_ONCE = 6
@@ -118,6 +118,7 @@ export class LoopClass {
     else if (over) this.Stop('over')
     else if (restarted) this.Stop('restarted')
     else if (G.SpecialDialog !== SDLG_NONE) this.Stop('dialog')
+    else if (SoundQueue.some(({ What }) => What === 'Play_Movie')) this.Stop('film') // It may also have come in a tick that ends with one of the others.
   }
 
   private Stop(why: StopType): void {

@@ -1,7 +1,7 @@
 // Plays what the engine asks for: effects and speech from its SoundQueue, and songs for its ThemeClass.
 
 import {
-  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, Theme, type ThemePlayer,
+  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, Theme, type SoundRequest, type ThemePlayer,
 } from '../../engine/all.ts'
 import { Uncompress_Pieces } from '../../formats/aud.ts'
 import { Audio_Init } from '../sound-output.ts'
@@ -25,10 +25,12 @@ function Read_Sample(data: Uint8Array): Sample {
 
 export class PageSound {
   private readonly Samples = new Map<string, Sample | null>()
-  private readonly Context: AudioContext
+  readonly Context: AudioContext
   private readonly Sound: SoundClass
   private readonly Speech: SpeechClass
   private readonly Game: SoundGame
+  /** A film plays. What sounds already goes on under it, and a song fades, but nothing new begins. */
+  InMovie = false
 
   /** `tickcount` counts 60 to a second, also while the game stands still, since music goes on then. */
   constructor(tickcount: () => number) {
@@ -80,28 +82,32 @@ export class PageSound {
 
   /** Comes after each tick and each look at the mouse and the keys. */
   Call_Back(): void {
-    for (const request of SoundQueue.splice(0)) {
-      switch (request.What) {
-        case 'Sound_Effect':
-          Sound_Effect(this.Sound, this.Game, request.voc, request.volume, request.variation, request.pan_value, request.house)
-          break
-
-        case 'Sound_Effect_Coordinate':
-          Sound_Effect_Coord(this.Sound, this.Game, request.voc, request.coord, request.variation, request.house)
-          break
-
-        case 'Speak':
-          this.Speech.Speak(request.voice)
-          break
-
-        case 'Stop_Speaking':
-          this.Speech.Stop_Speaking()
-          break
-      }
-    }
+    const film = SoundQueue.findIndex(({ What }) => What === 'Play_Movie')
+    if (!this.InMovie) for (const request of SoundQueue.splice(0, film === -1 ? Infinity : film)) this.Start(request)
     this.Sound.Sound_Callback()
+    if (this.InMovie || film !== -1) return
     Theme.AI()
     this.Speech.Speak_AI()
+  }
+
+  private Start(request: SoundRequest): void {
+    switch (request.What) {
+      case 'Sound_Effect':
+        Sound_Effect(this.Sound, this.Game, request.voc, request.volume, request.variation, request.pan_value, request.house)
+        break
+
+      case 'Sound_Effect_Coordinate':
+        Sound_Effect_Coord(this.Sound, this.Game, request.voc, request.coord, request.variation, request.house)
+        break
+
+      case 'Speak':
+        this.Speech.Speak(request.voice)
+        break
+
+      case 'Stop_Speaking':
+        this.Speech.Stop_Speaking()
+        break
+    }
   }
 
   /** Play_Sample of the original, for the screens between two missions. */
@@ -111,6 +117,12 @@ export class PageSound {
 
   Is_Speaking(): boolean {
     return this.Speech.Is_Speaking()
+  }
+
+  /** Whether the browser lets the page make a sound. Most do not before the first click or key, and answer a little late. */
+  async Is_Allowed(): Promise<boolean> {
+    await Promise.race([this.Context.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 300))])
+    return this.Context.state === 'running'
   }
 
   /** A page that nobody sees makes no sound. */

@@ -1,9 +1,11 @@
 // The choice of a mission or a skirmish.
 
 import {
-  CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String,
+  CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String, VQ_INTRO_MOVIE, VQ_SIZZLE,
+  VQ_SIZZLE2,
 } from '../../engine/all.ts'
 import type { PlayerFolder } from './files.ts'
+import type { MoviesClass } from './movie.ts'
 import { Full_Screen_Control, Save_Settings } from './options.ts'
 import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
 
@@ -82,16 +84,20 @@ export function List_Missions(): void {
   difficulty = Difficulty_Choice()
 }
 
-export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load' | 'credits'> {
+/** The films behind the button for them, one after the other. */
+export const Intro = [VQ_INTRO_MOVIE, VQ_SIZZLE, VQ_SIZZLE2] as const
+
+export async function Main_Menu(folder: PlayerFolder, movies: MoviesClass): Promise<GameChoice | 'files' | 'load' | 'credits' | 'intro'> {
   for (;;) {
     const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty), Full_Screen_Control()], [
       { Value: 'mission', Label: 'Play' },
       ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
       { Value: 'load', Label: 'Load' },
       { Value: 'files', Label: 'Files' },
+      ...(Intro.some((name) => movies.Has(name)) ? [{ Value: 'intro', Label: 'Introduction' }] : []),
       ...(Is_Available('CREDITS.TXT') ? [{ Value: 'credits', Label: 'Credits' }] : []), // A click on the title in the original's menu.
     ])
-    if (answer === 'files' || answer === 'load' || answer === 'credits') return answer
+    if (answer === 'files' || answer === 'load' || answer === 'credits' || answer === 'intro') return answer
     if (answer === 'mission') return { Name: missions.value, Difficulty: Number(difficulty.value) }
     const chosen = await Skirmish_Menu()
     if (chosen === null) continue

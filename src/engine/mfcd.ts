@@ -27,6 +27,8 @@ export interface FolderType {
   readonly Names: readonly string[]
   /** The bytes of one of these files, or null when there is none. Upper and lower case are the same. */
   Read(name: string): Uint8Array | null
+  /** Where a film such as ALLY1.VQA lies, or null when there is none. Only the page has this: elsewhere nobody shows films, and the game goes on as without them. */
+  Film?(name: string): object | null
 }
 
 let Folder: FolderType = { Names: [], Read: () => null }
@@ -46,6 +48,9 @@ export function Find_Files(start: string, end: string): string[] {
 export function Is_Available(name: string): boolean {
   return MixFileClass.Offset(name) !== null || Folder.Names.some((other) => other.toUpperCase() === name.toUpperCase())
 }
+
+/** The same for a film. */
+export const Is_Film_Available = (name: string): boolean => Boolean(Folder.Film?.(name))
 
 /**
  * The bytes of a file, or null when there is none: C++ `Load_Alloc_Data(name)`, which reads the whole of `CCFileClass(name)`. A file that lies open

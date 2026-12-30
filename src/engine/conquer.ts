@@ -17,8 +17,8 @@
 */
 
 // Translated to TypeScript and changed: CONQUER.CPP, and Text_String of INLINE.H.
-// Films, the network, the recording of a game, the search for a CD and the editor are left out. CC_Draw_Shape and Color_Cycle only draw and belong
-// to the browser side.
+// The network, the recording of a game, the search for a CD and the editor are left out. CC_Draw_Shape, Color_Cycle and most of Play_Movie only show and
+// belong to the browser side.
 
 import { Build_Frame, Get_Build_Frame_Count, Get_Build_Frame_Height, Get_Build_Frame_Width } from '../formats/keyframe.ts'
 import {
@@ -26,14 +26,14 @@ import {
   Cell_Y, ChronalVortex, Coord_Cell, Coord_Whole, CrateNames, CurrentObject, DIFF_EASY, DIFF_HARD, DIR_E, DIR_N, DIR_S, DIR_W, DisplayClass, Do_Lose,
   Do_Restart, Do_Win, EventClass_ALLY, EventClass_IDLE, EventClass_Int, EventClass_Mission, EventClass_SCATTER, EventClass_Target, FACING_E, FACING_N,
   FACING_NE, FACING_NONE, FACING_NW, FACING_S, FACING_SE, FACING_SW, FACING_W, FootClass, Frame, G, GAME_NORMAL, HOUSEF_ALLIES, HOUSEF_SOVIET,
-  HOUSE_MULTI1, HOUSE_MULTI8, HOUSE_NONE, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryTypeClass, InfantryTypes, KN_0, KN_1, KN_2, KN_3, KN_4,
+  HOUSE_MULTI1, HOUSE_MULTI8, HOUSE_NONE, HouseTypeClass, HouseTypes, Houses, Infantry, InfantryTypeClass, InfantryTypes, Is_Film_Available, KN_0, KN_1, KN_2, KN_3, KN_4,
   KN_5, KN_6, KN_7, KN_8, KN_9, KN_ALT_BIT, KN_CTRL_BIT, KN_DOWN, KN_DOWNLEFT, KN_DOWNRIGHT, KN_LEFT, KN_NONE, KN_RIGHT, KN_SHIFT_BIT, KN_UP,
   KN_UPLEFT, KN_UPRIGHT, Keyboard, LAYER_GROUND, Logic, MAP_CELL_W, MARK_CHANGE, MISSION_GUARD_AREA, MPH_LIGHT_SPEED, Map, NameOverride, ObjectClass,
   Options, OutList, Queue_AI, Queue_Options, REFRESH_EOL, RESFACTOR, RTTI_AIRCRAFT, RTTI_AIRCRAFTTYPE, RTTI_BUILDING, RTTI_BUILDINGTYPE, RTTI_INFANTRY,
   RTTI_INFANTRYTYPE, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SDLG_NONE, SOURCE_COUNT, SOURCE_FIRST, SOURCE_NONE, SPEED_WHEEL,
-  STRUCT_CONST, Scen, Score, Select_Game, Session, Set_Frame, SourceName, Speak_AI, SystemStrings, THEATER_COUNT, THEATER_FIRST, THEATER_NONE,
+  STRUCT_CONST, Scen, Score, Select_Game, Session, Set_Frame, SoundQueue, SourceName, Speak_AI, SystemStrings, THEATER_COUNT, THEATER_FIRST, THEATER_NONE,
   THEME_NONE, THEME_PICK_ANOTHER, TICKS_PER_SECOND, TIMER_SECOND, TXT_NONE, TeamMaxSpeed, TeamSpeed, TechnoTypeClass, Theaters, Theme, UNIT_MCV,
-  UnitTypeClass, UnitTypes, Units, VesselTypeClass, VesselTypes, Vessels, XY_Coord, type Ref,
+  UnitTypeClass, UnitTypes, Units, VQName, VQ_NONE, VesselTypeClass, VesselTypes, Vessels, XY_Coord, type Ref,
 } from './all.ts'
 
 /**
@@ -674,9 +674,12 @@ export function Main_Loop(input?: () => void, judge?: () => void): boolean {
   return !G.GameActive
 }
 
-/** Films are left out. Without the file of a film the original does nothing here either, and does not start `theme`. */
-export function Play_Movie_Char_Themetype_Bool(_name: string, _theme: number = THEME_NONE, _clrscrn = true): void {}
-export function Play_Movie_Vqtype_Themetype_Bool(_name: number, _theme: number = THEME_NONE, _clrscrn = true): void {}
+/** Asks for a film, if the player has it. The engine does not wait for its end: see SoundQueue. */
+export function Play_Movie(name: number): void {
+  if (Session.Type !== GAME_NORMAL || name === VQ_NONE || !Is_Film_Available(`${VQName[name]}.VQA`)) return
+  Theme.Queue_Song(THEME_NONE)
+  SoundQueue.push({ What: 'Play_Movie', name })
+}
 
 /** Causes all selected objects to become unselected. */
 export function Unselect_All(): void {

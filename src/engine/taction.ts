@@ -22,7 +22,7 @@ import {
   AnimClass, HouseClass, ObjectClass, TeamTypeClass, TriggerClass, TriggerTokens,
   Aircraft, Buildings, BuildingTypes, G, HouseTypes, Infantry, Map, Rule, Scen, Session, TeamTypes, Theme, Triggers, TriggerTypes, TutorialText, Units,
   As_TeamType, As_TriggerType, Cell_Coord, Detach_This_From_All, Do_Reinforcements, Find_Or_Make, Int_Times_Fixed, Is_Target_TeamType, Is_Target_TriggerType,
-  Sound_Effect, Speak, type CCPtr,
+  Play_Movie, Sound_Effect, Speak, type CCPtr,
   ANIM_LZ_SMOKE, HOUSE_NONE, MAP_CELL_TOTAL, MISSION_MISSILE, MZONE_CRUSHER, PCOLOR_GREEN, RTTI_SPECIAL, STATE_ENDGAME, STRUCT_MSLO, TEVENT_ANY,
   NEED_BOOL, NEED_HOUSE, NEED_MOVIE, NEED_NONE, NEED_NUMBER, NEED_QUARRY, NEED_SOUND, NEED_SPECIAL, NEED_SPEECH, NEED_TEAM, NEED_THEME, NEED_TRIGGER, NEED_WAYPOINT,
   TACTION_1_SPECIAL, TACTION_ADD_TIMER, TACTION_ALL_HUNT, TACTION_AUTOCREATE, TACTION_BASE_BUILDING, TACTION_BEGIN_PRODUCTION, TACTION_CLEAR_GLOBAL,
@@ -319,9 +319,10 @@ export class TActionClass {
 
       /*
       **	Play a movie immediately. The game is temporarily
-      **	suspended while the movie plays. Films are left out here.
+      **	suspended while the movie plays.
       */
       case TACTION_PLAY_MOVIE:
+        Play_Movie(this.Data_Enum())
         Map.Flag_To_Redraw(true)
         break
 

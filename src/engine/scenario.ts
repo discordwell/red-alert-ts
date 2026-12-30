@@ -264,10 +264,21 @@ export function Start_Scenario(name: string, briefing = true): boolean {
   }
 
   Theme.Stop()
+  Queue_First_Song(briefing)
 
   /*
-  **	The song of the film before the action goes on into the game. Play_Movie queues it, if
-  **	it has the film.
+  **	Set the options values, since the palette has been initialized by Read_Scenario
+  */
+  Options.Set_Void()
+
+  return true
+}
+
+/** The song at the start of a mission. Films take it away, so whoever has shown some before the first tick calls this once more. */
+export function Queue_First_Song(briefing: boolean): void {
+  /*
+  **	The song of the film before the action, which begins behind it and goes on into the
+  **	game. Without the film the original would leave it out.
   */
   if (briefing && Session.Type === GAME_NORMAL && Scen.ActionMovie !== VQ_NONE) {
     Theme.Queue_Song(Scen.TransitTheme)
@@ -276,13 +287,6 @@ export function Start_Scenario(name: string, briefing = true): boolean {
   if (Scen.TransitTheme === THEME_NONE) {
     Theme.Queue_Song(THEME_FIRST)
   }
-
-  /*
-  **	Set the options values, since the palette has been initialized by Read_Scenario
-  */
-  Options.Set_Void()
-
-  return true
 }
 
 /** All that a file with rules can change. */

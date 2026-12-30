@@ -30,10 +30,13 @@ export type SoundRequest =
   | { What: 'Sound_Effect_Coordinate'; voc: number; coord: COORDINATE; variation: number; house: number }
   | { What: 'Speak'; voice: number }
   | { What: 'Stop_Speaking' }
+  | { What: 'Play_Movie'; name: number }
 
 /**
  * What the game wants to be heard, in the order in which it asked. Whoever plays it takes the requests out after each tick. The order counts,
  * since a new sound can take the voice of one before it. A game that nobody listens to sets `G.SampleType` to SAMPLE_NONE, or the list only grows.
+ *
+ * A film stands here too. The original shows it at once, in the middle of a tick. Here it comes when the tick is over, and what stands behind it is heard after it.
  */
 export const SoundQueue: SoundRequest[] = []
 

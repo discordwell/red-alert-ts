@@ -38,7 +38,7 @@ export const LEFT_OUT: Readonly<Record<string, string>> = {
   FrameTimer: 'how long the last tick is shown',
   Options: 'what the player has set, which REDALERT.INI keeps',
   Theme: 'the song that plays',
-  SoundQueue: 'sounds that are about to start',
+  SoundQueue: 'sounds and films that are about to start',
   'Keyboard.MouseX': 'the mouse now', // MouseQX and MouseQY are in: an order for a special weapon looks at them.
   'Keyboard.MouseY': 'the mouse now',
   'Keyboard.Held': 'the keys now',

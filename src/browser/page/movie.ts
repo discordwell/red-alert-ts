@@ -1,0 +1,292 @@
+/*
+**	Command & Conquer Red Alert(tm)
+**	Copyright 2025 Electronic Arts Inc.
+**
+**	This program is free software: you can redistribute it and/or modify
+**	it under the terms of the GNU General Public License as published by
+**	the Free Software Foundation, either version 3 of the License, or
+**	(at your option) any later version.
+**
+**	This program is distributed in the hope that it will be useful,
+**	but WITHOUT ANY WARRANTY; without even the implied warranty of
+**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+**	GNU General Public License for more details.
+**
+**	You should have received a copy of the GNU General Public License
+**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// Translated to TypeScript and changed: Play_Movie and VQ_Call_Back of CONQUER.CPP and SetPalette of NONDOSSTUB.CPP. What task.cpp and audio.cpp of
+// WINVQ/VQA32 do, to keep the pictures with the sound, is written new for the browser.
+
+import { KN_ESC, Keyboard, Load_Alloc_Data, THEME_NONE, TIMER_SECOND, Theme, VQName, VQ_NONE } from '../../engine/all.ts'
+import { VQAClass, type VQAFrame } from '../../formats/vqa.ts'
+import { Create_Palette_Interpolation_Table, Interpolate_2X_Scale, Load_Interpolated_Palettes } from '../blit.ts'
+import type { Screen } from '../draw/score.ts'
+import { GraphicBufferClass, PaletteClass, SeenBuff } from '../draw/shared.ts'
+import type { PlayerFolder } from './files.ts'
+import type { PageSound } from './sound.ts'
+import { Read_Whole } from './sources.ts'
+
+/** So many seconds are unpacked ahead, and their sound is with the sound card. So it goes on while the machine is busy with something else. */
+const AHEAD = 2.5
+/** So many seconds have to be there before the film begins, and before it goes on when the disc or the net was too slow. */
+const ENOUGH = 0.5
+/** So many frames are unpacked in one sixtieth of a second, at most. */
+const AT_ONCE = 4
+/** The way of an order to the sound card, in seconds. */
+const DELAY = 0.02
+/** The clock of the sound card may take a second to start. When it stood still for so many sixtieths it does not work, and the film goes on without it. */
+const DEAF = 3 * TIMER_SECOND
+
+/** What Interpolate_2X_Scale doubles: SysMemPage of the original. */
+const WIDTH = 320, HEIGHT = 200
+
+/** What a new palette of the film becomes on the screen. */
+interface Colors {
+  readonly Palette: PaletteClass
+  /** For two pixels the one that comes between them. */
+  readonly Table: Uint8Array<ArrayBuffer>
+}
+
+interface Picture {
+  /** When it is due, in seconds from the beginning of the film. */
+  readonly Time: number
+  readonly Image: Uint8Array
+  readonly Colors: Colors | null
+}
+
+/** The palette gets brighter by 15 percent. */
+function Brighter(palette: Uint8Array): PaletteClass {
+  return new PaletteClass(palette.map((gun) => Math.min(63, gun + Math.trunc((gun * 15) / 100))))
+}
+
+/** One film while it plays. */
+class MovieClass {
+  private readonly Folder: PlayerFolder
+  private readonly Context: AudioContext
+  private readonly Name: string
+  private Volume: GainNode
+
+  private Film: VQAClass | null = null
+  private Tables: Uint8Array[] = []
+  /** What is unpacked and not yet shown. */
+  private readonly Pictures: Picture[] = []
+  /** What is unpacked and not yet with the sound card. */
+  private readonly Sounds: { readonly Time: number; readonly Samples: Int16Array }[] = []
+  private Frames = 0
+  private Palettes = 0
+  /** How many seconds of sound are unpacked. */
+  private Length = 0
+  private IsLoading = false
+  private IsLoaded = false
+
+  /** How far the film is, in seconds. */
+  private Position = 0
+  /** When it began, by the clock of the sound card. */
+  private Begin = 0
+  /** It has not begun, or stands still until more of it is there. */
+  private IsWaiting = true
+  private Now = -1
+  private Still = 0
+  private Table = new Uint8Array(1 << 16)
+
+  constructor(folder: PlayerFolder, context: AudioContext, name: string) {
+    this.Folder = folder
+    this.Context = context
+    this.Name = name
+    this.Volume = this.New_Volume()
+  }
+
+  /** The original plays films at their full volume, whatever the player has set for effects and music. */
+  private New_Volume(): GainNode {
+    const volume = new GainNode(this.Context)
+    volume.connect(this.Context.destination)
+    return volume
+  }
+
+  /** A step comes in each sixtieth of a second. */
+  *Play(): Screen {
+    try {
+      while (!this.Is_Broken_Out() && !this.Is_Over()) {
+        if (!this.IsLoading && !this.IsLoaded && this.Loaded() - this.Position < AHEAD) void this.Load()
+        this.Keep_Time()
+        this.Show()
+        yield
+      }
+    } finally {
+      this.IsLoaded = true
+      this.Volume.disconnect()
+    }
+  }
+
+  /** Escape ends a film. All else that was pressed is forgotten, so it does nothing in the game either. */
+  private Is_Broken_Out(): boolean {
+    let is_escape = false
+    while (Keyboard.Check()) is_escape = Keyboard.Get() === KN_ESC || is_escape
+    return is_escape
+  }
+
+  /** The original stops with the last picture, also where the sound is longer. */
+  private Is_Over(): boolean {
+    return this.IsLoaded && this.Position >= this.Loaded()
+  }
+
+  /** So many seconds of pictures are unpacked. */
+  private Loaded(): number {
+    return this.Film === null ? 0 : this.Frames / this.Film.Header.FPS
+  }
+
+  private async Load(): Promise<void> {
+    this.IsLoading = true
+    try {
+      if (this.Film === null) await this.Open()
+      for (let i = 0; i < AT_ONCE && !this.IsLoaded; i++) {
+        const frame = await this.Film!.Next()
+        if (frame === null) this.IsLoaded = true
+        else this.Take(frame)
+      }
+    } catch (error) {
+      // What is there still plays.
+      console.warn(`The film ${this.Name} breaks off:`, error)
+      this.IsLoaded = true
+    }
+    this.IsLoading = false
+  }
+
+  private async Open(): Promise<void> {
+    this.Film = await VQAClass.Open(this.Folder.Film(`${this.Name}.VQA`)!)
+    if (this.Film === null) throw new Error('This is no film')
+    // Where the film's own tables are missing, the original takes those of another film.
+    for (const name of [`${this.Name}.VQP`, 'AAGUN.VQP']) {
+      const source = this.Folder.Film(name)
+      const data = Load_Alloc_Data(name) ?? (source && (await Read_Whole(source)))
+      if (data === null) continue
+      this.Tables = Load_Interpolated_Palettes(data)
+      break
+    }
+  }
+
+  private Take({ Image, Palette, Sound }: VQAFrame): void {
+    const { FPS, SampleRate, Channels } = this.Film!.Header
+    let colors: Colors | null = null
+    if (Palette !== null) {
+      const palette = Brighter(Palette)
+      colors = { Palette: palette, Table: this.Tables[this.Palettes++] ?? Create_Palette_Interpolation_Table(palette.Data) }
+    }
+    this.Pictures.push({ Time: this.Frames++ / FPS, Image: Image.slice(), Colors: colors })
+    if (Sound.length === 0) return
+    this.Sounds.push({ Time: this.Length, Samples: Sound })
+    this.Length += Sound.length / Channels / SampleRate
+  }
+
+  /** The sound leads, since a gap in it is heard at once. Pictures follow its clock, and a slow machine leaves some out. */
+  private Keep_Time(): void {
+    const now = this.Context.currentTime
+    this.Still = now === this.Now ? this.Still + 1 : 0
+    this.Now = now
+    const is_deaf = this.Still > DEAF
+
+    if (this.IsWaiting) {
+      if (!this.IsLoaded && this.Loaded() - this.Position < ENOUGH) return
+      if (this.Still > 0 && !is_deaf) return
+      this.IsWaiting = false
+      this.Begin = this.On_Sample(now + DELAY - this.Position)
+    }
+
+    if (is_deaf) {
+      if (this.Still === DEAF + 1) {
+        // Should it work again, what it still has would come too late.
+        this.Volume.disconnect()
+        this.Volume = this.New_Volume()
+      }
+      this.Sounds.length = 0
+      this.Position += 1 / TIMER_SECOND
+      this.Begin = this.On_Sample(now - this.Position)
+    } else {
+      for (const { Time, Samples } of this.Sounds.splice(0)) this.Sound(now, Time, Samples)
+      // The player hears a sound a little after the card has got it. Safari does not tell how long.
+      this.Position = Math.max(this.Position, now - this.Begin - (this.Context.outputLatency || 0))
+    }
+
+    if (this.IsLoaded || this.Position < this.Loaded()) return
+    this.Position = this.Loaded()
+    this.IsWaiting = true
+  }
+
+  /** Between two samples the browser would make up new ones. */
+  private On_Sample(time: number): number {
+    return Math.round(time * this.Context.sampleRate) / this.Context.sampleRate
+  }
+
+  private Sound(now: number, time: number, samples: Int16Array): void {
+    const { SampleRate, Channels } = this.Film!.Header
+    if (this.Begin + time < now) this.Begin = this.On_Sample(now + DELAY - time) // It was too late, and all that follows waits for it.
+    const buffer = new AudioBuffer({ length: samples.length / Channels, numberOfChannels: Channels, sampleRate: SampleRate })
+    for (let side = 0; side < Channels; side++) {
+      const channel = buffer.getChannelData(side)
+      for (let i = 0; i < channel.length; i++) channel[i] = samples[i * Channels + side]! / 0x8000
+    }
+    const source = new AudioBufferSourceNode(this.Context, { buffer })
+    source.connect(this.Volume)
+    source.start(this.Begin + time)
+  }
+
+  /** Shows the picture that is due now. */
+  private Show(): void {
+    let image: Uint8Array | null = null
+    while (!this.IsWaiting && this.Pictures.length > 0 && this.Pictures[0]!.Time <= this.Position) {
+      const { Image, Colors } = this.Pictures.shift()!
+      image = Image
+      if (Colors === null) continue
+      Colors.Palette.Set()
+      this.Table = Colors.Table
+    }
+    if (image === null) return
+
+    // The film for the title has 640 by 400. All others lie in the middle of 320 by 200, which is doubled.
+    const { ImageWidth, ImageHeight } = this.Film!.Header
+    const picture = new GraphicBufferClass(ImageWidth, ImageHeight, image)
+    const Center = (page: GraphicBufferClass | typeof SeenBuff): void => picture.Blit(page, 0, 0, (page.Width - ImageWidth) >> 1, (page.Height - ImageHeight) >> 1)
+    if (ImageWidth > WIDTH || ImageHeight > HEIGHT) return Center(SeenBuff)
+    const page = new GraphicBufferClass(WIDTH, HEIGHT)
+    Center(page)
+    Interpolate_2X_Scale(page, SeenBuff, this.Table, false)
+  }
+}
+
+/** The films that the player has. One that is missing is passed over, as in the original. */
+export class MoviesClass {
+  private readonly Folder: PlayerFolder
+  private readonly Sound: PageSound
+  private readonly Show: (screen: Screen) => Promise<void>
+
+  /** `show` lets a screen go on by a step in each sixtieth of a second, and gives it the keys. */
+  constructor(folder: PlayerFolder, sound: PageSound, show: (screen: Screen) => Promise<void>) {
+    this.Folder = folder
+    this.Sound = sound
+    this.Show = show
+  }
+
+  /** `name` is a VQType. */
+  Has(name: number): boolean {
+    return name !== VQ_NONE && this.Folder.Film(`${VQName[name]}.VQA`) !== null
+  }
+
+  /** Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. */
+  async Play(name: number): Promise<void> {
+    if (!this.Has(name)) return
+    Theme.Queue_Song(THEME_NONE)
+    SeenBuff.Clear()
+    this.Sound.InMovie = true
+    try {
+      await this.Show(new MovieClass(this.Folder, this.Sound.Context, VQName[name]!).Play())
+    } catch (error) {
+      console.warn(`The film ${VQName[name]} does not play:`, error)
+    } finally {
+      this.Sound.InMovie = false
+      SeenBuff.Clear()
+      new PaletteClass().Set()
+    }
+  }
+}
