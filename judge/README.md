@@ -28,7 +28,7 @@ node judge/run.ts SCU02EA --orders judge/orders/SCU02EA-build.txt
 node judge/run.ts --player 7 --ticks 12000     # orders by chance: the player with seed 7 plays each mission in the port, then both get his orders
 node judge/run.ts --player 7 --skirmish random # and a skirmish on each map, against 1 to 7 computers
 node judge/run.ts --clicker 7 --ticks 2000     # a player with mouse and keyboard: what each click orders, selects and scrolls has to be the same too
-node judge/run.ts SCG01EA --clicks clicks.txt  # and with clicks from a file
+node judge/run.ts SCG01EA --clicks judge/clicks/SCG01EA-won.txt --difficulty 0 --ticks 2480   # and a whole play with the mouse, made in a browser
 node judge/run.ts --player 7 --saved "300 1000"  # the port saves before these ticks, plays another mission, and goes on with the saved game
 node judge/run.ts --out judge/results/port.json && node judge/table.ts    # the table in README.md
 node judge/detail.ts SCG01EA 77           # what the original does in tick 77, function by function

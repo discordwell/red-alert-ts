@@ -45,7 +45,9 @@ function Mission_Choice(): HTMLSelectElement {
 function Difficulty_Choice(): HTMLSelectElement {
   const steps = Rule.IsFineDifficulty ? ['Easy', 'Rather easy', 'Normal', 'Rather hard', 'Hard'] : ['Easy', 'Normal', 'Hard']
   const each = Rule.IsFineDifficulty ? 1 : 2
-  return Choice(steps.map((name, index) => [String(index * each), name]), '2')
+  const choice = Choice(steps.map((name, index) => [String(index * each), name]), '2')
+  choice.id = 'difficulty'
+  return choice
 }
 
 /** A slider with its number beside it. */

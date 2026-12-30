@@ -43,6 +43,22 @@ const Buttons = [KN.KN_LMOUSE, KN.VK_MBUTTON, KN.KN_RMOUSE]
 let Seen: { clientX: number; clientY: number } | null = null
 for (const type of ['mousemove', 'mousedown'] as const) addEventListener(type, (event) => void (Seen = event), { capture: true })
 
+/** Beside the canvas the mouse stays at its edge, as the original holds it in the window. */
+function Move_Mouse(canvas: HTMLCanvasElement, keyboard: WWKeyboardClass, event: MouseEvent): void {
+  const box = canvas.getBoundingClientRect()
+  const Place = (at: number, size: number, pixels: number): number => Math.max(0, Math.min(pixels - 1, Math.floor((at * pixels) / size)))
+  keyboard.MouseX = Place(event.clientX - box.left, box.width, canvas.width)
+  keyboard.MouseY = Place(event.clientY - box.top, box.height, canvas.height)
+}
+
+/** Follows the pointer all the time, also while the keys and clicks go to something else. A browser tells where it is only when it moves. */
+export function Follow_Mouse(canvas: HTMLCanvasElement, keyboard: WWKeyboardClass): void {
+  // At the edge it would scroll.
+  keyboard.MouseX = canvas.width >> 1
+  keyboard.MouseY = canvas.height >> 1
+  addEventListener('mousemove', (event) => Move_Mouse(canvas, keyboard, event))
+}
+
 /**
  * Sends the keys and the mouse to the queue. `canvas` shows the game's screen: its width and height are those of the screen, whatever size it has on
  * the page. Events come between two ticks, never within one. Returns what ends it.

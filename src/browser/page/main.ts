@@ -7,7 +7,7 @@ import {
 import { Manage_Messages } from '../draw/msglist.ts'
 import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
 import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
-import { Attach_Input } from '../input.ts'
+import { Attach_Input, Follow_Mouse } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
 import { LoopClass } from './loop.ts'
@@ -47,6 +47,7 @@ async function Main(): Promise<void> {
   document.querySelector('#loading')!.remove()
 
   const view = new ViewClass(canvas)
+  Follow_Mouse(canvas, Keyboard)
   const Picture = (now: number): void => {
     requestAnimationFrame(Picture)
     if (loop.Advance(now)) view.Show(loop.TickCount, loop.IsPointing)
