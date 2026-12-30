@@ -37,12 +37,15 @@ const RESFACTOR = 2
 /** The bit of a house in CellClass::Jammed and HouseClass::RadarSpied. */
 const House_Bit = (house: HouseClass): number => 1 << HouseTypes.Raw_Ptr(house.Class).House
 
-/** Moves a rectangle into one that begins at 0, 0. The original's is a function of its library. */
+/**
+ * Moves a rectangle into one that begins at 0, 0. This is CLIPRECT.ASM of the first release, not the C++ that stands in for it: a rectangle that
+ * is larger than the space can end up below 0.
+ */
 function Confine_Rect(x: Ref<number>, y: Ref<number>, dw: number, dh: number, width: number, height: number): void {
-  if (x.Value < 0) x.Value = 0
-  else if (x.Value + dw > width) x.Value = Math.max(width - dw, 0)
-  if (y.Value < 0) y.Value = 0
-  else if (y.Value + dh > height) y.Value = Math.max(height - dh, 0)
+  if (x.Value <= 0) x.Value = 0
+  else if (x.Value + dw > width) x.Value = width - dw
+  if (y.Value <= 0) y.Value = 0
+  else if (y.Value + dh > height) y.Value = height - dh
 }
 
 /** Takes the mouse over the radar: the view, the zoom, and orders to what is selected. */
