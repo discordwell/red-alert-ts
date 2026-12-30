@@ -425,8 +425,10 @@ export class VQAClass {
     curframe.PtrOffset = Unpack(curframe.Pointers, curframe.PtrOffset, curframe.Pointers.length)
   }
 
-  /** The picture out of its blocks. What a width or height leaves over beside whole blocks stays black. */
-  /** UnVQ_4x2 and UnVQ_4x4. The published assembly of the second reads the numbers of an older kind of film. The one for the title film is not among it. */
+  /**
+   * UnVQ_4x2 and UnVQ_4x4: the picture out of its blocks. What a width or height leaves over beside whole blocks stays black. The published assembly of the
+   * second reads the numbers of an older kind of film. The one for the title film is not among it.
+   */
   private UnVQ(codebook: Uint8Array, pointers: Uint8Array): void {
     const buffer = this.Image
     const height = this.BlockHeight

@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: Play_Movie and VQ_Call_Back of CONQUER.CPP and SetPalette of NONDOSSTUB.CPP. What task.cpp and audio.cpp of
 // WINVQ/VQA32 do, to keep the pictures with the sound, is written new for the browser.
 
-import { KN_ESC, Keyboard, Load_Alloc_Data, THEME_NONE, TIMER_SECOND, Theme, VQName, VQ_NONE } from '../../engine/all.ts'
+import { Is_Film_Available, KN_ESC, Keyboard, THEME_NONE, TIMER_SECOND, Theme, VQName } from '../../engine/all.ts'
 import { VQAClass, type VQAFrame } from '../../formats/vqa.ts'
 import { Create_Palette_Interpolation_Table, Interpolate_2X_Scale, Load_Interpolated_Palettes } from '../blit.ts'
 import { Comfort } from '../comfort.ts'
@@ -169,9 +169,8 @@ class MovieClass {
     // Where the film's own tables are missing, the original takes those of another film.
     for (const name of [`${this.Name}.VQP`, 'AAGUN.VQP']) {
       const source = this.Folder.Film(name)
-      const data = Load_Alloc_Data(name) ?? (source && (await Read_Whole(source)))
-      if (data === null) continue
-      this.Tables = Load_Interpolated_Palettes(data)
+      if (source === null) continue
+      this.Tables = Load_Interpolated_Palettes(await Read_Whole(source))
       break
     }
   }
@@ -292,17 +291,12 @@ export class MoviesClass {
     this.Show = show
   }
 
-  /** `name` is a VQType. */
-  Has(name: number): boolean {
-    return name !== VQ_NONE && this.Folder.Film(`${VQName[name]}.VQA`) !== null
-  }
-
   /**
-   * Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. Returns whether there was a film,
+   * Play_Movie, of a VQType. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. Returns whether there was a film,
    * also when Escape ended it before its first picture.
    */
   async Play(name: number): Promise<boolean> {
-    if (!this.Has(name)) return false
+    if (!Is_Film_Available(name)) return false
     Theme.Queue_Song(THEME_NONE)
     SeenBuff.Clear()
     this.Sound.InMovie = true

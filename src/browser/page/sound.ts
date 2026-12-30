@@ -1,7 +1,7 @@
 // Plays what the engine asks for: effects and speech from its SoundQueue, and songs for its ThemeClass.
 
 import {
-  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, Theme, type SoundRequest, type ThemePlayer,
+  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, THEME_CRUS, THEME_NONE, Theme, type SoundRequest, type ThemePlayer,
 } from '../../engine/all.ts'
 import { Uncompress_Pieces } from '../../formats/aud.ts'
 import { Audio_Init } from '../sound-output.ts'
@@ -21,6 +21,12 @@ function Read_Sample(data: Uint8Array): Sample {
     Length: view.getInt32(6, true) >> (view.getUint8(10) & AUD_FLAG_16BIT ? 1 : 0),
     Blocks: () => Uncompress_Pieces(data, PIECE),
   }
+}
+
+/** The song that the menu has in the original. It comes in place of the one that plays or waits. */
+export function Play_Menu_Song(): void {
+  Theme.Queue_Song(THEME_NONE)
+  Theme.Queue_Song(THEME_CRUS)
 }
 
 export class PageSound {

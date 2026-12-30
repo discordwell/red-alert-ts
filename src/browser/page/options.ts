@@ -2,7 +2,7 @@
 // original offer.
 
 import {
-  CCINIClass, EventClass_DESTRUCT, EventClass_GAMESPEED, EventClass_Int, EventClass_Type, G, GAME_NORMAL, Int_Times_Fixed, Load_Alloc_Data, MOUSE_NORMAL, Map, Options,
+  CCINIClass, EventClass_DESTRUCT, EventClass_GAMESPEED, EventClass_Int, EventClass_Type, G, GAME_NORMAL, Int_Times_Fixed, Is_Film_Available, Load_Alloc_Data, MOUSE_NORMAL, Map, Options,
   OptionsClass, OutList, Queue_Exit, SDLG_NONE, SDLG_SURRENDER, Scen, Session, THEME_COUNT, THEME_PICK_ANOTHER, TXT_NONE, Theme, fixed,
 } from '../../engine/all.ts'
 import { FilePipe } from '../../formats/pipe.ts'
@@ -164,7 +164,7 @@ async function Options_Dialog(folder: PlayerFolder, movies: MoviesClass): Promis
     await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
     if (answer === 'resume') return
     if (answer === 'briefing') {
-      if (!(await Restate_Mission(movies.Has(Scen.BriefMovie)))) return
+      if (!(await Restate_Mission(Is_Film_Available(Scen.BriefMovie)))) return
       await movies.Play(Scen.BriefMovie)
       Map.Flag_To_Redraw(true)
       Theme.Queue_Song(THEME_PICK_ANOTHER)

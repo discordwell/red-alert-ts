@@ -1,7 +1,7 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  Frame, G, GAME_NORMAL, HOUSE_USSR, Init_Game, KN_ESC, Keyboard, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, Play_Again, Queue_First_Song, Scen, Session,
+  Frame, G, GAME_NORMAL, HOUSE_USSR, Init_Game, Is_Film_Available, KN_ESC, Keyboard, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, Play_Again, Queue_First_Song, Scen, Session,
   SoundQueue, THEME_NONE, TIMER_MINUTE, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, VQ_ALLYEND, VQ_NONE, VQ_REDINTRO, VQ_SOVFINAL, VQ_TITLE, type Fame,
 } from '../../engine/all.ts'
 import { Is_Paused } from '../comfort.ts'
@@ -20,7 +20,7 @@ import { Map_Selection } from './mapsel.ts'
 import { Intro, List_Missions, Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
-import { PageSound } from './sound.ts'
+import { PageSound, Play_Menu_Song } from './sound.ts'
 import { Keep_For_Good } from './storage.ts'
 import { ViewClass } from './view.ts'
 
@@ -88,9 +88,10 @@ async function Main(): Promise<void> {
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop, folder })
 
   await Title()
+  Play_Menu_Song()
   for (;;) {
     document.body.classList.remove('in-game')
-    const choice = await Main_Menu(folder, movies)
+    const choice = await Main_Menu(folder)
     if (choice === 'files') {
       const change = await Change_Files(folder)
       if (change === 'none') return location.reload()
@@ -100,9 +101,10 @@ async function Main(): Promise<void> {
     document.body.classList.add('in-game')
     if (choice === 'credits') {
       await Credits()
-      Theme.Queue_Song(THEME_NONE)
+      Play_Menu_Song()
     } else if (choice === 'intro') {
       for (const name of Intro) await movies.Play(name)
+      Play_Menu_Song()
     } else if (choice === 'load') {
       if (await Load_Dialog()) await Play()
     } else if (await Start(choice)) await Play()
@@ -121,7 +123,7 @@ function Read_Files(): void {
 async function Title(): Promise<void> {
   const { Films } = folder
   const names = [VQ_REDINTRO, VQ_TITLE] as const
-  const Is_There = (): boolean => names.some((name) => movies.Has(name))
+  const Is_There = (): boolean => names.some(Is_Film_Available)
   if (Films.IsWaiting || (Is_There() && !(await sound.Is_Allowed()))) {
     await Tell('The game is ready', [
       Films.IsWaiting ? 'The films are on your disk, and your browser asks you whether this page may read them again.' : 'It begins with a film, and browsers let no page make a sound before the first click.',
@@ -151,7 +153,7 @@ async function Play(): Promise<void> {
     GamePalette.Set() // A game that was loaded may have others.
     await Play_On().catch(Stopped_By)
   }
-  Theme.Queue_Song(THEME_NONE)
+  Play_Menu_Song()
 }
 
 /** To the next dialog. */
@@ -216,7 +218,7 @@ function Report(error: unknown): HTMLElement {
 async function Begin(again: boolean, time: number): Promise<void> {
   Keep_From_Now_On()
   const mission = Session.Type === GAME_NORMAL
-  const films = mission && !again && [Scen.IntroMovie, Scen.BriefMovie, Scen.ActionMovie].some((name) => movies.Has(name))
+  const films = mission && !again && [Scen.IntroMovie, Scen.BriefMovie, Scen.ActionMovie].some(Is_Film_Available)
   if (films) {
     Theme.Queue_Song(THEME_NONE)
     SeenBuff.Clear()
@@ -228,7 +230,7 @@ async function Begin(again: boolean, time: number): Promise<void> {
     Map.Render()
   }
   await loop.Show(Fade_To(GamePalette, time))
-  if (!films && mission && !movies.Has(Scen.BriefMovie)) await Restate_Mission(false)
+  if (!films && mission && !Is_Film_Available(Scen.BriefMovie)) await Restate_Mission(false)
 }
 
 /** The keys and the mouse belong to the game while it runs, and not to the page. */

@@ -489,7 +489,8 @@ Test('the folder of a server may be the disc, whose films are read only when the
   }
 })
 
-Test('music that is turned up in a skirmish plays, with the song that was chosen', skip, async (browser) => {
+/** Serves the game's files with some songs, and opens the page. */
+async function With_Songs(browser: Browser, run: (page: Page) => Promise<void>): Promise<void> {
   const folder = mkdtempSync(join(tmpdir(), 'songs-'))
   for (const name of readdirSync(data!)) if (name !== 'SCORES.MIX') symlinkSync(resolve(data!, name), join(folder, name))
   // A minute of silence: the header, and blocks that are not compressed.
@@ -502,24 +503,51 @@ Test('music that is turned up in a skirmish plays, with the song that was chosen
   header.writeInt32LE(4096 * 650, 6)
   header.set([2, 99], 10)
   const song = Buffer.concat([header, ...Array<Buffer>(650).fill(block)])
-  writeFileSync(join(folder, 'SCORES.MIX'), Mix([['BIGF226M.AUD', song], ['HELL226M.AUD', song], ['SMSH226M.AUD', song]]))
+  writeFileSync(join(folder, 'SCORES.MIX'), Mix([['BIGF226M.AUD', song], ['CRUS226M.AUD', song], ['HELL226M.AUD', song], ['SMSH226M.AUD', song]]))
 
   const own = await Serve(0, folder)
   const page = await browser.newPage()
   try {
     await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
-    await page.click('text=Skirmish')
-    await page.click('button[value=play]')
-    await page.waitForSelector('.playing')
-    await page.keyboard.press('Escape')
-    const songs = page.locator('dialog label:has-text("Play a song") select')
-    await songs.selectOption({ index: 2 }) // As long as the volume is 0, this starts nothing.
-    await page.locator('dialog label:has-text("Music") input').fill('100')
-    await page.waitForFunction('Engine.Theme.Still_Playing()', undefined, { timeout: 5000 })
-    assert.equal(await page.evaluate('String(Engine.Theme.What_Is_Playing())'), await songs.inputValue())
+    await run(page)
   } finally {
     await page.close()
     own.close()
     rmSync(folder, { recursive: true })
   }
-})
+}
+
+Test('music that is turned up in a skirmish plays, with the song that was chosen', skip, (browser) => With_Songs(browser, async (page) => {
+  await page.click('text=Skirmish')
+  await page.click('button[value=play]')
+  await page.waitForSelector('.playing')
+  await page.keyboard.press('Escape')
+  const songs = page.locator('dialog label:has-text("Play a song") select')
+  await songs.selectOption({ index: 2 }) // As long as the volume is 0, this starts nothing.
+  await page.locator('dialog label:has-text("Music") input').fill('100')
+  await page.waitForFunction('Engine.Theme.Still_Playing()', undefined, { timeout: 5000 })
+  assert.equal(await page.evaluate('String(Engine.Theme.What_Is_Playing())'), await songs.inputValue())
+}))
+
+Test('the menu has its song, a mission another one, and a mission that is won none', skip, (browser) => With_Songs(browser, async (page) => {
+  const Plays = (song: string) => page.waitForFunction(`Engine.Theme.Still_Playing() && Engine.Theme.What_Is_Playing() === Engine.THEME_${song}`, undefined, { timeout: 5000 })
+  const Begin = async () => {
+    await page.click('text=Play')
+    await page.click('dialog:has-text("Briefing") >> text=OK')
+    await Plays('BIGF')
+    await page.waitForFunction('loop.IsRunning')
+  }
+  await page.waitForSelector('#mission')
+  await Plays('CRUS')
+  await Begin()
+  await page.keyboard.press('Escape')
+  await page.click('dialog >> text=Leave')
+  await page.click('dialog:has-text("Leave the game?") >> text=/^Leave$/')
+  await Plays('CRUS')
+  await Begin()
+  // A tab that closes behind the end of a mission saves it there.
+  await page.evaluate('Engine.G.PlayerWins = true')
+  await page.waitForFunction('Engine.Scen.Waits === "won"')
+  const Second = 'for (let i = 0; i < 70; i++) loop.Step();'
+  assert.equal(await page.evaluate(`${Second} Engine.Load_Game(Engine.Save_Game()); ${Second} Engine.Theme.Still_Playing()`), false)
+}))

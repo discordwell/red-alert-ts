@@ -3,8 +3,8 @@
 
 import { Is_Available, Load_Alloc_Data, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import type { FilmSource } from '../../formats/vqa.ts'
-import { FilmsClass, Has_Films, Is_Film, Is_Main } from './films.ts'
-import { Get, Is_Same, Merge_Mix, Of_Address, Of_Address_In_Parts, Of_Blob, Of_Bytes, Open_Mix, Read_Whole, type Source } from './sources.ts'
+import { FilmsClass, Has_Films, Is_Main } from './films.ts'
+import { Get, Is_Same, Merge_Mix, Of_Address, Of_Blob, Of_Bytes, Open_Mix, Read_Whole, type Source } from './sources.ts'
 import { Finished, Store, Written } from './storage.ts'
 
 /** What the engine looks for beside the files of the game itself: maps, their lists, texts, settings, and colours for the films. */
@@ -83,8 +83,7 @@ export class PlayerFolder implements FolderType {
     const given = await Promise.all(paths.map((path) => {
       const name = path.slice(path.lastIndexOf('/') + 1)
       const url = new URL(path.split('/').map(encodeURIComponent).join('/'), base)
-      const Look = async () => this.Look_Into(name, Is_Film(name) ? await Of_Address(url) : Of_Address_In_Parts(url))
-      return Try(Look())
+      return Try(this.Look_Into(name, Of_Address(url)))
     }))
     if (isComplete) return
     const wanted = given.flatMap((files) => files ?? []).filter(([name]) => !own.has(name))

@@ -163,10 +163,11 @@ async function Play_By(clock: { Now: number }, step: (count: number) => void, Re
   })
   const RATE = 22050
   const film = Make_VQA({ Frames: 10 * FPS, Picture: (frame) => frame + 1, Sound: () => 1000 })
-  const [{ MoviesClass }, { VisiblePage }, { VQ_SIZZLE }] = await Promise.all([
+  const [{ MoviesClass }, { VisiblePage }, { Set_Folder, VQ_SIZZLE }] = await Promise.all([
     import('../../src/browser/page/movie.ts'), import('../../src/browser/draw/shared.ts'), import('../../src/engine/all.ts'),
   ])
-  const folder = { Film: (name: string) => (name === 'SIZZLE.VQA' ? { Size: film.length, Read: (start: number, end: number) => Read(film.slice(start, end)) } : null) }
+  const folder = { Names: [], Read: () => null, Film: (name: string) => (name === 'SIZZLE.VQA' ? { Size: film.length, Read: (start: number, end: number) => Read(film.slice(start, end)) } : null) }
+  Set_Folder(folder)
   const context = { get currentTime() { return clock.Now }, sampleRate: RATE, destination: null }
   const result = { least: Infinity, most: -Infinity, skipped: 0, gaps: 0 }
   let last = 0

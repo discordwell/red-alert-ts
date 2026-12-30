@@ -1,8 +1,9 @@
 // Saved games: LOADDLG.CPP. The engine makes a text of the game, and the browser keeps it.
 
-import { G, GAME_NORMAL, Load_Game, Save_Game, Scen, Session, Speak, THEME_NONE, Theme, VOX_LOAD1, VOX_SAVE1 } from '../../engine/all.ts'
+import { G, GAME_NORMAL, Load_Game, Save_Game, Scen, Session, Speak, VOX_LOAD1, VOX_SAVE1 } from '../../engine/all.ts'
 import { lzo1x_1_compress, lzo1x_decompress } from '../../formats/lzo.ts'
 import { Ask, Choice, Labelled, Make, Tell } from './panel.ts'
+import { Play_Menu_Song } from './sound.ts'
 import { Finished, Store, Written } from './storage.ts'
 
 interface GameName {
@@ -264,7 +265,7 @@ async function Go_On_With(game: PackedGame): Promise<boolean> {
     return true
   } catch (error) {
     Load_Game(before)
-    if (!G.GameActive) Theme.Queue_Song(THEME_NONE) // The menu has none.
+    if (!G.GameActive) Play_Menu_Song()
     await Tell('This game cannot be loaded', [String(error).replace('Error: ', '')])
     return false
   }

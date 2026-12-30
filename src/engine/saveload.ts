@@ -491,6 +491,8 @@ export function Load_Game(text: string, fresh?: string): string[] {
 
   SoundQueue.length = 0
   TheMap.Flag_To_Redraw(true)
-  Theme.Queue_Song(Scen.TransitTheme === THEME_NONE ? THEME_FIRST : Scen.TransitTheme)
+  // The song that plays or waits belongs to what was before. A mission that is won or lost has let its own fade.
+  Theme.Queue_Song(THEME_NONE)
+  if (Scen.Waits === '') Theme.Queue_Song(Scen.TransitTheme === THEME_NONE ? THEME_FIRST : Scen.TransitTheme)
   return [...new Set(odd)]
 }

@@ -33,7 +33,7 @@ import {
   RTTI_INFANTRYTYPE, RTTI_UNIT, RTTI_UNITTYPE, RTTI_VESSEL, RTTI_VESSELTYPE, SDLG_NONE, SOURCE_COUNT, SOURCE_FIRST, SOURCE_NONE, SPEED_WHEEL,
   STRUCT_CONST, Scen, Score, Select_Game, Session, Set_Frame, SoundQueue, SourceName, Speak_AI, SystemStrings, THEATER_COUNT, THEATER_FIRST, THEATER_NONE,
   THEME_NONE, THEME_PICK_ANOTHER, TICKS_PER_SECOND, TIMER_SECOND, TXT_NONE, TeamMaxSpeed, TeamSpeed, TechnoTypeClass, Theaters, Theme, UNIT_MCV,
-  UnitTypeClass, UnitTypes, Units, VQName, VQ_NONE, VesselTypeClass, VesselTypes, Vessels, XY_Coord, type Ref,
+  UnitTypeClass, UnitTypes, Units, VesselTypeClass, VesselTypes, Vessels, XY_Coord, type Ref,
 } from './all.ts'
 
 /**
@@ -676,7 +676,7 @@ export function Main_Loop(input?: () => void, judge?: () => void): boolean {
 
 /** Asks for a film, if the player has it. The engine does not wait for its end: see SoundQueue. */
 export function Play_Movie(name: number): void {
-  if (Session.Type !== GAME_NORMAL || name === VQ_NONE || !Is_Film_Available(`${VQName[name]}.VQA`)) return
+  if (Session.Type !== GAME_NORMAL || !Is_Film_Available(name)) return
   Theme.Queue_Song(THEME_NONE)
   SoundQueue.push({ What: 'Play_Movie', name })
 }

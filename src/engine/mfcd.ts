@@ -20,6 +20,7 @@
 // or in a MIX file.
 
 import { FastKey, MixFileClass } from '../formats/mixfile.ts'
+import { VQName, VQ_NONE } from './all.ts'
 
 /** The folder of the game's data. Node reads it from the disk, and a browser has the files from the player. */
 export interface FolderType {
@@ -49,8 +50,8 @@ export function Is_Available(name: string): boolean {
   return MixFileClass.Offset(name) !== null || Folder.Names.some((other) => other.toUpperCase() === name.toUpperCase())
 }
 
-/** The same for a film. */
-export const Is_Film_Available = (name: string): boolean => Boolean(Folder.Film?.(name))
+/** Whether the player has a film, of which this is the VQType. */
+export const Is_Film_Available = (film: number): boolean => film !== VQ_NONE && Boolean(Folder.Film?.(`${VQName[film]}.VQA`))
 
 /**
  * The bytes of a file, or null when there is none: C++ `Load_Alloc_Data(name)`, which reads the whole of `CCFileClass(name)`. A file that lies open

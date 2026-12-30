@@ -31,52 +31,13 @@ export async function Get(url: URL, init: RequestInit = {}): Promise<Response> {
   return response
 }
 
-/** The bytes, or the whole file on its way if the server does not hand out parts. */
-async function Get_Part(url: URL, start: number, end: number): Promise<Uint8Array | Response> {
-  const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), PATIENCE)
-  try {
-    const response = await Get(url, { headers: { range: `bytes=${start}-${end - 1}` }, signal: abort.signal })
-    return response.status === 206 ? new Uint8Array(await response.arrayBuffer()) : response
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/** The film of a server that hands out no parts. One plays at a time, so one is enough. */
-let whole: { readonly Url: URL; readonly Blob: Promise<Blob> } | null = null
-
-/** A film that lies open at an address. */
-export async function Of_Address(url: URL): Promise<Source> {
-  // Asked for a part, a server does not name the size of the packed file.
-  const { headers } = await Get(url, { method: 'HEAD', headers: { range: 'bytes=0-' }, signal: AbortSignal.timeout(PATIENCE) })
-  const size = headers.get('content-length')
-  if (size === null) throw new Error(`${url} does not say how large it is`)
-  return {
-    Size: Number(size),
-    async Read(start, end) {
-      if (whole?.Url !== url) {
-        const response = await Get_Part(url, start, end)
-        if (response instanceof Uint8Array) return response
-        // Another piece may have been asked for at the same time.
-        if ((whole as { Url: URL } | null)?.Url === url) void response.body?.cancel()
-        else {
-          whole = { Url: url, Blob: response.blob() }
-          whole.Blob.catch(() => (whole = null))
-        }
-      }
-      return Of_Blob(await whole!.Blob).Read(start, end)
-    },
-  }
-}
-
-/** Any other file at an address, of which nobody has to know the size. It comes as a whole, or in parts if the server hands them out. */
-export const Of_Address_In_Parts = (url: URL): Source => ({
+/** A file at an address, of which nobody has to know the size. It comes as a whole, or in parts if the server hands them out. */
+export const Of_Address = (url: URL): Source => ({
   Size: Infinity,
   async Read(start, end) {
     if (end === Infinity) return new Uint8Array(await (await Get(url)).arrayBuffer())
-    const response = await Get_Part(url, start, end)
-    if (response instanceof Uint8Array) return response
+    const response = await Get(url, { headers: { range: `bytes=${start}-${end - 1}` }, signal: AbortSignal.timeout(PATIENCE) })
+    if (response.status === 206) return new Uint8Array(await response.arrayBuffer())
     void response.body?.cancel()
     throw new Error(`${url} comes only as a whole`)
   },

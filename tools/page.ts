@@ -29,9 +29,10 @@ function Send_File(file: string, request: IncomingMessage, response: ServerRespo
   const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.range ?? '')
   const start = range === null ? 0 : Number(range[1])
   const end = range === null ? size : Math.min(Number(range[2]) + 1, size)
+  if (start > end) return void response.writeHead(416).end()
   const headers = { 'content-type': 'application/octet-stream', 'content-length': end - start }
   response.writeHead(range === null ? 200 : 206, range === null ? headers : { ...headers, 'content-range': `bytes ${start}-${end - 1}/${size}` })
-  if (request.method !== 'HEAD' && start < end) pipeline(createReadStream(file, { start, end: end - 1 }), response, () => {}) // A browser may turn away before the end.
+  if (start < end) pipeline(createReadStream(file, { start, end: end - 1 }), response, () => {}) // A browser may turn away before the end.
   else response.end()
 }
 

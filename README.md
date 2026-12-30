@@ -83,7 +83,7 @@ pnpm install
 node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose the files
 ```
 
-The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` and `MOVIES1.MIX` that server has to answer requests for a part of a file.
+The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` and the films that server has to answer requests for a part of a file.
 It runs in Chrome, Firefox and Safari from 2023 or later. Safari deletes what a page has kept, files and games, after seven days of use without a visit to it; a game that is saved to a file stays.
 Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
