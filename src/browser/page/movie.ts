@@ -166,20 +166,16 @@ class MovieClass {
   private async Open(): Promise<void> {
     this.Film = await VQAClass.Open(this.Folder.Film(`${this.Name}.VQA`)!)
     if (this.Film === null) throw new Error('This is no film')
-    // Where the film's own tables are missing, the original takes those of another film.
-    for (const name of [`${this.Name}.VQP`, 'AAGUN.VQP']) {
-      const source = this.Folder.Film(name)
-      if (source === null) continue
-      this.Tables = Load_Interpolated_Palettes(await Read_Whole(source))
-      break
-    }
+    const tables = this.Folder.Film(`${this.Name}.VQP`)
+    if (tables !== null) this.Tables = Load_Interpolated_Palettes(await Read_Whole(tables))
   }
 
   private Take({ Image, Palette, Sound }: VQAFrame): void {
     const { FPS, SampleRate, Channels } = this.Film!.Header
     let colors: Colors | null = null
     if (Palette !== null) {
-      // Without tables the original would show what it left in the last one. Those of the discs are nearest to one made from the palette before it gets brighter.
+      // Each film of the discs has its tables. Without them the original takes those of AAGUN, which make noise of any other film. Here one is made from the
+      // palette before it gets brighter, since that comes nearest to those of the discs.
       colors = { Palette: Brighter(Palette), Table: this.Tables[this.Palettes++] ?? Create_Palette_Interpolation_Table(Palette) }
     }
     this.Pictures.push({ Time: this.Frames++ / FPS, Image: Image.slice(), Colors: colors })
