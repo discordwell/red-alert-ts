@@ -161,6 +161,13 @@ export class Hand {
     yield* this.wait(3)
   }
 
+  /** Where the pointer finds an object. The middle of a building may be too far from the middle of each of its cells. */
+  spot(what: ra.ObjectClass | number): number {
+    if (typeof what === 'number') return ra.Cell_Coord(what)
+    const cells = what.Occupy_List().filter((offset) => offset !== ra.REFRESH_EOL).map((offset) => ra.Cell_Coord(ra.Coord_Cell(what.Coord) + offset))
+    return [what.Center_Coord(), ...cells].find((coord) => Map.Close_Object(coord) === what) ?? what.Center_Coord()
+  }
+
   /** The pixel of a coordinate. */
   pixel(coord: number): [number, number] {
     const [x, y] = [{ Value: 0 }, { Value: 0 }]
@@ -170,9 +177,8 @@ export class Hand {
 
   /** A click on an object or a cell, wherever it is. */
   *on(what: ra.ObjectClass | number, how: { button?: number; held?: readonly number[] } = {}): Generator<void> {
-    const where = () => (typeof what === 'number' ? ra.Cell_Coord(what) : what.Center_Coord())
-    yield* this.view(where())
-    yield* this.click(...this.pixel(where()), how)
+    yield* this.view(this.spot(what))
+    yield* this.click(...this.pixel(this.spot(what)), how)
   }
 
   /** A click on an icon of the sidebar, which is scrolled there first. */

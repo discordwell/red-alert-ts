@@ -28,16 +28,16 @@ const mission: Mission = {
     Basic: { Name: 'Every weapon', Player: MINE, Percent: 0, Theme: 'No theme', CarryOverMoney: 0 },
     Map: { X: 1, Y: 1, Width: 62, Height: 62, Theater: 'TEMPERATE' },
     [MINE]: { Credits: 200, TechLevel: 15, Edge: 'East', Allies: `${MINE},${FRIEND}`, MaxUnit: 100, MaxInfantry: 100, MaxBuilding: 100 },
-    [ENEMY]: { Credits: 100, TechLevel: 15, Allies: ENEMY },
-    [FRIEND]: { Credits: 100, TechLevel: 15, Allies: `${MINE},${FRIEND}` },
-    General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02' },
-    Recharge: { Chrono: '.05', GPS: '.1', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
+    [ENEMY]: { Credits: 100, TechLevel: 15, Edge: 'Nowhere', Allies: ENEMY },
+    [FRIEND]: { Credits: 100, TechLevel: 15, Allies: `${MINE},${FRIEND}`, PlayerControl: 'yes' },
+    General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02', MCVUndeploy: 'yes' },
+    Recharge: { Chrono: '.05', GPS: '2.5', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
     APWR: { Power: 5000 },
     Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38) },
     STRUCTURES: [
       building('FACT', 3, 3), building('FACT', 7, 3), building('APWR', 11, 3), building('PROC', 15, 3), building('SILO', 19, 3),
       building('DOME', 11, 7), building('PDOX', 14, 7), building('IRON', 17, 7), building('AFLD', 3, 7), building('STEK', 7, 7),
-      building('ATEK', 11, 11), building('GAP', 14, 10), building('FIX', 16, 11), building('HPAD', 3, 11), building('WEAP', 6, 11),
+      building('ATEK', 11, 11), building('GAP', 14, 10), building('FIX', 16, 11), building('HPAD', 3, 11, MINE, 150), building('WEAP', 6, 11),
       building('BARR', 3, 14), building('KENN', 7, 15), building('KENN', 9, 15), building('MSLO', 11, 15), building('POWR', 14, 15, MINE, 100), building('TSLA', 20, 14),
       building('SPEN', 47, 5), building('SYRD', 47, 10),
       building('POWR', 32, 36, ENEMY), building('DOME', 36, 36, ENEMY), building('SPEN', 50, 36, ENEMY), building('GAP', 40, 36, ENEMY), building('SILO', 32, 40, ENEMY, 40),
@@ -45,7 +45,7 @@ const mission: Mission = {
     ],
     UNITS: [
       unit('MCV', 24, 4), unit('MCV', 24, 9), unit('APC', 28, 4), unit('2TNK', 28, 7), unit('2TNK', 30, 7, MINE, 'Sleep', 100), unit('HARV', 28, 10), unit('MNLY', 30, 10),
-      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 23, ENEMY), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY),
+      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 23, ENEMY), unit('JEEP', 30, 16, FRIEND), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY),
     ],
     SHIPS: [unit('LST', 47, 15), unit('SS', 50, 15), unit('DD', 52, 15), unit('LST', 47, 18), unit('LST', 54, 36, ENEMY)],
     INFANTRY: [
@@ -55,7 +55,8 @@ const mission: Mission = {
       ...[[6, 6], [10, 9], [14, 6], [18, 9], [6, 13], [10, 13], [14, 13], [19, 13]].map(([x, y]) => man('E2', x!, y!)),
     ],
     TERRAIN: { [Cell(40, 14)]: 'T01', [Cell(23, 8)]: 'T01' },
-    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), dark: at(100, '31,-1,-1,-1') },
+    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), dark: at(310, '31,-1,-1,-1') },
+    TeamTypes: { come: '1,0,7,0,1,-1,-1,1,E1:2,1,0:0' },
   },
 }
 
@@ -74,16 +75,21 @@ function find(type: string, house = ra.HOUSE_USSR, nth = 0): ra.TechnoClass {
 const [CTRL, ALT, SHIFT] = [ra.KN_LCTRL, ra.KN_LALT, ra.KN_LSHIFT]
 
 /** Nobody has been there. */
-const SHROUD = Cell(20, 34)
+const SHROUD = Cell(12, 45)
 
 /** Puts the pointer on a cell or an object, and leaves it there for a moment. */
 function* over(hand: Hand, what: ra.ObjectClass | number, ...held: number[]): Generator<void> {
-  const where = () => (typeof what === 'number' ? ra.Cell_Coord(what) : what.Center_Coord())
-  yield* hand.view(where())
+  yield* hand.view(hand.spot(what))
   yield* hand.press(...held)
-  yield* hand.move(...hand.pixel(where()))
+  yield* hand.move(...hand.pixel(hand.spot(what)))
   yield* hand.wait(6)
   yield* hand.release(...held)
+}
+/** A click on the map of the radar. */
+function* radar(hand: Hand, what: ra.ObjectClass | number, button: number = ra.KN_LMOUSE): Generator<void> {
+  const cell = typeof what === 'number' ? what : ra.Coord_Cell(what.Center_Coord())
+  const { RadX, RadOffX, BaseX, RadarX, RadY, RadOffY, BaseY, RadarY, ZoomFactor } = ra.Map
+  yield* hand.click(RadX + RadOffX + BaseX + (ra.Cell_X(cell) - RadarX) * ZoomFactor, RadY + RadOffY + BaseY + (ra.Cell_Y(cell) - RadarY) * ZoomFactor, { button })
 }
 /** Selects somebody. */
 function* pick(hand: Hand, whom: ra.ObjectClass): Generator<void> {
@@ -91,20 +97,23 @@ function* pick(hand: Hand, whom: ra.ObjectClass): Generator<void> {
   while (ra.CurrentObject.length > 0) yield* hand.click(240, 200, { button: ra.KN_RMOUSE })
   yield* hand.on(whom)
 }
-/** Fires a special weapon at a place, once the pointer has been over the shroud too. */
-function* weapon(hand: Hand, special: number, target: ra.ObjectClass | number): Generator<void> {
+/** Fires a special weapon at a place, once the pointer has been over the shroud too unless it has to be soon. */
+function* weapon(hand: Hand, special: number, target: ra.ObjectClass | number, soon = false): Generator<void> {
   while (!ra.G.PlayerPtr!.SuperWeapon[special]!.Is_Ready()) yield
   yield* hand.icon(ra.RTTI_SPECIAL, special)
   if (ra.Map.IsTargettingMode !== special) throw new Error(`${ra.Frame}: weapon ${special} wants no target`)
-  yield* over(hand, SHROUD)
+  if (!soon) yield* over(hand, SHROUD)
   yield* hand.on(target)
-  yield* hand.wait(30)
+  yield* hand.wait(soon ? 3 : 30)
 }
 
 export default function* play(hand: Hand): Generator<void> {
-  yield* hand.wait(100)
+  yield* hand.wait(400)
   const { KN_RMOUSE, KN_LMOUSE } = ra
   const [USSR, GREECE] = [ra.HOUSE_USSR, ra.HOUSE_GREECE]
+
+  // The radar shows the whole map
+  while (ra.Map.IsZoomed) yield* hand.click(ra.Map.RadX + 80, ra.Map.RadY + 70, { button: KN_RMOUSE })
 
   // Whom the pointer tells what
   yield* pick(hand, find('E6'))
@@ -112,6 +121,9 @@ export default function* play(hand: Hand): Generator<void> {
   yield* over(hand, find('DOME'))
   yield* over(hand, find('POWR', GREECE))
   yield* over(hand, find('SILO', GREECE))
+  yield* radar(hand, find('POWR')) // no such action there
+  yield* radar(hand, Cell(30, 14))
+  yield* radar(hand, SHROUD)
   yield* pick(hand, find('MEDI'))
   yield* hand.on(find('E1', USSR, 1))
   yield* pick(hand, find('MCV', USSR, 1))
@@ -128,7 +140,7 @@ export default function* play(hand: Hand): Generator<void> {
   yield* over(hand, find('POWR', GREECE), CTRL, ALT)
   yield* over(hand, SHROUD, CTRL, ALT)
   yield* over(hand, SHROUD, CTRL)
-  yield* over(hand, Cell(40, 14)) // a tree
+  yield* over(hand, Cell(40, 15)) // a tree
   yield* over(hand, Cell(48, 26)) // water
   yield* hand.on(Cell(36, 14), { held: [CTRL, ALT] })
   yield* hand.on(find('2TNK'), { held: [SHIFT] })
@@ -144,8 +156,6 @@ export default function* play(hand: Hand): Generator<void> {
   yield* over(hand, find('FIX'))
   yield* pick(hand, find('TRUK'))
   yield* hand.on(find('LST'))
-  yield* pick(hand, find('2TNK', USSR, 1))
-  yield* hand.on(find('FIX'))
   yield* pick(hand, find('FACT'))
   yield* hand.on(find('FACT'))
   yield* hand.key(ra.KN_S)
@@ -159,6 +169,9 @@ export default function* play(hand: Hand): Generator<void> {
   }
   yield* hand.click(240, 200, { button: KN_RMOUSE })
   yield* hand.key(ra.KN_H) // the first yard, that is the one that builds
+  const wreck = find('2TNK', USSR, 1)
+  yield* pick(hand, wreck)
+  yield* hand.on(find('FIX'))
   // Ships and a helicopter in a team, and in a formation
   yield* pick(hand, find('SS'))
   yield* hand.on(find('DD'), { held: [SHIFT] })
@@ -178,16 +191,35 @@ export default function* play(hand: Hand): Generator<void> {
   // Repairs and sales
   yield* hand.key(ra.KN_T)
   yield* over(hand, SHROUD)
-  yield* hand.on(find('POWR'))
+  yield* hand.on(find('HPAD'))
   yield* hand.on(Cell(20, 20))
   yield* hand.click(240, 200, { button: KN_RMOUSE })
   yield* hand.key(ra.KN_Y)
   yield* over(hand, SHROUD)
   yield* hand.on(Cell(4, 18))
   yield* hand.on(find('KENN'))
-  yield* hand.on(find('2TNK', USSR, 1))
+  while (wreck.IsActive && !wreck.Can_Demolish()) yield
+  yield* hand.on(wreck)
   yield* hand.on(Cell(20, 20))
   yield* hand.click(240, 200, { button: KN_RMOUSE })
+
+  // The radar
+  yield* radar(hand, Cell(36, 30))
+  yield* radar(hand, Cell(36, 30), KN_RMOUSE)
+  yield* radar(hand, Cell(20, 20))
+  yield* hand.wait(20)
+  yield* radar(hand, Cell(12, 12))
+  yield* hand.wait(20)
+  yield* hand.click(ra.Map.RadX + 7, ra.Map.RadY + 8) // beside the map
+  yield* radar(hand, Cell(12, 12), KN_RMOUSE)
+  yield* pick(hand, find('2TNK'))
+  yield* radar(hand, find('POWR', GREECE))
+  yield* radar(hand, find('2TNK'))
+  yield* radar(hand, Cell(20, 20), KN_RMOUSE)
+
+  // An ally whom the player commands
+  yield* pick(hand, find('JEEP', ra.HOUSE_BAD))
+  yield* hand.on(find('2TNK'), { held: [SHIFT] })
 
   // A frame that is drawn out of the field
   yield* hand.view(find('2TNK').Center_Coord())
@@ -204,11 +236,26 @@ export default function* play(hand: Hand): Generator<void> {
   yield* weapon(hand, ra.SPC_PARA_INFANTRY, Cell(20, 26))
   yield* weapon(hand, ra.SPC_SPY_MISSION, Cell(34, 38))
   yield* weapon(hand, ra.SPC_IRON_CURTAIN, find('2TNK'))
+  // Whom the chronosphere shall take, a bomb takes
+  const truck = find('TRUK')
+  yield* weapon(hand, ra.SPC_CHRONOSPHERE, truck)
+  yield* hand.click(240, 200, { button: KN_RMOUSE })
+  while (!ra.G.PlayerPtr!.SuperWeapon[ra.SPC_CHRONOSPHERE]!.Is_Ready()) yield
+  yield* weapon(hand, ra.SPC_NUCLEAR_BOMB, truck, true)
+  yield* weapon(hand, ra.SPC_CHRONOSPHERE, truck, true)
+  while (truck.IsActive) yield
+  yield* hand.wait(6)
+
   yield* weapon(hand, ra.SPC_CHRONOSPHERE, find('2TNK'))
   yield* over(hand, SHROUD)
-  yield* over(hand, Cell(40, 14)) // a tree
+  yield* over(hand, Cell(40, 15)) // a tree
   yield* hand.on(Cell(30, 24))
   yield* hand.wait(60)
+
+  // The yard packs up and drives away
+  yield* pick(hand, find('FACT', USSR, 1))
+  yield* hand.on(Cell(22, 20))
+  yield* hand.wait(300)
 }
 
 Write(import.meta.filename, mission)
