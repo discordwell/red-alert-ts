@@ -177,8 +177,9 @@ async function Compare(film: VQAClass, reference: Reference): Promise<{ differen
   let frames = 0
   const Differs = (what: string) => (difference ??= what)
   const sound: Int16Array[] = []
-  let ours: Uint8Array | null = null
-  let theirs: Uint8Array | null = null
+  // Black until the first palette, so that a film whose palettes are all missed does not agree.
+  let ours = new Uint8Array(768)
+  let theirs = new Uint8Array(768)
   try {
     for await (const picture of reference.Pictures) {
       const frame = await film.Next()
@@ -187,7 +188,7 @@ async function Compare(film: VQAClass, reference: Reference): Promise<{ differen
       ours = frame.Palette ?? ours
       theirs = picture.Palette?.slice() ?? theirs
       if (Buffer.compare(frame.Image, picture.Image) !== 0) Differs(`picture ${frames}, pixel ${frame.Image.findIndex((colour, at) => colour !== picture.Image[at])}`)
-      if (ours !== null && (theirs === null || Buffer.compare(ours, theirs) !== 0)) Differs(`palette of picture ${frames}`)
+      if (Buffer.compare(ours, theirs) !== 0) Differs(`palette of picture ${frames}`)
       sound.push(frame.Sound)
       frames++
     }
@@ -219,6 +220,7 @@ setPriority(constants.priority.PRIORITY_LOW)
 const found = new Map<string, Piece>()
 for (const folder of positionals) {
   for (const name of (await readdir(folder)).sort()) {
+    if (name.startsWith('.')) continue // What macOS puts beside a file on a disk of another kind is called ._NAME.
     const path = resolve(folder, name)
     const Whole = async () => new Piece(name.toUpperCase(), path, 0, (await stat(path)).size)
     const films = /^(MAIN|MOVIES\d*)\.MIX$/i.test(name) ? await Look_Into(await Whole()) : /\.VQA$/i.test(name) ? [await Whole()] : []
@@ -233,6 +235,10 @@ for (const film of [...found.values()].sort((a, b) => b.Size - a.Size)) {
   const share = shares.reduce((least, other) => (other.Size < least.Size ? other : least))
   share.Size += film.Size
   share.Films.push(film)
+}
+if (found.size === 0) {
+  console.log('There is no film: neither MAIN.MIX, MOVIES1.MIX or MOVIES2.MIX with films in it, nor a .VQA')
+  process.exit(1)
 }
 const { Size, Films } = shares[part - 1]!
 const all = [...found.values()].reduce((sum, film) => sum + film.Size, 0)
