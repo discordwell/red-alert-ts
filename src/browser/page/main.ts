@@ -158,11 +158,13 @@ async function Announce(text: number): Promise<void> {
 }
 
 async function Won(): Promise<void> {
+  if (!Scen.IsSkipScore || G.AntsEnabled) await Announce(TXT_SCENARIO_WON)
   if (!Scen.IsSkipScore) {
-    await Announce(TXT_SCENARIO_WON)
     const fame = Read_Fame()
     await With_Input(() => loop.Show(Score_Screen(fame, Play_Sample)))
-    localStorage.setItem(FAME, JSON.stringify(fame))
+    try {
+      localStorage.setItem(FAME, JSON.stringify(fame))
+    } catch {} // The player lets this page keep nothing.
   }
   const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
   Next_Mission(chosen ? 0 : await With_Input(() => loop.Show(Map_Selection(Play_Sample))))
@@ -171,8 +173,11 @@ async function Won(): Promise<void> {
 
 /** The best scores, which the original keeps in HALLFAME.DAT. */
 function Read_Fame(): Fame[] {
-  const kept = localStorage.getItem(FAME)
-  return kept === null ? Array.from({ length: NUMFAMENAMES }, () => ({ name: '', score: 0, level: 0, side: 0 })) : (JSON.parse(kept) as Fame[])
+  try {
+    const kept = localStorage.getItem(FAME)
+    if (kept !== null) return JSON.parse(kept) as Fame[]
+  } catch {}
+  return Array.from({ length: NUMFAMENAMES }, () => ({ name: '', score: 0, level: 0, side: 0 }))
 }
 
 async function Lost(): Promise<void> {

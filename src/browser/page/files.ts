@@ -75,9 +75,14 @@ export class PlayerFolder implements FolderType {
     await this.Keep([name])
   }
 
+  /** A browser that has no room, or may not keep anything, plays all the same and asks again the next time. */
   private async Keep(names: string[]): Promise<void> {
-    const store = await Store('files', 'readwrite')
-    await Promise.all(names.map((name) => Finished(store.put(new Blob([this.Files.get(name)! as Uint8Array<ArrayBuffer>]), name))))
+    try {
+      const store = await Store('files', 'readwrite')
+      await Promise.all(names.map((name) => Finished(store.put(new Blob([this.Files.get(name)! as Uint8Array<ArrayBuffer>]), name))))
+    } catch (error) {
+      console.warn('The files are not kept:', error)
+    }
   }
 
   async Forget(): Promise<void> {
