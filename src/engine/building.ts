@@ -940,7 +940,7 @@ export class BuildingClass extends TechnoClass {
           **	Add the building to the base prebuild list if allowed. This will force
           **	the computer to rebuild this structure if it can.
           */
-          if (this.IsToRebuild && Class.Level !== -1 && Base.House === HouseTypes.Raw_Ptr(House.Class).House && Base.Get_Node_Building(this) === null) {
+          if (this.IsToRebuild && (Class.Level | 0) !== -1 && Base.House === HouseTypes.Raw_Ptr(House.Class).House && Base.Get_Node_Building(this) === null) {
             Base.Nodes.push(new BaseNodeClass(Class.Type, Coord_Cell(this.Coord)))
           }
 
