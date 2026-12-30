@@ -431,7 +431,7 @@ export function Create_Special_Reinforcement(house: HouseClass | null, type: Tec
 }
 
 /** Creates the aircraft of an air strike, puts them at the edge of the map and gives them their orders. Returns how many there are. */
-export function Create_Air_Reinforcement(house: HouseClass, air: AircraftType, number: number, mission: MissionType, tarcom: number, navcom: number, passenger: InfantryType = INFANTRY_NONE): number {
+export function Create_Air_Reinforcement(house: HouseClass | null, air: AircraftType, number: number, mission: MissionType, tarcom: number, navcom: number, passenger: InfantryType = INFANTRY_NONE): number {
   /*
   ** Get a pointer to the class of the object that we are going to create.
   */
@@ -468,7 +468,7 @@ export function Create_Air_Reinforcement(house: HouseClass, air: AircraftType, n
     ** Find a cell for the object to come in on.  This is stolen from the
     ** the code that handles a SOURCE_AIR in the normal logic.
     */
-    let source = house.Control.Edge
+    let source = house!.Control.Edge
     switch (source) {
       case SOURCE_NORTH:
       case SOURCE_EAST:
