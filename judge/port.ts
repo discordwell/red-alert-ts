@@ -3,6 +3,7 @@
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] -data folder -record file
 
 import { closeSync, openSync, readFileSync, writeSync } from 'node:fs'
+import * as ra from '../src/engine/all.ts'
 import { FIELDS, KINDS, parseOrders, RecordWriter, type Kind, type Run } from './format.ts'
 
 /** What `src/engine/index.ts` has to export so that a mission can be played and judged. */
@@ -16,9 +17,6 @@ export interface Engine {
   /** TriggerClass::Spring() adds `<ID> <IniName>` before it runs the actions. The judge empties it. */
   Sprung: string[]
 }
-
-// The state of the engine is read by the names of the C++, as judge.cpp reads the original.
-type Any = any
 
 const run: Run = { mission: 'SCG01EA', seed: 1, difficulty: 1, ticks: 5000, orders: [] }
 let [data, record] = [process.env.RA_DATA ?? 'data', '/dev/null']
@@ -45,53 +43,76 @@ if (!Start_Mission || !Main_Loop || !Give_Order || !Sprung) {
   console.error('the engine cannot play a mission yet: src/engine/index.ts does not export what judge/port.ts lists in Engine')
   process.exit(2)
 }
-const all = '../src/engine/all.ts'
-const state: Any = await import(all)
-const { G, Scen, Options } = state
 
-const until = (timer: Any): number => {
+// The state of the engine is read by the names of the C++, as judge.cpp reads the original.
+const { G, Options, Scen } = ra
+type Heap<T extends object> = ra.TFixedIHeapClass<T>
+
+const until = (timer: ra.CDTimerClass): number => {
   const left = timer.Value()
-  return left ? state.Frame + left : 0
+  return left ? ra.Frame + left : 0
 }
-const object = (o: Any) => [o.Class, o.Coord, o.Strength, o.IsInLimbo]
-const techno = (t: Any) => [
+type Values = (number | boolean)[]
+const object = (o: ra.ObjectClass & { Class: number }): Values => [o.Class, o.Coord, o.Strength, o.IsInLimbo]
+const techno = (t: ra.TechnoClass & { Class: number }): Values => [
   ...object(t), t.House, t.Mission, t.MissionQueue, t.Status, until(t.Timer), t.TarCom, t.PrimaryFacing.Current(), t.PrimaryFacing.Desired(),
   until(t.Arm), t.Ammo, t.Cloak, t.Cargo.How_Many(),
 ]
-const foot = (f: Any) => [...techno(f), f.NavCom, f.HeadToCoord, f.Speed, f.Path[0]]
+const foot = (f: ra.FootClass & { Class: number }): Values => [...techno(f), f.NavCom, f.HeadToCoord, f.Speed, f.Path[0]!]
 
-/** For each kind, where its objects are, and the values of an object in the order of FIELDS. */
-const READ: Record<Kind, { heap?: string; row: (o: Any) => (number | boolean)[] }> = {
+/** The objects of a heap, each with its values in the order of FIELDS. */
+const heap = <T extends object>(heap: Heap<T>, row: (object: T) => Values) => ({
+  ids: () => heap.ActivePointers.map((object) => heap.ID(object)),
+  row: (id: number) => row(heap.Raw_Ptr(id)),
+})
+const READ: Record<Kind, { ids?: () => number[]; row: (id: number) => Values }> = {
   GAME: {
     row: () => [
       Options.GameSpeed, Scen.MissionTimer.Is_Active() ? until(Scen.MissionTimer) : 0,
-      [...Scen.GlobalFlags].reduce((flags: number, flag: Any, i: number) => flags | (Number(flag) << i), 0), Scen.BridgeCount,
+      [...Scen.GlobalFlags].reduce<number>((flags, flag, i) => flags | (Number(flag) << i), 0), Scen.BridgeCount,
     ],
   },
-  HOUSE: {
-    heap: 'Houses',
-    row: (h) => [
-      h.Class, h.Credits, h.Tiberium, h.Capacity, h.Power, h.Drain, h.CurUnits, h.CurBuildings, h.CurInfantry, h.CurVessels, h.CurAircraft, h.State,
-      h.Enemy, h.Center, until(h.AITimer), h.Blockage,
-    ],
+  HOUSE: heap(ra.Houses, (h) => [
+    h.Class, h.Credits, h.Tiberium, h.Capacity, h.Power, h.Drain, h.CurUnits, h.CurBuildings, h.CurInfantry, h.CurVessels, h.CurAircraft, h.State,
+    h.Enemy, h.Center, until(h.AITimer), h.Blockage,
+  ]),
+  TRIGGER: heap(ra.Triggers, (t) => [t.Class, t.Cell, t.AttachCount]),
+  TEAM: heap(ra.Teams, (t) => [t.Class, t.House, t.CurrentMission, t.Target, t.Zone, t.Total, until(t.TimeOut)]),
+  FACTORY: heap(ra.Factories, (f) => [
+    f.House ? f.House.Class : -1, f.Object ? f.Object.As_Target() : 0, f.SpecialItem, f.Stage.Fetch_Stage(), f.Balance, f.IsSuspended,
+  ]),
+  BUILDING: heap(ra.Buildings, (b) => [...techno(b), b.BState, b.Stage.Fetch_Stage(), b.IsRepairing]),
+  UNIT: heap(ra.Units, (u) => [...foot(u), u.SecondaryFacing.Current(), u.SecondaryFacing.Desired(), u.Tiberium]),
+  INFANTRY: heap(ra.Infantry, (i) => [...foot(i), i.Doing, i.Fear]),
+  VESSEL: heap(ra.Vessels, (v) => [...foot(v), v.SecondaryFacing.Current(), v.SecondaryFacing.Desired()]),
+  AIRCRAFT: heap(ra.Aircraft, (a) => [...foot(a), a.SecondaryFacing.Current(), a.SecondaryFacing.Desired(), a.Height]),
+  BULLET: heap(ra.Bullets, (b) => [...object(b), b.TarCom, b.PrimaryFacing.Current(), b.PrimaryFacing.Desired(), b.Height]),
+  ANIM: heap(ra.Anims, (a) => [...object(a), a.Stage.Fetch_Stage(), a.Loops, a.OwnerHouse, a.xObject]),
+  TERRAIN: heap(ra.Terrains, (t) => [...object(t), t.Stage.Fetch_Stage()]),
+  CELL: {
+    row: (id) => {
+      const c = ra.Map.Array[id]!
+      return [c.TType, c.TIcon, c.Overlay, c.OverlayData, c.Smudge, c.SmudgeData, c.IsMapped, c.IsVisible]
+    },
   },
-  TRIGGER: { heap: 'Triggers', row: (t) => [t.Class, t.Cell, t.AttachCount] },
-  TEAM: { heap: 'Teams', row: (t) => [t.Class, t.House, t.CurrentMission, t.Target, t.Zone, t.Total, until(t.TimeOut)] },
-  FACTORY: {
-    heap: 'Factories',
-    row: (f) => [f.House ? f.House.Class : -1, f.Object ? f.Object.As_Target() : 0, f.SpecialItem, f.Stage.Fetch_Stage(), f.Balance, f.IsSuspended],
-  },
-  BUILDING: { heap: 'Buildings', row: (b) => [...techno(b), b.BState, b.Stage.Fetch_Stage(), b.IsRepairing] },
-  UNIT: { heap: 'Units', row: (u) => [...foot(u), u.SecondaryFacing.Current(), u.SecondaryFacing.Desired(), u.Tiberium] },
-  INFANTRY: { heap: 'Infantry', row: (i) => [...foot(i), i.Doing, i.Fear] },
-  VESSEL: { heap: 'Vessels', row: (v) => [...foot(v), v.SecondaryFacing.Current(), v.SecondaryFacing.Desired()] },
-  AIRCRAFT: { heap: 'Aircraft', row: (a) => [...foot(a), a.SecondaryFacing.Current(), a.SecondaryFacing.Desired(), a.Height] },
-  BULLET: { heap: 'Bullets', row: (b) => [...object(b), b.TarCom, b.PrimaryFacing.Current(), b.PrimaryFacing.Desired(), b.Height] },
-  ANIM: { heap: 'Anims', row: (a) => [...object(a), a.Stage.Fetch_Stage(), a.Loops, a.OwnerHouse, a.xObject] },
-  TERRAIN: { heap: 'Terrains', row: (t) => [...object(t), t.Stage.Fetch_Stage()] },
-  CELL: { row: (c) => [c.TType, c.TIcon, c.Overlay, c.OverlayData, c.Smudge, c.SmudgeData, c.IsMapped, c.IsVisible] },
 }
-const MAP_CELL_TOTAL = 128 * 128
+
+// Most of the 16384 cells stand still, so each is packed into two numbers and written only when they change
+const packed = new Int32Array(2 * ra.MAP_CELL_TOTAL)
+function changedCells(first: boolean): number[] {
+  const changed: number[] = []
+  for (let id = 0; id < ra.MAP_CELL_TOTAL; id++) {
+    const c = ra.Map.Array[id]!
+    const ground = (c.TType & 0xffff) | (c.TIcon << 16) | (Number(c.IsMapped) << 24) | (Number(c.IsVisible) << 25)
+    const cover = (c.Overlay & 0xff) | ((c.OverlayData & 0xff) << 8) | ((c.Smudge & 0xff) << 16) | (c.SmudgeData << 24)
+    if (!first && packed[2 * id] === ground && packed[2 * id + 1] === cover) continue
+    packed[2 * id] = ground
+    packed[2 * id + 1] = cover
+    changed.push(id)
+  }
+  return changed
+}
+
 
 const file = openSync(record, 'w')
 let text = ''
@@ -101,13 +122,10 @@ function write(tick: number, events: string[]): void {
   writer.tick(tick, Scen.RandomNumber.Seed, Scen.RandomNumber.Count1, events)
   Scen.RandomNumber.Count1 = 0
   for (const kind of KINDS) {
-    const { heap, row } = READ[kind]
-    if (heap) {
-      const ids = state[heap].ActivePointers.map((o: Any) => state[heap].ID(o))
-      writer.order(kind, ids)
-      for (const id of ids) writer.row(kind, id, row(state[heap].Raw_Ptr(id)))
-    } else if (kind === 'CELL') for (let id = 0; id < MAP_CELL_TOTAL; id++) writer.row(kind, id, row(state.Map.At(id)))
-    else writer.row(kind, 0, row(null))
+    const { ids, row } = READ[kind]
+    const places = ids ? ids() : kind === 'CELL' ? changedCells(tick < 0) : [0]
+    if (ids) writer.order(kind, places)
+    for (const id of places) writer.row(kind, id, row(id))
   }
   // At once, so that the record of a run that crashes shows how far it came
   writeSync(file, text)
