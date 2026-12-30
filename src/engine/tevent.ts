@@ -138,8 +138,10 @@ export class TEventClass {
     }
   }
 
-  /** C++ `operator ()`: whether the event has happened. `event` is what the caller saw happen, TEVENT_ANY when it was nothing in particular.
-   * For some events the call itself is proof enough. `house` owns the trigger, and `object` is who did it. */
+  /**
+   * C++ `operator ()`: whether the event has happened. `event` is what the caller saw happen, TEVENT_ANY when it was nothing in particular.
+   * For some events the call itself is proof enough. `house` owns the trigger, and `object` is who did it.
+   */
   Is_Satisfied(td: TDEventClass, event: number, house: number, object: ObjectClass | null, forced: boolean): boolean {
     /*
     **	If this trigger event has been forced, then no further checks are required.
