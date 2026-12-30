@@ -23,7 +23,7 @@ index 6395cb5..f404df2 100644
  	set_target_properties(rasdl PROPERTIES
  		SUFFIX ".html"
 diff --git a/RA/aircraft.cpp b/RA/aircraft.cpp
-index f884aab..4ccb8a4 100644
+index f884aab..67cd05f 100644
 --- a/RA/aircraft.cpp
 +++ b/RA/aircraft.cpp
 @@ -3286,7 +3286,7 @@ int AircraftClass::Mission_Enter(void)
@@ -240,6 +240,19 @@ index b830874..61be69b 100644
  	#ifdef MPEGMOVIE
  	//theme = theme;
  	//clrscrn = clrscrn;
+diff --git a/RA/drive.cpp b/RA/drive.cpp
+index f896427..35d4f1c 100644
+--- a/RA/drive.cpp
++++ b/RA/drive.cpp
+@@ -1256,7 +1256,7 @@ bool DriveClass::Start_Of_Move(void)
+ 		if (!Start_Driver(dest)) {
+ 			TrackNumber = -1;
+ 			Path[0] = FACING_NONE;
+-			Set_Speed(0);
++			if (IsActive) Set_Speed(0);	// it may have died on a crate, and then its virtual functions are gone
+ 		}
+ 	}
+ 	return(false);
 diff --git a/RA/externs.h b/RA/externs.h
 index 58b7c9d..00b6968 100644
 --- a/RA/externs.h
