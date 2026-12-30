@@ -21,7 +21,7 @@
 
 import {
   ACTION_ATTACK, ACTION_CAPTURE, ACTION_ENTER, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SABOTAGE,
-  GAME_NORMAL, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MULTI1, HOUSE_SPAIN, MAP_CELL_TOTAL, MOUSE_NORMAL, MOUSE_RADAR_CURSOR, REFRESH_SIDEBAR, VOC_RADAR_OFF, VOC_RADAR_ON,
+  GAME_NORMAL, HOUSE_COUNT, HOUSE_GOOD, HOUSE_MULTI1, HOUSE_SPAIN, MAP_CELL_TOTAL, MOUSE_NORMAL, MOUSE_RADAR_CURSOR, REFRESH_SIDEBAR, TXT_NONE, VOC_RADAR_OFF, VOC_RADAR_ON,
   GadgetClass_LEFTHELD, GadgetClass_LEFTPRESS, GadgetClass_LEFTRELEASE, GadgetClass_LEFTUP, GadgetClass_RIGHTPRESS, GadgetClass_RIGHTRELEASE,
   Cell_Coord, Cell_X, Cell_Y, Coord_Cell, CurrentObject, DisplayClass, G, GadgetClass, Get_Mouse_X, Get_Mouse_Y, HouseClass, HouseTypes, Keyboard, Lepton_To_Cell, Map,
   Session, SidebarClass, Sound_Effect, Untranslated, XY_Cell, type ObjectClass, type Ref,
@@ -30,12 +30,9 @@ import {
 const RADAR_ACTIVATED_FRAME = 22
 const MAX_RADAR_FRAMES = 41
 const PIXELSTACK = 400
-const TXT_NONE = 0
 
 /** The factor from the coordinates of 320 by 200 to those of 640 by 400. */
 const RESFACTOR = 2
-/** SeenBuff.Get_Width(). */
-const SCREEN_WIDTH = 640
 
 /** The bit of a house in CellClass::Jammed and HouseClass::RadarSpied. */
 const House_Bit = (house: HouseClass): number => 1 << HouseTypes.Raw_Ptr(house.Class).House
@@ -54,7 +51,7 @@ export class RTacticalClass extends GadgetClass {
     super(0, 0, 0, 0, GadgetClass_LEFTPRESS | GadgetClass_LEFTRELEASE | GadgetClass_LEFTHELD | GadgetClass_LEFTUP | GadgetClass_RIGHTPRESS, true)
   }
 
-  override Action(flags: number, key: Ref<number>): boolean {
+  override Action(flags: number, key: Ref<number>): number {
     let object: ObjectClass | null = null
     let action = ACTION_NONE
 
@@ -66,12 +63,12 @@ export class RTacticalClass extends GadgetClass {
       if (Map.IsSidebarActive) {
         Map.Override_Mouse_Shape(MOUSE_NORMAL)
       }
-      return false
+      return 0
     }
 
     if (Map.Is_Player_Names()) {
       super.Action(0, key)
-      return true
+      return 1
     }
 
     // A click has its own place, since the mouse may have moved on.
@@ -87,7 +84,7 @@ export class RTacticalClass extends GadgetClass {
     // The frame around the map.
     if (x < Map.RadX + Map.RadOffX || x >= Map.RadX + Map.RadIWidth || y < Map.RadY + Map.RadOffY || y >= Map.RadY + Map.RadIHeight) {
       Map.Override_Mouse_Shape(MOUSE_NORMAL)
-      return false
+      return 0
     }
 
     const result = Map.Click_In_Radar({ Value: x }, { Value: y }, false)
@@ -176,7 +173,7 @@ export class RTacticalClass extends GadgetClass {
       Map.Override_Mouse_Shape(MOUSE_NORMAL, true)
     }
     super.Action(0, key)
-    return true
+    return 1
   }
 }
 
@@ -228,7 +225,7 @@ export class RadarClass extends DisplayClass {
   override One_Time(): void {
     this.RadWidth = 80 * RESFACTOR
     this.RadHeight = 70 * RESFACTOR
-    this.RadX = SCREEN_WIDTH - this.RadWidth
+    this.RadX = G.ScreenWidth - this.RadWidth
     this.RadY = 7 * RESFACTOR
     this.RadPWidth = 64 * RESFACTOR
     this.RadPHeight = 64 * RESFACTOR

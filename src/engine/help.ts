@@ -18,9 +18,8 @@
 
 // Translated to TypeScript and changed: HELP.CPP and its header. The text is drawn on the browser's side, which alone knows the fonts.
 
-import { REFRESH_EOL, TICKS_PER_SECOND, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
+import { REFRESH_EOL, TICKS_PER_SECOND, TXT_NONE, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
 
-const TXT_NONE = 0
 const LTGREY = 14
 const HELP_TEXT_COLOR = 80
 

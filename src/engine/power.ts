@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: POWER.CPP and its header. The bar is drawn on the browser's side, which clears IsToRedraw_Power.
 
 import {
-  MOUSE_NORMAL, REFRESH_SIDEBAR, TICKS_PER_SECOND, GadgetClass_LEFTHELD, GadgetClass_LEFTPRESS, GadgetClass_LEFTRELEASE, GadgetClass_LEFTUP, GadgetClass_RIGHTPRESS,
+  MOUSE_NORMAL, REFRESH_SIDEBAR, TICKS_PER_SECOND, TXT_POWER_OUTPUT, TXT_POWER_OUTPUT_LOW, GadgetClass_LEFTHELD, GadgetClass_LEFTPRESS, GadgetClass_LEFTRELEASE, GadgetClass_LEFTUP, GadgetClass_RIGHTPRESS,
   CDTimerClass, G, GadgetClass, Map, RadarClass, Untranslated, fixed, type Ref,
 } from './all.ts'
 
@@ -30,9 +30,6 @@ const POWER_WIDTH = 8
 const POWER_STEP_LEVEL = 100
 const POWER_STEP_FACTOR = 5
 
-const TXT_POWER_OUTPUT = 332
-const TXT_POWER_OUTPUT_LOW = 333
-
 /** The factor from the coordinates of 320 by 200 to those of 640 by 400. */
 const RESFACTOR = 2
 
@@ -42,9 +39,9 @@ export class PowerButtonClass extends GadgetClass {
     super(0, 0, 0, 0, GadgetClass_LEFTPRESS | GadgetClass_LEFTRELEASE | GadgetClass_LEFTHELD | GadgetClass_LEFTUP | GadgetClass_RIGHTPRESS, true)
   }
 
-  override Action(flags: number, key: Ref<number>): boolean {
+  override Action(flags: number, key: Ref<number>): number {
     if (!Map.IsSidebarActive) {
-      return false
+      return 0
     }
 
     // The original also passes a colour, which Help_Text ignores.
@@ -55,7 +52,7 @@ export class PowerButtonClass extends GadgetClass {
       Map.Help_Text(TXT_POWER_OUTPUT)
     }
     super.Action(flags, key)
-    return true
+    return 1
   }
 }
 
