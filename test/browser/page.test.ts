@@ -425,8 +425,8 @@ Test('the browser finds the films again, if the player lets it', skip, async (br
     await page.click('dialog label:has-text("Files") input')
     await Says(page, 'At the next start the browser asks')
     await page.reload()
+    await page.click('dialog:has-text("The films are on your disk") >> text=Start')
     await page.click('button:text-is("Files")')
-    await page.click('text=Read the films again')
     await Says(page, 'those of the Soviet disc')
     assert.match((await Film_End(page, 'SOVFINAL'))!, /The film SOVFINAL of disc 2/)
   } finally {

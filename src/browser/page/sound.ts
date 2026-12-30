@@ -119,9 +119,11 @@ export class PageSound {
     return this.Speech.Is_Speaking()
   }
 
-  /** Whether the browser lets the page make a sound. Most do not before the first click or key, and answer a little late. */
+  /** Whether the browser lets the page make a sound. Most do not before the first click or key, and a slow one answers late when it does. */
   async Is_Allowed(): Promise<boolean> {
-    await Promise.race([this.Context.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 300))])
+    const resumed = this.Context.resume().catch(() => {})
+    if (navigator.userActivation?.hasBeenActive) return true
+    await Promise.race([resumed, new Promise((resolve) => setTimeout(resolve, 300))])
     return this.Context.state === 'running'
   }
 
