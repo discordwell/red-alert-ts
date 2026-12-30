@@ -102,21 +102,24 @@ export function Remember_Start(): void {
     Names.set(value.prototype, name)
     Classes.set(name, value as new () => object)
   }
-  for (const [name, value] of Object.entries(Exports)) Find(value, name)
+  // Broad before deep, so that an export is always known by its own name.
+  const found = Object.entries(Exports)
+  for (const [path, value] of found) found.push(...Find(value, path))
   const writer = new Writer(new Map(), new Map())
   for (const path of Start.keys()) Start.set(path, JSON.stringify(writer.Fixed(At.get(path)!, path)))
 }
 
-function Find(value: unknown, path: string): void {
-  if (value === null || (typeof value !== 'object' && typeof value !== 'function') || Places.has(value)) return
+/** Notes an object that is always there. Returns what it holds. */
+function Find(value: unknown, path: string): [path: string, value: unknown][] {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function') || Places.has(value)) return []
   // A function without fields is no state.
-  if (typeof value === 'function' && Keys_Of(value, path).length === 0) return
+  if (typeof value === 'function' && Keys_Of(value, path).length === 0) return []
   Places.set(value, path)
   At.set(path, value)
-  if (path in LEFT_OUT) return
+  if (path in LEFT_OUT) return []
   if (value instanceof TFixedIHeapClass) {
     Heaps.set(path, value)
-    return
+    return []
   }
   Start.set(path, '')
   // A Map, a Set or an object of a class that is not exported keeps something that its fields do not show.
@@ -125,9 +128,9 @@ function Find(value: unknown, path: string): void {
   if (ArrayBuffer.isView(value)) {
     Places.set(value.buffer, `${path}.buffer`)
     At.set(`${path}.buffer`, value.buffer)
-  } else {
-    for (const key of Keys_Of(value, path)) Find((value as Fields)[key], `${path}.${key}`)
+    return []
   }
+  return Keys_Of(value, path).map((key) => [`${path}.${key}`, (value as Fields)[key]])
 }
 
 /** The fields of an object that is always there. A class has its functions among them, which are no state. */
@@ -269,28 +272,48 @@ function Make_Blank(heap: Heap): object {
   return blank
 }
 
-class Reader {
-  private readonly Classes: SavedGame['Classes']
-  private readonly Read: object[] = []
+/** Stands for something in a saved game that this program does not have. */
+const Gone = Symbol('gone')
 
-  constructor(classes: SavedGame['Classes']) {
+/** Whether a field that holds `now` may take `then`: not if another version of the program kept something else in it. */
+function Fits(now: unknown, then: unknown): boolean {
+  if (then === Gone) return false
+  if (now === null || now === undefined) return true
+  if (typeof now !== typeof then || Array.isArray(now) !== Array.isArray(then ?? now)) return false
+  return !ArrayBuffer.isView(now) || then === null || now.constructor === (then as object).constructor
+}
+
+class Reader {
+  /** What did not fit, by class and field. */
+  readonly Odd = new Set<string>()
+  private readonly Classes: SavedGame['Classes']
+  /** Whether a list that is too short keeps its end. */
+  private readonly KeepEnd: boolean
+  private readonly Read: unknown[] = []
+
+  constructor(classes: SavedGame['Classes'], keep_end: boolean) {
     this.Classes = classes
+    this.KeepEnd = keep_end
   }
 
-  private Note<T extends object>(object: T): T {
+  private Note<T>(object: T): T {
     this.Read.push(object)
     return object
   }
 
   private Value(stored: Stored): unknown {
     if (stored === null || typeof stored !== 'object') return stored
-    if (!Array.isArray(stored)) return this.Named(this.Note({}), stored)
+    if (!Array.isArray(stored)) {
+      const object: Fields = this.Note({})
+      for (const [key, value] of Object.entries(stored)) object[key] = this.Value(value)
+      return object
+    }
     const [kind, first, second, third, fourth] = stored
     switch (kind) {
       case 'undefined':
         return undefined
       case 'at':
-        return second === undefined ? At.get(first as string) : Heaps.get(first as string)!.Raw_Ptr(second as number)
+        return (second === undefined ? Resolve(first as string) : Heaps.get(first as string)?.Raw_Ptr(second as number)) ?? Gone
       case 'again':
         return this.Read[first as number]
       case 'list':
@@ -306,59 +329,120 @@ class Reader {
         const number = this.Read.push(stored) - 1
         return (this.Read[number] = new Views[first as string]!(this.Value(second!) as ArrayBuffer, third as number, fourth as number))
       }
-      case 'new':
-        return this.Instance(this.Note(new (Classes.get(first as string)!)()), first as string, stored.slice(2))
+      case 'new': {
+        const made = Classes.get(first as string)
+        const object = this.Note(made ? new made() : Gone)
+        this.Instance(object === Gone ? {} : (object as object), first as string, stored.slice(2))
+        return object
+      }
       default:
         throw new Error(`This is no saved game: ${JSON.stringify(stored).slice(0, 80)}`)
     }
   }
 
   private List(list: unknown[], content: readonly Stored[]): unknown[] {
+    const end = this.KeepEnd ? list.slice(content.length) : []
     list.length = 0
-    for (const value of content) list.push(this.Value(value))
+    for (const stored of content) {
+      const value = this.Value(stored)
+      if (value !== Gone) list.push(value)
+    }
+    list.push(...end)
     return list
   }
 
-  private Named(object: object, content: Named): object {
-    for (const [key, value] of Object.entries(content)) (object as Fields)[key] = this.Value(value)
-    return object
+  /** What this program does not have is read all the same, since others may refer to what is in it. */
+  private Field(object: object, name: string, key: string, stored: Stored, is_known: boolean): void {
+    const value = this.Value(stored)
+    const now = (object as Fields)[key]
+    if (!is_known || !Fits(now, value)) this.Odd.add(`${name}.${key}`)
+    else if (this.KeepEnd && ArrayBuffer.isView(now) && value !== null && (value as View).length < (now as View).length) (now as View).set(value as View)
+    else (object as Fields)[key] = value
+    if (this.KeepEnd && Array.isArray(now) && Array.isArray(value)) value.push(...now.slice(value.length))
   }
 
-  Instance(object: object, name: string, content: readonly Stored[]): object {
-    for (const [index, key] of this.Classes[name]!.entries()) (object as Fields)[key] = this.Value(content[index]!)
-    return object
+  Instance(object: object, name: string, content: readonly Stored[]): void {
+    const keys = this.Classes[name] ?? []
+    content.forEach((stored, index) => this.Field(object, name, keys[index] ?? '', stored, keys[index]! in object))
   }
 
-  Fixed(object: object, content: Stored[] | Named): void {
-    if (ArrayBuffer.isView(object)) (object as View).set(content as number[])
+  Fixed(path: string, content: Stored[] | Named): void {
+    const object = Resolve(path)
+    if (object === undefined || !Start.has(Places.get(object)!)) {
+      this.Odd.add(path)
+      for (const stored of Object.values(content)) this.Value(stored)
+    } else if (ArrayBuffer.isView(object)) (object as View).set((content as number[]).slice(0, (object as View).length))
     else if (Array.isArray(object)) this.List(object, content as Stored[])
-    else this.Named(object, content as Named)
+    else {
+      const known = Keys_Of(object, Places.get(object)!)
+      for (const [key, stored] of Object.entries(content)) this.Field(object, path, key, stored, known.includes(key))
+    }
   }
 }
 
 const Mix_File = (name: string): MixFileClass | undefined => MixFileClass.MixList.find(({ Filename }) => Filename === name)
 
-/** Another version of the program may have other fields. Throws if this one would leave any of them as it is. */
-function Check_Fields(name: string, now: readonly string[], then: readonly string[]): void {
-  const odd = [...now.filter((field) => !then.includes(field)), ...then.filter((field) => !now.includes(field))]
-  if (odd.length > 0) throw new Error(`This game was saved by another version of the program: ${name} differs in ${odd.join(', ')}`)
+/** What is always there under this name. In another version of the program the first name that leads to it may have been another one. */
+function Resolve(path: string): object | undefined {
+  const known = At.get(path)
+  if (known !== undefined) return known
+  const dot = path.lastIndexOf('.')
+  const found = (dot < 0 ? Exports! : (Resolve(path.slice(0, dot)) as Fields | undefined))?.[path.slice(dot + 1)]
+  return Places.has(found as object) ? (found as object) : undefined
 }
 
-/** Goes on with a game that Save_Game wrote. It throws if the game does not fit this program or its data. Then the game that was running is lost. */
-export function Load_Game(text: string): void {
+/** In what a saved game has other fields than this program. */
+function Differences(game: SavedGame): string[] {
+  const Odd = (name: string, now: readonly string[], then: readonly string[]): string[] =>
+    [...now.filter((field) => !then.includes(field)), ...then.filter((field) => !now.includes(field))].map((field) => `${name}.${field}`)
+  return [
+    ...Object.entries(game.Classes).flatMap(([name, fields]) => {
+      const made = Classes.get(name)
+      return Odd(name, made ? Object.keys(new made()) : [], fields)
+    }),
+    ...Odd('all.ts', Object.keys(VARIABLES), Object.keys(game.Variables)),
+    ...Odd('all.ts', [...Heaps.keys()], game.Heaps.map(([path]) => path)),
+    ...game.Fixed.flatMap(([path, content]) => {
+      const object = Resolve(path) ?? {}
+      if (!Array.isArray(content)) return Odd(path, Start.has(Places.get(object) ?? '') ? Keys_Of(object, Places.get(object)!) : [], Object.keys(content))
+      return (ArrayBuffer.isView(object) ? (object as View).length === content.length : Array.isArray(object)) ? [] : [path]
+    }),
+  ]
+}
+
+/** Puts a saved game over what is there. */
+function Put(game: SavedGame, keep_end: boolean): Reader {
+  const reader = new Reader(game.Classes, keep_end)
+  for (const [path, content] of game.Fixed) reader.Fixed(path, content)
+  for (const [path, active, places] of game.Heaps) {
+    const heap = Heaps.get(path)
+    if (heap === undefined) reader.Odd.add(path)
+    for (const [id, fields] of places) {
+      const object = heap?.Raw_Ptr(id) ?? {}
+      reader.Instance(object, Names.get(Object.getPrototypeOf(object)) ?? path, fields)
+    }
+    if (heap === undefined) continue
+    const there = active.filter((id) => id < heap.Length())
+    heap.ActivePointers.splice(0, Infinity, ...there.map((id) => heap.Raw_Ptr(id)))
+    heap['FreeFlag'].fill(0)
+    for (const id of there) heap['FreeFlag'][id] = 1
+  }
+  for (const [name, Set] of Object.entries(VARIABLES)) if (name in game.Variables) Set(game.Variables[name]!)
+  return reader
+}
+
+/**
+ * Goes on with a game that Save_Game wrote. It throws if the game does not fit this program or its data. Then the game that was running is lost.
+ *
+ * A game of another version of the program fits when `fresh` is given: what Save_Game wrote in this program before the first game. What this program does not
+ * have falls away, and what the saved game lacks is taken from there. Returns the names of these fields.
+ */
+export function Load_Game(text: string, fresh?: string): string[] {
   if (Exports === null) throw new Error('Init_Game has not run')
   const game = JSON.parse(text) as SavedGame
-  for (const [name, fields] of Object.entries(game.Classes)) {
-    const made = Classes.get(name)
-    Check_Fields(name, made ? Object.keys(new made()) : [], fields)
-  }
-  Check_Fields('all.ts', Object.keys(VARIABLES), Object.keys(game.Variables))
-  for (const [path, content] of game.Fixed) {
-    const object = Start.has(path) ? At.get(path)! : {}
-    if (!Array.isArray(content)) Check_Fields(path, Keys_Of(object, path), Object.keys(content))
-    else if (ArrayBuffer.isView(object) ? (object as View).length !== content.length : !Array.isArray(object)) Check_Fields(path, [], ['its length'])
-  }
-  Check_Fields('all.ts', [...Heaps.keys()], game.Heaps.map(([path]) => path))
+  if (!Array.isArray(game?.Heaps)) throw new Error('This is no saved game')
+  const odd = Differences(game)
+  if (odd.length > 0 && fresh === undefined) throw new Error(`This game was saved by another version of the program, which differs in ${odd.join(', ')}`)
 
   /*
   **	The state that these leave is overwritten below. But the drawing clears its page and takes its colours with them, and the MIX file of the theater
@@ -374,25 +458,16 @@ export function Load_Game(text: string): void {
     if (Mix_File(name)?.DataSize !== size) throw new Error(`This game was saved with another ${name}`)
   }
 
-  const reader = new Reader(game.Classes)
-  const changed = new Set(game.Fixed.map(([path]) => path))
-  for (const [path, content] of Start) if (!changed.has(path)) reader.Fixed(At.get(path)!, JSON.parse(content) as Stored[] | Named)
-  for (const [path, content] of game.Fixed) reader.Fixed(At.get(path)!, content)
-  for (const [path, active, places] of game.Heaps) {
-    const heap = Heaps.get(path)!
-    for (let id = 0; id < heap.Length(); id++) Object.assign(heap.Raw_Ptr(id), Make_Blank(heap))
-    for (const [id, fields] of places) {
-      const object = heap.Raw_Ptr(id)
-      reader.Instance(object, Names.get(Object.getPrototypeOf(object))!, fields)
-    }
-    heap.ActivePointers.splice(0, Infinity, ...active.map((id) => heap.Raw_Ptr(id)))
-    heap['FreeFlag'].fill(0)
-    for (const id of active) heap['FreeFlag'][id] = 1
-  }
-  for (const [name, Set] of Object.entries(VARIABLES)) Set(game.Variables[name]!)
+  const start = new Reader({}, false)
+  for (const [path, content] of Start) start.Fixed(path, JSON.parse(content) as Stored[] | Named)
+  for (const heap of Heaps.values()) for (let id = 0; id < heap.Length(); id++) Object.assign(heap.Raw_Ptr(id), Make_Blank(heap))
+  if (odd.length > 0) Put(JSON.parse(fresh!) as SavedGame, false)
+  const { Odd } = Put(game, odd.length > 0)
+  if (fresh === undefined && Odd.size > 0) throw new Error(`This game does not fit the program in ${[...Odd].join(', ')}`)
   Options.GameSpeed = game.GameSpeed
 
   SoundQueue.length = 0
   TheMap.Flag_To_Redraw(true)
   Theme.Queue_Song(Scen.TransitTheme === THEME_NONE ? THEME_FIRST : Scen.TransitTheme)
+  return [...new Set([...odd, ...Odd])]
 }

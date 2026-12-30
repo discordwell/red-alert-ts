@@ -8,7 +8,7 @@ import ts from 'typescript'
 import { parseOrders } from '../../judge/format.ts'
 import '../../src/browser/draw/all.ts'
 import { SeenBuff } from '../../src/browser/draw/shared.ts'
-import { ChronalVortex, Coord_Add, Init_Game, Keyboard, Load_Game, Map as TheMap, Save_Game, Scen, XY_Coord } from '../../src/engine/all.ts'
+import { ChronalVortex, Coord_Add, Houses, Init_Game, Keyboard, Load_Game, Map as TheMap, Save_Game, Scen, XY_Coord } from '../../src/engine/all.ts'
 import { Give_Order, Main_Loop, Open_Folder, Start_Mission } from '../../src/engine/index.ts'
 import { LEFT_OUT, VARIABLES } from '../../src/engine/saveload.ts'
 
@@ -101,6 +101,15 @@ function Play(from: number, to: number): void {
   }
 }
 
+/** The same game, saved by a version of the program in which no building has a cost. */
+function Without_Cost(game: string): string {
+  const { Classes, Heaps, ...rest } = JSON.parse(game)
+  const cost = Classes.BuildingTypeClass.indexOf('Cost')
+  Classes.BuildingTypeClass.splice(cost, 1)
+  for (const [, values] of Heaps.find(([path]: [string]) => path === 'BuildingTypes')[2]) values.splice(cost, 1)
+  return JSON.stringify({ Classes, Heaps, ...rest })
+}
+
 /** Plays on. Returns what the player sees after 20 ticks, and the whole state after 1000. */
 function Go_On(): string {
   Play(1500, 1520)
@@ -118,6 +127,8 @@ if (!isMainThread) {
 }
 
 test('a loaded game goes on like the one that was saved', { skip: !isMainThread || (!existsSync(data) && 'no data') }, async () => {
+  Init_Game(Open_Folder(data))
+  const unplayed = Save_Game()
   Start_Mission('SCU02EA', 1, 1, data)
   Play(0, 1500)
   ChronalVortex.Appear(Coord_Add(TheMap.TacticalCoord, XY_Coord(0x900, 0x900))) // Its colours are kept by the drawing.
@@ -134,7 +145,15 @@ test('a loaded game goes on like the one that was saved', { skip: !isMainThread 
   const [fresh] = await once(new Worker(new URL(import.meta.url), { workerData: game }), 'message')
   assert.ok(fresh === end, 'in a program that has just started')
 
-  assert.throws(() => Load_Game(game.replace('"ArchiveTarget"', '"Archive"')), /Class differs in ArchiveTarget, Archive/)
+  // Another version knew no cost of a building, and in Scen it had one field more, through which it first came to some memory that others share.
+  Load_Game(game)
+  Object.assign(Scen, { Extra: { Units: Houses.Ptr(0).UQuantity } })
+  const other = Without_Cost(Save_Game())
+  delete (Scen as { Extra?: object }).Extra
+  assert.throws(() => Load_Game(other), /another version of the program, which differs in BuildingTypeClass.Cost, Scen.Extra/)
+  assert.deepEqual(Load_Game(other, unplayed), ['BuildingTypeClass.Cost', 'Scen.Extra'])
+  assert.ok(Go_On() === end, 'in another version')
+  assert.throws(() => Load_Game('{}'), /no saved game/)
   Object.assign(Scen, { Fresh: () => {} })
   assert.throws(() => Save_Game(), /cannot hold Scen.Fresh/)
 })
