@@ -8,7 +8,7 @@ import ts from 'typescript'
 import { parseOrders } from '../../judge/format.ts'
 import '../../src/browser/draw/all.ts'
 import { SeenBuff } from '../../src/browser/draw/shared.ts'
-import { ChronalVortex, Coord_Add, Houses, Init_Game, Keyboard, Load_Game, Map as TheMap, Save_Game, Scen, XY_Coord } from '../../src/engine/all.ts'
+import { ChronalVortex, Coord_Add, Houses, Init_Game, Keyboard, Load_Game, Map as TheMap, Save_Game, Scen, Session, XY_Coord } from '../../src/engine/all.ts'
 import { Give_Order, Main_Loop, Open_Folder, Start_Mission } from '../../src/engine/index.ts'
 import { LEFT_OUT, VARIABLES } from '../../src/engine/saveload.ts'
 
@@ -148,11 +148,11 @@ test('a loaded game goes on like the one that was saved', { skip: !isMainThread 
   // Another version knew no cost of a building, and in Scen it had one field more, through which it first came to some memory that others share.
   Load_Game(game)
   Object.assign(Scen, { Extra: { Units: Houses.Ptr(0).UQuantity } })
-  const other = Without_Cost(Save_Game())
+  const other = Without_Cost(Save_Game()).replace('["Session",{', '["Session",{"Handle":"somebody",') // Today that is in LEFT_OUT.
   delete (Scen as { Extra?: object }).Extra
   assert.throws(() => Load_Game(other), /another version of the program, which differs in BuildingTypeClass.Cost, Scen.Extra/)
   assert.deepEqual(Load_Game(other, unplayed), ['BuildingTypeClass.Cost', 'Scen.Extra'])
-  assert.ok(Go_On() === end, 'in another version')
+  assert.ok(Go_On() === end && Session.Handle !== 'somebody', 'in another version')
   assert.throws(() => Load_Game('{}'), /no saved game/)
   Object.assign(Scen, { Fresh: () => {} })
   assert.throws(() => Save_Game(), /cannot hold Scen.Fresh/)

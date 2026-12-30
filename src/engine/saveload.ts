@@ -62,6 +62,9 @@ export const LEFT_OUT: Readonly<Record<string, string>> = {
   'Session.CurGame': 'the battles since the program started',
 }
 
+/** Another version of the program may still have saved it. */
+const Is_Left_Out = (path: string): boolean => Object.keys(LEFT_OUT).some((left) => path === left || path.startsWith(`${left}.`))
+
 /** The variables that a file exports: another one cannot assign to them. Any that is not here or in LEFT_OUT is an error once it has changed. */
 export const VARIABLES: Readonly<Record<string, (value: number) => void>> = { Frame: Set_Frame, SystemTicks: Set_System_Ticks }
 
@@ -448,7 +451,7 @@ export function Load_Game(text: string, fresh?: string): string[] {
   if (Exports === null) throw new Error('Init_Game has not run')
   const game = JSON.parse(text) as SavedGame
   if (!Array.isArray(game?.Heaps)) throw new Error('This is no saved game')
-  const odd = Differences(game)
+  const odd = Differences(game).filter((path) => !Is_Left_Out(path))
   if (odd.length > 0 && fresh === undefined) throw new Error(`This game was saved by another version of the program, which differs in ${odd.join(', ')}`)
 
   /*
@@ -469,12 +472,12 @@ export function Load_Game(text: string, fresh?: string): string[] {
   for (const [path, content] of Start) start.Fixed(path, JSON.parse(content) as Stored[] | Named)
   for (const heap of Heaps.values()) for (let id = 0; id < heap.Length(); id++) Object.assign(heap.Raw_Ptr(id), Make_Blank(heap))
   if (odd.length > 0) Put(JSON.parse(fresh!) as SavedGame, false)
-  const { Odd } = Put(game, odd.length > 0)
-  if (fresh === undefined && Odd.size > 0) throw new Error(`This game does not fit the program in ${[...Odd].join(', ')}`)
+  odd.push(...[...Put(game, odd.length > 0).Odd].filter((path) => !Is_Left_Out(path)))
+  if (odd.length > 0 && fresh === undefined) throw new Error(`This game does not fit the program in ${odd.join(', ')}`)
   Options.GameSpeed = game.GameSpeed
 
   SoundQueue.length = 0
   TheMap.Flag_To_Redraw(true)
   Theme.Queue_Song(Scen.TransitTheme === THEME_NONE ? THEME_FIRST : Scen.TransitTheme)
-  return [...new Set([...odd, ...Odd])]
+  return [...new Set(odd)]
 }
