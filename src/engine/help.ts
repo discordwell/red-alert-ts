@@ -18,13 +18,13 @@
 
 // Translated to TypeScript and changed: HELP.CPP and its header. The text is drawn on the browser's side, which alone knows the fonts.
 
-import { REFRESH_EOL, TICKS_PER_SECOND, TXT_NONE, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
+import { FrameTimer, REFRESH_EOL, TIMER_SECOND, TXT_NONE, CDTimerClass, Coord_Cell, Get_Mouse_X, Get_Mouse_Y, TabClass, Untranslated, type Ref } from './all.ts'
 
 const LTGREY = 14
 const HELP_TEXT_COLOR = 80
 
-/** One second. The original counts it with the system's clock, which the engine does not read, so here it is a second of the game. */
-const HELP_DELAY = TICKS_PER_SECOND
+/** One second. The original counts it with the system's clock, which the engine does not read, so here it is the number of ticks shown in that time. */
+const HELP_DELAY = () => Math.ceil(TIMER_SECOND / Math.max(FrameTimer, 1))
 
 export class HelpClass extends TabClass {
   HelpX: number = 0
@@ -67,7 +67,7 @@ export class HelpClass extends TabClass {
       if (!this.IsRight && (this.X !== x || this.Y !== y)) {
         this.X = x
         this.Y = y
-        this.CountDownTimer.Set(HELP_DELAY)
+        this.CountDownTimer.Set(HELP_DELAY())
         this.Help_Text(TXT_NONE)
       } else {
         this.Set_Text(this.Text)
@@ -93,7 +93,7 @@ export class HelpClass extends TabClass {
       if (quick) {
         this.CountDownTimer.Set(1)
       } else {
-        this.CountDownTimer.Set(HELP_DELAY)
+        this.CountDownTimer.Set(HELP_DELAY())
       }
 
       this.Color = HELP_TEXT_COLOR
