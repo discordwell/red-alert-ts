@@ -7,6 +7,8 @@ export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over'
 
 /** Later than this the game does not catch up, but goes on from now, as the original does on a slow machine. */
 const MOST_AT_ONCE = 6
+/** By so much of a sixtieth a picture may come early or late. */
+const CLOSE = 0.05
 
 export class LoopClass {
   /** Counts sixtieths of a second, also while the game stands still. */
@@ -60,12 +62,18 @@ export class LoopClass {
     return new Promise((resolve) => this.Waiting.push({ Until: this.TickCount + ticks, Done: resolve }))
   }
 
-  /** Comes with each picture of the browser. Returns whether any time has gone by. */
+  /**
+   * Comes with each picture of the browser. Returns whether any time has gone by. The clock of the screen is not quite this one, and browsers round it. So a
+   * picture that comes almost on time is on time, or a screen of 60 pictures a second shows two steps in one of them and none in the next.
+   */
   Advance(now: number): boolean {
     this.Last ??= now
-    let due = Math.floor(((now - this.Last) * 60) / 1000)
+    const passed = ((now - this.Last) * 60) / 1000
+    const near = Math.round(passed)
+    const is_close = Math.abs(passed - near) < CLOSE
+    let due = is_close ? near : Math.floor(passed)
     if (due <= 0) return false
-    this.Last += (due * 1000) / 60
+    this.Last = is_close ? now : this.Last + (due * 1000) / 60
     for (due = Math.min(due, MOST_AT_ONCE); due > 0; due--) this.Step()
     return true
   }
