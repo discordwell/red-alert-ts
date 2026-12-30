@@ -21,7 +21,6 @@ commit=b181326e2b4228ca57c93e03a0c9db9c6d0bf70f
 stamp=$(cat "$here"/changes.patch "$here"/judge.h "$here"/judge.cpp "$here"/sdl/* | sha256sum | cut -c1-16)
 if [ "$(cat "$out/source/.stamp" 2>/dev/null)" != "$stamp" ]; then
 	rm -rf "$out/source"
-	git -C "$source" worktree list >/dev/null
 	mkdir -p "$out/source"
 	git -C "$source" archive "$commit" | tar -x -C "$out/source"
 	patch -s -p1 -d "$out/source" < "$here/changes.patch"
@@ -40,7 +39,7 @@ case $variant in
 	detail)   compiler=clang; flags="$native -m32 -finstrument-functions" ;;
 	native64) compiler=clang; flags="$native" ;;
 	gcc)      compiler=gcc; flags="$native -m32" ;;
-	wasm)     compiler=; cmake="emcmake cmake" ;;
+	wasm)     compiler=; flags=${flags/-g1 /}; cmake="emcmake cmake" ;;
 	*) echo "unknown variant $variant" >&2; exit 1 ;;
 esac
 args=(-G Ninja -S "$out/source" -B "$out/$variant" -DSDL2_DIR="$out/source/sdl" -DCMAKE_BUILD_TYPE=None)

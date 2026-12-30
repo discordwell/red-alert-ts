@@ -76,22 +76,17 @@ function functionAt(address: string): string {
   return symbols.get(address) ?? address
 }
 
+/** Leaves out the parameters, the template arguments and the type of what is returned. */
 function shorten(name: string): string {
-  let depth = 0
-  let short = ''
-  // Leaves out template arguments and everything from the parameters on, but keeps operator() and operator<
-  const [, start, operator, rest] = /^(.*?)(operator\(\)|operator[^\w(]+(?=\()|operator [\w ]+[ *&]*(?=\())?(.*)$/.exec(name)!
-  for (const c of operator ? start! : `${start}${rest}`) {
-    if (c === '(' && depth === 0) break
-    if (c === '<') depth++
-    else if (c === '>') depth--
-    else if (depth === 0) short += c
-  }
-  return (short + (operator ?? '')).replace(/^.* (?=[\w:~]+$)/, '')
+  let short = name.replace(/ (const|\[.*\])$/, '').replace(/\((?:[^()]|\([^()]*\))*\)$/, '')
+  while (/<[^<>]*>/.test(short)) short = short.replace(/<[^<>]*>/g, '')
+  const operator = short.indexOf('operator')
+  const from = (operator < 0 ? short : short.slice(0, operator)).lastIndexOf(' ') + 1
+  return short.slice(from)
 }
 
 /** The functions that hand a draw or a value on, not the ones that ask for it. */
-const PASSES_ON = /^(RandomClass::|Random_Pick$|Percent_Chance$|FacingClass::Set|CDTimerClass::|TTimerClass::|BasicTimerClass::|CCPtr::|Judge_)/
+const PASSES_ON = /^(Write_Event$|operator|RandomClass::|Random_Pick$|Percent_Chance$|FacingClass::Set|CDTimerClass::|TTimerClass::|BasicTimerClass::|CCPtr::|Judge_)/
 
 function read(text: string): Entry[] {
   const entries: Entry[] = []
