@@ -50,8 +50,8 @@ import {
   FactoryClass, Find_Or_Make, Fixed_Times, FootClass, Frame, HouseTypeClass, HouseTypes, Houses, InfantryClass, InfantryTypeClass, InfantryTypes,
   Int_Times_Fixed, Inverse, Is_Target_Aircraft, Map, MissionControl, Options, OutList, OverlayClass, OverlayTypeClass, Percent_Chance, Random_Pick,
   Rule, Saturate, Session, Shake_The_Screen, SmudgeClass, Smudges, Sound_Effect, Sound_Effect_Coordinate, Speak, TargetClass_Cell, Target_Legal,
-  TechnoClass, TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes,
-  Vessels, XYP_Coord, XY_Cell, XY_Coord, fixed,
+  TriggerTypeClass, Triggers, UnitClass, UnitTypeClass, UnitTypes, Units, Untranslated, VesselClass, VesselTypeClass, VesselTypes, Vessels, XYP_Coord,
+  XY_Cell, XY_Coord, fixed,
   type AnimControlType, type CCINIClass, type CCPtr, type HouseClass, type ObjectClass, type ObjectTypeClass, type RadioClass, type Ref,
 } from './all.ts'
 
@@ -2551,6 +2551,7 @@ export class BuildingClass extends TechnoClass {
               **	health condition that the construction yard was in.
               */
               const ratio = this.Health_Ratio()
+              const money = this.Refund_Amount()
               const arch = this.ArchiveTarget
               const place = Coord_Snap(Adjacent_Coord(this.Coord, Dir_Facing(DIR_SE)))
 
@@ -2570,9 +2571,10 @@ export class BuildingClass extends TechnoClass {
               } else {
                 /*
                 **	If, for some strange reason, the MCV could not be placed on the
-                **	map, then the original wants to give the player some money to compensate.
-                **	It asks the deleted building for its house, and dies on that. Here nobody gets anything.
+                **	map, then give the player some money to compensate. The original dies here,
+                **	since the destructor has cleared House.
                 */
+                House.Refund_Money(money)
               }
             } else {
               House.Refund_Money(this.Refund_Amount())
