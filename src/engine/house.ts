@@ -623,7 +623,7 @@ export class HouseClass {
     **	An object with a prohibited tech level availability will never be allowed, regardless
     **	of who requests it.
     */
-    if (techno.Level === -1) return false
+    if ((techno.Level | 0) === -1) return false
 
     /*
     ** If this is a CounterStrike II-only unit, and we're playing a multiplayer
@@ -695,7 +695,7 @@ export class HouseClass {
     /*
     **	See if the prerequisite requirements have been met.
     */
-    return (pre & flags) === pre && techno.Level <= level
+    return (pre & flags) === pre && techno.Level >>> 0 <= level >>> 0
   }
 
   static Init(): void {
@@ -1268,7 +1268,7 @@ export class HouseClass {
       **	facility available, then make the chronosphere available as well.
       */
       if (this.ActiveBScan & STRUCTF_CHRONOSPHERE &&
-        this.Control.TechLevel >= BuildingTypeClass.As_Reference(STRUCT_CHRONOSPHERE).Level &&
+        this.Control.TechLevel >>> 0 >= BuildingTypeClass.As_Reference(STRUCT_CHRONOSPHERE).Level >>> 0 &&
         (this.IsHuman || this.IQ >= Rule.IQSuperWeapons)) {
         chronosphere.Enable(false, this === G.PlayerPtr, this.Power_Fraction() < fixed(1))
 
@@ -3888,7 +3888,7 @@ export class HouseClass {
       this.IQ >= Rule.IQHarvester && !this.IsTiberiumShort && !this.IsHuman && this.BQuantity[STRUCT_REFINERY]! > this.UQuantity[UNIT_HARVESTER]! &&
       this.Difficulty !== DIFF_HARD
     ) {
-      if (UnitTypeClass.As_Reference(UNIT_HARVESTER).Level <= this.Control.TechLevel) {
+      if (UnitTypeClass.As_Reference(UNIT_HARVESTER).Level >>> 0 <= this.Control.TechLevel >>> 0) {
         this.BuildUnit = UNIT_HARVESTER
         return TICKS_PER_SECOND
       }
@@ -4209,7 +4209,7 @@ export class HouseClass {
       for (let index: InfantryType = INFANTRY_FIRST; index < INFANTRY_COUNT; index++) {
         if (
           this.Can_Build_Objecttype_Housestype(InfantryTypeClass.As_Reference(index), this.ActLike) &&
-          InfantryTypeClass.As_Reference(index).Level <= this.Control.TechLevel
+          InfantryTypeClass.As_Reference(index).Level >>> 0 <= this.Control.TechLevel >>> 0
         ) {
           let value = 0
           let clipindex = index
@@ -4285,28 +4285,28 @@ export class HouseClass {
       if (this.CurAircraft >= this.Control.MaxAircraft >>> 0) return TICKS_PER_SECOND
 
       if (this.Can_Build_Objecttype_Housestype(AircraftTypeClass.As_Reference(AIRCRAFT_LONGBOW), this.ActLike) &&
-        AircraftTypeClass.As_Reference(AIRCRAFT_LONGBOW).Level <= this.Control.TechLevel &&
+        AircraftTypeClass.As_Reference(AIRCRAFT_LONGBOW).Level >>> 0 <= this.Control.TechLevel >>> 0 &&
         this.BQuantity[STRUCT_HELIPAD]! > this.AQuantity[AIRCRAFT_LONGBOW]! + this.AQuantity[AIRCRAFT_HIND]!) {
         this.BuildAircraft = AIRCRAFT_LONGBOW
         return TICKS_PER_SECOND
       }
 
       if (this.Can_Build_Objecttype_Housestype(AircraftTypeClass.As_Reference(AIRCRAFT_HIND), this.ActLike) &&
-        AircraftTypeClass.As_Reference(AIRCRAFT_HIND).Level <= this.Control.TechLevel &&
+        AircraftTypeClass.As_Reference(AIRCRAFT_HIND).Level >>> 0 <= this.Control.TechLevel >>> 0 &&
         this.BQuantity[STRUCT_HELIPAD]! > this.AQuantity[AIRCRAFT_LONGBOW]! + this.AQuantity[AIRCRAFT_HIND]!) {
         this.BuildAircraft = AIRCRAFT_HIND
         return TICKS_PER_SECOND
       }
 
       if (this.Can_Build_Objecttype_Housestype(AircraftTypeClass.As_Reference(AIRCRAFT_MIG), this.ActLike) &&
-        AircraftTypeClass.As_Reference(AIRCRAFT_MIG).Level <= this.Control.TechLevel &&
+        AircraftTypeClass.As_Reference(AIRCRAFT_MIG).Level >>> 0 <= this.Control.TechLevel >>> 0 &&
         this.BQuantity[STRUCT_AIRSTRIP]! > this.AQuantity[AIRCRAFT_MIG]! + this.AQuantity[AIRCRAFT_YAK]!) {
         this.BuildAircraft = AIRCRAFT_MIG
         return TICKS_PER_SECOND
       }
 
       if (this.Can_Build_Objecttype_Housestype(AircraftTypeClass.As_Reference(AIRCRAFT_YAK), this.ActLike) &&
-        AircraftTypeClass.As_Reference(AIRCRAFT_YAK).Level <= this.Control.TechLevel &&
+        AircraftTypeClass.As_Reference(AIRCRAFT_YAK).Level >>> 0 <= this.Control.TechLevel >>> 0 &&
         this.BQuantity[STRUCT_AIRSTRIP]! > this.AQuantity[AIRCRAFT_MIG]! + this.AQuantity[AIRCRAFT_YAK]!) {
         this.BuildAircraft = AIRCRAFT_YAK
         return TICKS_PER_SECOND
