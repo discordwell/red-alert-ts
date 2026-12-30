@@ -168,6 +168,60 @@ index b830874..756c04c 100644
  	#ifdef MPEGMOVIE
  	//theme = theme;
  	//clrscrn = clrscrn;
+diff --git a/RA/externs.h b/RA/externs.h
+index 58b7c9d..00b6968 100644
+--- a/RA/externs.h
++++ b/RA/externs.h
+@@ -146,7 +146,13 @@ extern GraphicBufferClass &	VisiblePage;
+ /*
+ **	Dynamic global variables (these change or are initialized at run time).
+ */
+-extern MissionControlClass		MissionControl[MISSION_COUNT];
++// An object without a mission reads MissionControl[-1]. In the original some other variable lies there; here it is a row of zeros.
++struct MissionControlStorageType {
++	char None[sizeof(MissionControlClass)];
++	MissionControlClass Row[MISSION_COUNT];
++};
++extern MissionControlStorageType MissionControlStorage;
++#define MissionControl MissionControlStorage.Row
+ extern char const *				TutorialTextData;
+ extern uint16_t					TutorialTextOffsets[225];
+ extern Buffer *					TheaterBuffer;
+@@ -258,8 +264,8 @@ extern DynamicVectorClass<TriggerClass *> 				HouseTriggers[HOUSE_COUNT];
+ extern BaseClass													Base;
+ 
+ /* These variables are used to keep track of the slowest speed of a team */
+-extern MPHType TeamMaxSpeed[10];
+-extern SpeedType TeamSpeed[10];
++extern MPHType TeamMaxSpeed[256];
++extern SpeedType TeamSpeed[256];
+ extern bool FormMove;
+ extern SpeedType FormSpeed;
+ extern MPHType FormMaxSpeed;
+diff --git a/RA/globals.cpp b/RA/globals.cpp
+index 23806ab..2ba2eec 100644
+--- a/RA/globals.cpp
++++ b/RA/globals.cpp
+@@ -131,8 +131,8 @@ template<> FixedIHeapClass * CCPtr<SmudgeTypeClass>::Heap = &SmudgeTypes;
+ 
+ 
+ /* These variables are used to keep track of the slowest speed of a team */
+-MPHType TeamMaxSpeed[10];
+-SpeedType TeamSpeed[10];
++MPHType TeamMaxSpeed[256];		// 10 in the original, which writes behind them: computer teams have groups from 10 on
++SpeedType TeamSpeed[256];
+ bool FormMove;
+ SpeedType FormSpeed;
+ MPHType FormMaxSpeed;
+@@ -229,7 +229,7 @@ int NameIDOverride[25];
+ **	These are the mission control structures. They hold the information about
+ **	how the missions should behave in the system.
+ */
+-MissionControlClass MissionControl[MISSION_COUNT];
++MissionControlStorageType MissionControlStorage;
+ 
+ 
+ /***************************************************************************
 diff --git a/RA/house.cpp b/RA/house.cpp
 index d56c47b..651d1b8 100644
 --- a/RA/house.cpp
@@ -321,6 +375,19 @@ index 5464cb2..0ab0113 100644
  
  			trycell = Map.Nearby_Location(trycell, SPEED_TRACK);
  			waypts[num_waypts] = trycell;
+diff --git a/RA/sidebar.cpp b/RA/sidebar.cpp
+index 993579a..3233f2a 100644
+--- a/RA/sidebar.cpp
++++ b/RA/sidebar.cpp
+@@ -1897,7 +1897,7 @@ bool SidebarClass::StripClass::Recalc(void)
+ 			**	Removes this entry from the list.
+ 			*/
+ 			if (BuildableCount > 1 && index < BuildableCount-1) {
+-				memcpy(&Buildables[index], &Buildables[index+1], sizeof(Buildables[0])*((BuildableCount-index)-1));
++				memmove(&Buildables[index], &Buildables[index+1], sizeof(Buildables[0])*((BuildableCount-index)-1));
+ 			}
+ 			TopIndex = 0;
+ 			IsToRedraw = true;
 diff --git a/RA/startup.cpp b/RA/startup.cpp
 index ae4f278..9608b37 100644
 --- a/RA/startup.cpp
@@ -359,6 +426,92 @@ index ae4f278..9608b37 100644
  			}
  			SlowPalette = ini.Get_Bool("Options", "SlowPalette", false);
  
+diff --git a/RA/taction.h b/RA/taction.h
+index aa66dc0..daf43d7 100644
+--- a/RA/taction.h
++++ b/RA/taction.h
+@@ -39,6 +39,8 @@
+ #ifndef ACTION_H
+ #define ACTION_H
+ 
++#include "judge.h"
++
+ typedef enum TActionType {
+ 	TACTION_NONE,
+ 
+@@ -107,13 +109,13 @@ struct TActionClass {
+ 	CCPtr<TriggerTypeClass> Trigger;	// Trigger type pointer for this action (if needed).
+ 
+ 	union {
+-		ThemeType			Theme;		// Musical theme.
+-		VocType				Sound;		// Sound effect.
++		Narrow<ThemeType, int8_t>			Theme;		// Musical theme.
++		Narrow<VocType, int16_t>				Sound;		// Sound effect.
+ 		VoxType				Speech;		// Speech identifier.
+ 		HousesType			House;		// House to be affected.
+-		SpecialWeaponType Special;		// Special weapon ability.
+-		QuarryType			Quarry;		// Preferred target for attack.
+-		VQType				Movie;		// The movie to play.
++		Narrow<SpecialWeaponType, int8_t> Special;		// Special weapon ability.
++		Narrow<QuarryType, int8_t>			Quarry;		// Preferred target for attack.
++		Narrow<VQType, int8_t>				Movie;		// The movie to play.
+ 		bool					Bool;			// Boolean value.
+ 		int					Value;
+ 	} Data;
+diff --git a/RA/teamtype.h b/RA/teamtype.h
+index 52df0a7..f396a3b 100644
+--- a/RA/teamtype.h
++++ b/RA/teamtype.h
+@@ -38,6 +38,8 @@
+ #ifndef TEAMTYPE_H
+ #define TEAMTYPE_H
+ 
++#include "judge.h"
++
+ /*
+ **	TeamMissionType: the various missions that a team can have.
+ */
+@@ -86,9 +88,9 @@ class TeamMissionClass
+ 
+ 		TeamMissionType Mission;		// Mission type.
+ 		union {
+-			FormationType Formation;	// Formation to use.
+-			QuarryType Quarry;			// Combat quarry type.
+-			MissionType Mission;			// General mission orders.
++			Narrow<FormationType, int8_t> Formation;	// Formation to use.
++			Narrow<QuarryType, int8_t> Quarry;			// Combat quarry type.
++			Narrow<MissionType, int8_t> Mission;			// General mission orders.
+ 			int Value;						// Usually a waypoint number.
+ 		} Data;
+ };
+diff --git a/RA/tevent.h b/RA/tevent.h
+index 63dcf9e..3067866 100644
+--- a/RA/tevent.h
++++ b/RA/tevent.h
+@@ -39,6 +39,8 @@
+ #ifndef TEVENT_H
+ #define TEVENT_H
+ 
++#include "judge.h"
++
+ /*
+ **	These are the trigger events that are checked for and if qualified, they will signal
+ **	a successful trigger event. This might result in the trigger action being performed.
+@@ -130,10 +132,10 @@ struct TEventClass {
+ 	CCPtr<TeamTypeClass> Team;
+ 
+ 	union {
+-		StructType				Structure;	// Used for structure type checking.
+-		UnitType					Unit;			// Used for unit type checking.
+-		InfantryType			Infantry;	//	Used for infantry type checking.
+-		AircraftType			Aircraft;	// Used for aircraft type checking.
++		Narrow<StructType, int8_t>				Structure;	// Used for structure type checking.
++		Narrow<UnitType, int8_t>					Unit;			// Used for unit type checking.
++		Narrow<InfantryType, int8_t>			Infantry;	//	Used for infantry type checking.
++		Narrow<AircraftType, int8_t>			Aircraft;	// Used for aircraft type checking.
+ 		HousesType				House;		// Used for house specific events.
+ 		long	Value;							// Used for other events that need data.
+ 	} Data;
 diff --git a/RA/trigger.cpp b/RA/trigger.cpp
 index 3affd8f..18e8911 100644
 --- a/RA/trigger.cpp
@@ -380,6 +533,32 @@ index 3affd8f..18e8911 100644
  		/*
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
+diff --git a/RA/vessel.cpp b/RA/vessel.cpp
+index fd22930..bfe5fc9 100644
+--- a/RA/vessel.cpp
++++ b/RA/vessel.cpp
+@@ -916,7 +916,7 @@ void VesselClass::Active_Click_With(ActionType action, CELL cell)
+  * HISTORY:                                                                                    *
+  *   05/13/1996 JLB : Created.                                                                 *
+  *=============================================================================================*/
+-ResultType VesselClass::Take_Damage(int & damage, int distance, WarheadType warhead, TechnoClass * source, int forced)
++ResultType VesselClass::Take_Damage(int & damage, int distance, WarheadType warhead, TechnoClass * source, bool forced)
+ {
+ 	assert(Vessels.ID(this) == ID);
+ 	assert(IsActive);
+diff --git a/RA/vessel.h b/RA/vessel.h
+index 9ae0f67..9910245 100644
+--- a/RA/vessel.h
++++ b/RA/vessel.h
+@@ -110,7 +110,7 @@ class VesselClass : public DriveClass
+ 		virtual void Per_Cell_Process(PCPType why);
+ 		virtual void Assign_Destination(TARGET target);
+ 
+-		virtual ResultType Take_Damage(int & damage, int distance, WarheadType warhead, TechnoClass * source=0, int forced=false);
++		virtual ResultType Take_Damage(int & damage, int distance, WarheadType warhead, TechnoClass * source=0, bool forced=false);
+ 		virtual FireErrorType Can_Fire(TARGET target, int which) const;
+ 
+ 		virtual void Enter_Idle_Mode(bool initial=false);
 diff --git a/SDLLIB/dipthong.cpp b/SDLLIB/dipthong.cpp
 index c58e60c..0764c4e 100644
 --- a/SDLLIB/dipthong.cpp
