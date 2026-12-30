@@ -568,7 +568,7 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     yield* g.wait(g.dice.below(20))
     while (alive(spy)) {
       for (const [i, dog] of dogs.entries()) {
-        const near = guards.filter((guard) => alive(guard) && (ra.Frame < 480 || apart(cellOf(guard), cellOf(dog)) < 7))
+        const near = guards.filter((guard) => alive(guard) && (g.played < 480 || apart(cellOf(guard), cellOf(dog)) < 7))
         const target = (i < 2 ? undefined : near[i % near.length]) ?? spy
         if (alive(dog) && dog.TarCom !== target.As_Target() && map.Array[cellOf(target)]!.IsMapped && g.dice.chance(30)) g.hands.click([dog], target)
       }
@@ -591,7 +591,7 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     g.plan.attack = false
     g.plan.goal = (foe) => around(foe, 14)
     const start = g.dice.pick([9000, 12000, 16000])
-    while (ra.Frame < start) yield
+    while (g.played < start) yield
     Object.assign(g.plan, { attack: true, wave: 1 })
     while (ra.Frame % 15 !== 0 || g.foes.some((foe) => around(foe, 9) && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_AIRCRAFT)) yield
     while (!weak()) {
@@ -612,7 +612,7 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     const radar = g.foes.find((foe) => nameOf(foe) === 'DOME')!
     g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && foe !== radar
     const guarded = () => g.foes.some((foe) => foe !== radar && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && apart(cellOf(foe), cellOf(radar)) < 9)
-    while (ra.Frame < 3000 || guarded()) yield
+    while (g.played < 3000 || guarded()) yield
     yield* capture(g, /^DOME$/)
     g.plan.ships = true
   },
@@ -621,7 +621,7 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     const radar = g.foes.find((foe) => nameOf(foe) === 'DOME')!
     g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && foe !== radar && ra.Cell_X(cellOf(foe)) < 80
     const around = () => g.foes.some((foe) => foe !== radar && foe.What_Am_I() !== ra.RTTI_VESSEL && !HARMLESS.test(nameOf(foe)) && apart(cellOf(foe), cellOf(radar)) < 14)
-    while (around() || ra.Frame < 3000) yield
+    while (around() || g.played < 3000) yield
     yield* capture(g, /^DOME$/)
     g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe))
   },

@@ -20,21 +20,21 @@
 // Next_Mission of the engine makes the name of the mission from the choice.
 
 import {
-  G, HOUSE_UKRAINE, HOUSE_USSR, HouseTypes, KN_LMOUSE, Keyboard, Load_Alloc_Data, MOUSE_CAN_ATTACK, MOUSE_NORMAL, Map, Options, RESFACTOR, Scen, TBLACK,
+  G, HOUSE_UKRAINE, HOUSE_USSR, HouseTypes, KN_LMOUSE, KN_RLSE_BIT, Keyboard, Load_Alloc_Data, MOUSE_CAN_ATTACK, MOUSE_NORMAL, Map, Options, RESFACTOR, Scen, TBLACK,
   THEME_MAP, TPF_6PT_GRAD, TPF_CENTER, TPF_DROPSHADOW, TXT_STAND_BY, Theme, WHITE,
 } from '../../engine/all.ts'
 import { Animate_Frame, Get_Animation_Frame_Count, Open_Animation } from '../../formats/wsa.ts'
 import { Interpolate_2X_Scale } from '../blit.ts'
+import { FADE_PALETTE_FAST, Fade_To, type PlaySample } from '../draw/score.ts'
 import { Fancy_Text_Print, GamePalette, Get_Color_Scheme, GraphicBufferClass, PaletteClass, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
-import { BlackColor, CurrentPalette } from '../remap-palette.ts'
+import { BlackColor } from '../remap-palette.ts'
 
-const FADE_PALETTE_FAST = 7
 const STEP_RATE = 20
 /** The colour of the spots, which pulses. */
 const PULSE_COLOR = 254
 
 /** By side and mission: the spots for the missions that may follow. */
-const MapCoords: readonly (readonly (readonly [x: number, y: number])[])[][] = [
+export const MapCoords: readonly (readonly (readonly [x: number, y: number])[])[][] = [
   [
     [[185, 123]], [[173, 112]], [[196, 100], [200, 112]], [[175, 113]], [[187, 91], [202, 93], [206, 105]], [[207, 161], [212, 172]], [[172, 92]],
     [[132, 119], [146, 125]], [[199, 73], [205, 86]], [[236, 114]], [[219, 64], [225, 76]], [[256, 69]], [[262, 77]], [[249, 97]],
@@ -45,21 +45,15 @@ const MapCoords: readonly (readonly (readonly [x: number, y: number])[])[][] = [
   ],
 ]
 
-/** PaletteClass::Set with a time, as steps of a sixtieth of a second. */
-export function* Fade_To(palette: PaletteClass, time: number): Generator<void, void> {
-  const original = new PaletteClass(CurrentPalette)
-  for (let timer = time; timer > 0; timer--) {
-    palette.Set(time, timer, original)
-    yield
-  }
-  palette.Set()
-}
+/** How bright the spots are. The next map goes on from there. */
+let pulse = 255
+let up = false
 
 /**
  * Shows the map, and returns the place of the player's choice. The caller goes on with it once in every sixtieth of a second, as with the score screens
  * of draw/score.ts. The ants have no map.
  */
-export function* Map_Selection(play: (name: string, volume: number) => void): Generator<void, number> {
+export function* Map_Selection(play: PlaySample): Generator<boolean | void, number> {
   const { House } = HouseTypes.Raw_Ptr(G.PlayerPtr!.Class)
   const house = Number(House === HOUSE_USSR || House === HOUSE_UKRAINE)
   const spots = MapCoords[house]![Scen.Scenario]
@@ -98,8 +92,6 @@ export function* Map_Selection(play: (name: string, volume: number) => void): Ge
 
   Keyboard.Clear()
   let selection = -1
-  let pulse = 255
-  let up = false
   for (let tick = 0; selection === -1; tick++) {
     if (tick % 10 === 0) {
       pulse += up ? STEP_RATE : -STEP_RATE
@@ -112,13 +104,14 @@ export function* Map_Selection(play: (name: string, volume: number) => void): Ge
       mappalette.Set_Color(PULSE_COLOR, color)
       mappalette.Set()
     }
-    yield
+    yield true
 
     const x = Math.trunc(Keyboard.Mouse_X() / RESFACTOR)
     const y = Math.trunc(Keyboard.Mouse_Y() / RESFACTOR)
     const choice = spots.findIndex(([left, top]) => x >= left && y >= top && x <= left + 11 && y <= top + 9)
     Map.Override_Mouse_Shape(choice === -1 ? MOUSE_NORMAL : MOUSE_CAN_ATTACK)
-    if (Keyboard.Check() && Keyboard.Get() === KN_LMOUSE) {
+    // Without the bit that says whether the button went down or up. Both count.
+    if (Keyboard.Check() && (Keyboard.Get() & ~KN_RLSE_BIT) === KN_LMOUSE) {
       play(choice === -1 ? 'TONEY4.AUD' : 'TONEY10.AUD', volume)
       selection = choice
     }

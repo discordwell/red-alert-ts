@@ -47,10 +47,12 @@ tools/original/build.sh ../original-source build/original picture
 node judge/picture.ts                                    # every mission, the first 1000 ticks
 node judge/picture.ts SCG01EA --ticks 5000 --save ../pages
 node judge/picture.ts --player 7 --clicker 7             # with orders and clicks by chance
+node judge/picture.ts SCG01EA --difficulty 0 --ticks 2120 --orders judge/orders/campaign-ways-allied-1.txt   # with all that is shown between two missions
 ```
 
 For the bar at the top, the field, the radar, the sidebar and the palette it names the first tick that differs, how many pixels do, and the rectangle
-around them. `--save` writes both pages and their difference as PNG. They hold the game's art, so it refuses a folder inside the repository.
+around them. Behind `NEXT` it compares the announcement, the score, the name, the map and, at the end of a campaign, the names of the makers, one page for each
+sixtieth of a second, with numbers that count down from -1. `--save` writes both pages and their difference as PNG. They hold the game's art, so it refuses a folder inside the repository.
 
 A run that crashes, stops early or cannot load is reported as `FAILED`, never as an agreement. `run.ts` can also hold the original against itself
 (`--port native`), against its WASM build (`--port wasm`), or against a copy with a planted fault (`--port native --fault "77 draw"`).
@@ -117,7 +119,10 @@ is built with the original's own assembly, which is still in the source. `tasm2n
 - pixels, lines, rectangles, copies, scaling, icons, text and the frames of shapes (`WIN32LIB/DRAWBUFF`, `RA/2keyfbuf.asm`, `RA/2txtprnt.asm`),
 - the tables for fading and translucency (`WIN32LIB/MISC/FADING.ASM`), `Clip_Rect` and `Confine_Rect`, the colours of a font.
 - Unpacked frames are kept, as on any PC with more than 16 MB. The original then notes for each line of a frame which way to draw it.
-- `PaletteClass` has no source in the first release. `Adjust`, `Partial_Adjust` and `Closest_Color` follow Electronic Arts' release of 2020 (`PALETTEC.CPP`).
+- `PaletteClass` has no source in the first release. `Set`, `Adjust`, `Partial_Adjust` and `Closest_Color` follow Electronic Arts' release of 2020 (`PALETTEC.CPP`).
+
+- The pictures behind the makers' names keep six bits of each colour, as the screen does. The C++ shifts signed bytes and leaves rubbish above them, with which
+  the colours would run through the whole palette while a picture appears.
 
 **Nobody waits in it for the clock** when a tesla coil flashes or the screen shakes, so that the clock stays with the ticks.
 

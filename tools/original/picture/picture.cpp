@@ -19,14 +19,16 @@
 // Not part of the original. Writes what the game shows. judge/picture-port.ts says what the options mean.
 
 #include "function.h"
+#include "judge.h"
 #include "picture.h"
+#include <SDL.h>
 #include <string>
 
 static int const WIDTH = 640, HEIGHT = 400;
 
 static FILE *Pages;
 static int Every = 1;
-static int FaultTick = -1, FaultX, FaultY;
+static int FaultTick = INT32_MIN, FaultX, FaultY;
 
 static void Fail(char const *why, char const *what)
 {
@@ -52,9 +54,9 @@ void Picture_Command_Line(int &argc, char *argv[])
 	if (Every < 1) Fail("-every", "is a number from 1 on");
 }
 
-void Picture_Write(void)
+static void Write(int32_t tick)
 {
-	if (!Pages || Frame % Every != 0) return;
+	if (!Pages) return;
 	static unsigned char _page[HEIGHT][WIDTH];
 	if (SeenBuff.Get_Width() != WIDTH || SeenBuff.Get_Height() != HEIGHT) Fail("the page", "has another size");
 	SeenBuff.Lock();
@@ -62,18 +64,50 @@ void Picture_Write(void)
 		memcpy(_page[y], SeenBuff.Get_Offset() + y * (WIDTH + SeenBuff.Get_XAdd() + SeenBuff.Get_Pitch()), WIDTH);
 	}
 	SeenBuff.Unlock();
-	if (Frame == FaultTick) _page[FaultY][FaultX] ^= 1;
-	int32_t const tick = Frame;
+	if (tick == FaultTick) _page[FaultY][FaultX] ^= 1;
 	fwrite(&tick, sizeof(tick), 1, Pages);
 	fwrite((unsigned char const *)PaletteClass::CurrentPalette, 768, 1, Pages);
 	fwrite(_page, sizeof(_page), 1, Pages);
 	fflush(Pages);
 }
 
+void Picture_Write(void)
+{
+	if (Frame % Every == 0) Write(Frame);
+}
+
+// The pages of the screens between two missions count down from -1.
+void Picture_Turn(void)
+{
+	static int _turn = 0;
+	if (!Judge_Between()) return;
+	Write(--_turn);
+	Stub_Player().waits = 0;
+	Stub_Tick();
+	Keyboard->Check();		// what the player does meanwhile comes in
+}
+
 
 /*
 **	The first release has no source of its palettes. This follows REDALERT/PALETTEC.CPP of Electronic Arts' release of 2020, also under the GPL v3.
 */
+
+void PaletteClass::Set(int time, void (*callback)(void))
+{
+	CDTimerClass<SystemTimerClass> timer = time;
+	PaletteClass const original = CurrentPalette;
+	while (timer) {
+		int const holdtime = timer;
+		PaletteClass palette = original;
+		palette.Adjust(((time - holdtime) * 256) / time, *this);
+		CurrentPalette = palette;
+		while (timer == holdtime) {
+			if (callback) callback(); else Video_End_Frame();
+			Picture_Turn();
+		}
+	}
+	CurrentPalette = *this;
+}
 
 void PaletteClass::Adjust(int ratio)
 {

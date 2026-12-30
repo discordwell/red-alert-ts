@@ -96,6 +96,49 @@ index 61be69b..fd4071c 100644
  #else
  		while (x == TickCount);
  #endif
+diff --git a/RA/egos.cpp b/RA/egos.cpp
+index 1728d0c..e5d344c 100644
+--- a/RA/egos.cpp
++++ b/RA/egos.cpp
+@@ -41,6 +41,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include 	"function.h"
++#include	"picture.h"
+ 
+ /*
+ ** List of Ego Class instances
+@@ -381,9 +382,9 @@ void Slide_Show (int slide, int frame)
+ 		*/
+ 		for (int index = 0 ; index < 256 ; index++ ){
+ 			if (PaletteLUT[index]) {
+-				ComboPalPtr[index*3] = SlidePals[slide][index*3];
+-				ComboPalPtr[index*3+1] = SlidePals[slide][index*3+1];
+-				ComboPalPtr[index*3+2] = SlidePals[slide][index*3+2];
++				ComboPalPtr[index*3] = SlidePals[slide][index*3] & 0x3F;	// what the screen keeps of it. Read_PCX_File shifts signed bytes, and no fade works with the rest
++				ComboPalPtr[index*3+1] = SlidePals[slide][index*3+1] & 0x3F;
++				ComboPalPtr[index*3+2] = SlidePals[slide][index*3+2] & 0x3F;
+ 			}
+ 		}
+ 		return;
+@@ -870,7 +871,7 @@ void Show_Who_Was_Responsible (void)
+ 		/*
+ 		** Kill any spare time before blitting the hid page forward.
+ 		*/
+-		while (TickCount - time < frame *speed && !Keyboard->Check()) {}
++		while (TickCount - time < frame *speed && !Keyboard->Check()) Picture_Turn();
+ 
+ 		/*
+ 		** Blit all but the top and bottom of the hid page. This is beacuse the text print doesn't
+@@ -944,7 +945,7 @@ void Show_Who_Was_Responsible (void)
+ 			/*
+ 			** Kill any spare time
+ 			*/
+-			while (TickCount - time < frame *speed && !Keyboard->Check()) {}
++			while (TickCount - time < frame *speed && !Keyboard->Check()) Picture_Turn();
+ 
+ 		}
+ 	}
 diff --git a/RA/externs.h b/RA/externs.h
 index 00b6968..b4659f2 100644
 --- a/RA/externs.h
@@ -109,14 +152,78 @@ index 00b6968..b4659f2 100644
  }
  
  extern void Reset_Theater_Shapes(void);
+diff --git a/RA/mapsel.cpp b/RA/mapsel.cpp
+index 205b183..d4425bc 100644
+--- a/RA/mapsel.cpp
++++ b/RA/mapsel.cpp
+@@ -39,6 +39,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include	"function.h"
++#include	"picture.h"
+ 
+ void Cycle_Call_Back_Delay(int time, PaletteClass &pal);
+ extern int ControlQ;
+@@ -315,6 +316,7 @@ char const * Map_Selection(void)
+ 		scenarioname[6] = 'A' + selection;
+ 	}
+ 	Theme.Fade_Out();
++	Picture_Turn();	// this is what the player sees while the mission loads
+ //	Options.Set_Score_Volume(oldvolume);
+ 
+ //	Scen.ScenVar = (ScenarioVarType)selection;
 diff --git a/RA/palette.cpp b/RA/palette.cpp
-index fd22c94..5c88306 100644
+index fd22c94..553dede 100644
 --- a/RA/palette.cpp
 +++ b/RA/palette.cpp
-@@ -62,50 +62,7 @@ void PaletteClass::Set(int fade, void (*callback)())
-     Do_Set_Palette(*this);
+@@ -18,94 +18,7 @@ PaletteClass::PaletteClass(const RGBClass &col)
+         data[i] = col;
  }
  
+-void PaletteClass::Set(int fade, void (*callback)())
+-{
+-    if(fade)
+-    {
+-        // fade to new palette
+-        auto start_time = TickCount.Value();
+-
+-        PaletteClass fade_palette;
+-
+-        while(true)
+-        {
+-            int cur_time = TickCount.Value() - start_time;
+-
+-            if(cur_time > fade)
+-                cur_time = fade;
+-
+-            const unsigned char *old_ptr = CurrentPalette;
+-            const unsigned char *new_ptr = *this;
+-            unsigned char *out_ptr = fade_palette;
+-
+-            for(int c = 0; c < COLOR_COUNT * 3; c++)
+-            {
+-                int new_val = *new_ptr++ & 0x3F;
+-                int old_val = *old_ptr++ & 0x3F;
+-                *out_ptr++ = old_val + (new_val - old_val) * cur_time / fade;
+-            }
+-
+-            Do_Set_Palette(fade_palette);
+-            if(callback)
+-                callback();
+-#ifdef PORTABLE
+-            else // make sure we actually display the fade
+-                Video_End_Frame();
+-#endif
+-
+-            if(cur_time == fade)
+-                break;
+-        }
+-    }
+-
+-    CurrentPalette = *this;
+-    Do_Set_Palette(*this);
+-}
+-
 -// the only code that uses these two (Play_Movie and OptionsClass::Proccess)
 -// only use it to adjust the black palette then immediately adjust it back
 -// presumably this is to force a palette update
@@ -161,10 +268,59 @@ index fd22c94..5c88306 100644
 -
 -    return index;
 -}
-+// Adjust, Partial_Adjust and Closest_Color are in picture.cpp
++// Set, Adjust, Partial_Adjust and Closest_Color are in picture.cpp
  
  RGBClass &PaletteClass::operator[](int index)
  {
+diff --git a/RA/scenario.cpp b/RA/scenario.cpp
+index 0ab0113..f4d73f7 100644
+--- a/RA/scenario.cpp
++++ b/RA/scenario.cpp
+@@ -64,6 +64,7 @@
+ 
+ #include	"function.h"
+ #include	"judge.h"
++#include	"picture.h"
+ #ifdef WIN32
+ #include "tcpip.h"
+ #include "ccdde.h"
+@@ -845,6 +846,7 @@ void Do_Win(void)
+ 		Speak(VOX_ACCOMPLISHED);
+ 		while (CountDownTimer || Is_Speaking()) {
+ 			Call_Back();
++			Picture_Turn();
+ 		}
+ 	}
+ 
+diff --git a/RA/score.cpp b/RA/score.cpp
+index f63ce0b..1dca62d 100644
+--- a/RA/score.cpp
++++ b/RA/score.cpp
+@@ -52,6 +52,7 @@ extern short StreamLowImpact;
+ 
+ #include	"function.h"
+ #include	"judge.h"
++#include	"picture.h"
+ 
+ #define SCORETEXT_X		184
+ #define SCORETEXT_Y		8
+@@ -1441,6 +1442,7 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos, unsigned char const
+ 
+ 	do {
+ 		Call_Back();
++		Picture_Turn();
+ 		Animate_Score_Objs();
+ 		Animate_Cursor(index, ypos);
+ 		if (Keyboard->Check()) {
+@@ -1745,6 +1747,8 @@ void Call_Back_Delay(int time)
+ 		}
+ #endif
+ 		Animate_Score_Objs();
++		Animate_Score_Objs();	// any computer comes by here more than once in a sixtieth of a second
++		if (!ControlQ) Picture_Turn();
+ 
+ 	} while (cd);
+ 	StreamLowImpact = false;
 diff --git a/RA/startup.cpp b/RA/startup.cpp
 index 9608b37..a348af3 100644
 --- a/RA/startup.cpp

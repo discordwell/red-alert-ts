@@ -1,20 +1,20 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  Frame, G, GAME_NORMAL, Init_Game, KN_ESC, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen,
-  Session, TBLACK, THEME_NONE, TIMER_MINUTE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme,
-  type Fame,
+  Frame, G, GAME_NORMAL, Init_Game, KN_ESC, Keyboard, Main_Game, NUMFAMENAMES, Next_Mission, Options, Play_Again, Scen, Session, THEME_NONE, TIMER_MINUTE,
+  TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, type Fame,
 } from '../../engine/all.ts'
-import { Manage_Messages } from '../draw/msglist.ts'
-import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
-import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
 import { Is_Paused } from '../comfort.ts'
+import { Show_Who_Was_Responsible } from '../draw/egos.ts'
+import { Manage_Messages } from '../draw/msglist.ts'
+import { Announce, FADE_PALETTE_FAST, FADE_PALETTE_MEDIUM, Fade_To, Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
+import { GamePalette } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
 import { Keep_By_Itself, Keep_In_Play, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
 import { LoopClass } from './loop.ts'
-import { Fade_To, Map_Selection } from './mapsel.ts'
+import { Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
@@ -39,7 +39,6 @@ const loop = new LoopClass(() => {
 const sound = new PageSound(() => loop.TickCount)
 const Play_Sample = (name: string, volume: number): void => sound.Play(name, volume)
 
-const FADE_PALETTE_MEDIUM = 15
 /** Where the browser keeps the best scores. */
 const FAME = 'red-alert-ts fame'
 
@@ -159,8 +158,8 @@ async function Play(): Promise<void> {
 }
 
 /** A mission is loaded: its map appears, and the briefing on top of it. The maps of skirmishes hold briefings of other missions, which nobody is to see. */
-async function Begin(): Promise<void> {
-  await loop.Show(Fade_To(GamePalette, FADE_PALETTE_MEDIUM))
+async function Begin(time = FADE_PALETTE_MEDIUM): Promise<void> {
+  await loop.Show(Fade_To(GamePalette, time))
   void Keep_By_Itself()
   if (Session.Type === GAME_NORMAL) await Restate_Mission()
 }
@@ -178,18 +177,10 @@ async function With_Input<T>(what: () => Promise<T>): Promise<T> {
   return result
 }
 
-/** Announces the end over the map, for three seconds. */
-async function Announce(text: number): Promise<void> {
-  const page = Set_Logic_Page(SeenBuff)
-  const x = Map.TacPixelX + (Lepton_To_Pixel(Map.TacLeptonWidth) >> 1)
-  Fancy_Text_Print(text, x, 180, ColorRemaps[PCOLOR_RED]!, TBLACK, TPF_CENTER | TPF_VCR | TPF_USE_GRAD_PAL | TPF_DROPSHADOW)
-  Set_Logic_Page(page)
-  await loop.Wait(TIMER_SECOND * 3)
-  while (sound.Is_Speaking()) await loop.Wait(1)
-}
+const Say_The_End = (text: number): Promise<void> => loop.Show(Announce(text, () => sound.Is_Speaking()))
 
 async function Won(): Promise<void> {
-  if (!Scen.IsSkipScore || G.AntsEnabled) await Announce(TXT_SCENARIO_WON)
+  if (!Scen.IsSkipScore || G.AntsEnabled) await Say_The_End(TXT_SCENARIO_WON)
   if (!Scen.IsSkipScore) {
     const fame = Read_Fame()
     await With_Input(() => loop.Show(Score_Screen(fame, Play_Sample)))
@@ -197,9 +188,10 @@ async function Won(): Promise<void> {
       localStorage.setItem(FAME, JSON.stringify(fame))
     } catch {} // The player lets this page keep nothing.
   }
+  if (Scen.IsEndOfGame && !Scen.IsOneTimeOnly) await With_Input(() => loop.Show(Show_Who_Was_Responsible()))
   const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
   Next_Mission(chosen ? 0 : await With_Input(() => loop.Show(Map_Selection(Play_Sample))))
-  if (G.GameActive) await Begin()
+  if (G.GameActive) await Begin(FADE_PALETTE_FAST)
 }
 
 /** The best scores, which the original keeps in HALLFAME.DAT. */
@@ -212,15 +204,15 @@ function Read_Fame(): Fame[] {
 }
 
 async function Lost(): Promise<void> {
-  await Announce(TXT_SCENARIO_LOST)
+  await Say_The_End(TXT_SCENARIO_LOST)
   const again = await Ask('Play this mission again?', [], [{ Value: 'yes', Label: 'Yes' }, { Value: 'no', Label: 'No' }])
   Play_Again(again === 'yes')
-  if (G.GameActive) await Begin()
+  if (G.GameActive) await Begin(FADE_PALETTE_FAST)
 }
 
 async function Skirmish_Over(): Promise<void> {
   if (loop.IsLeft) return
-  await Announce(loop.IsWon ? TXT_SCENARIO_WON : TXT_SCENARIO_LOST)
+  await Say_The_End(loop.IsWon ? TXT_SCENARIO_WON : TXT_SCENARIO_LOST)
   await With_Input(() => loop.Show(Multi_Score_Screen(Play_Sample)))
 }
 

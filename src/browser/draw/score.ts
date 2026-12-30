@@ -23,8 +23,8 @@
 // is. The graphs of the small screen, with soldiers and Tanya, are left out: at 640 by 400 the original does not show them.
 
 import {
-  BLACK, Enter_Hall_Of_Fame, GREEN, KN_LCTRL, KN_Q, Keyboard, LTBLUE, Load_Alloc_Data, MOUSE_NORMAL, Map, NUMFAMENAMES, Options,
-  RESFACTOR, Score, Session, TBLACK, THEME_NONE, TXT_ALLIES, TXT_BATTLES_WON, TXT_CLICK_CONTINUE, TXT_COMMANDER, TXT_KILLS_COLON, TXT_SCORE_BUIL,
+  BLACK, Enter_Hall_Of_Fame, GREEN, KN_LCTRL, KN_Q, Keyboard, LTBLUE, Lepton_To_Pixel, Load_Alloc_Data, MOUSE_NORMAL, Map, NUMFAMENAMES, Options, PCOLOR_RED,
+  RESFACTOR, Score, Session, TBLACK, THEME_NONE, TIMER_SECOND, TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_WON, TXT_ALLIES, TXT_BATTLES_WON, TXT_CLICK_CONTINUE, TXT_COMMANDER, TXT_KILLS_COLON, TXT_SCORE_BUIL,
   TXT_SCORE_CASU, TXT_SCORE_EFFI, TXT_SCORE_ENDCRED, TXT_SCORE_LEAD, TXT_SCORE_TIME, TXT_SCORE_TIMEFORMAT1, TXT_SCORE_TIMEFORMAT2, TXT_SCORE_TOP,
   TXT_SCORE_TOTA, TXT_SOVIET, Text_String, Theme, WHITE, WINDOW_MAIN, type Fame,
 } from '../../engine/all.ts'
@@ -34,21 +34,25 @@ import { Interpolate_2X_Scale } from '../blit.ts'
 import { Set_Font_Palette_Range } from '../drawbuff-font.ts'
 import { CurrentPalette, PaletteClass } from '../remap-palette.ts'
 import {
-  CC_Draw_Shape, ColorRemaps, Font, GamePalette, GraphicBufferClass, HidPage, SHAPE_WIN_REL, ScoreFontPtr, SeenBuff, Set_Font, Set_Logic_Page, sprintf,
+  CC_Draw_Shape, ColorRemaps, Fancy_Text_Print, Font, GamePalette, GraphicBufferClass, HidPage, SHAPE_WIN_REL, ScoreFontPtr, SeenBuff, Set_Font, Set_Logic_Page, sprintf,
 } from './shared.ts'
 
 /** Plays a sound of the archives once, at a volume from 0 to 255. */
 export type PlaySample = (name: string, volume: number) => void
 
-type Screen = Generator<void, void>
+/** What the player sees between two missions. The caller goes on with it once in every sixtieth of a second. */
+export type Screen = Generator<void, void>
 type FontPalette = ArrayLike<number>
+
+export const FADE_PALETTE_FAST = 7
+export const FADE_PALETTE_MEDIUM = 15
+export const FADE_PALETTE_SLOW = 30
 
 const SIZEGBAR = 118
 const HALLFAME_X = 11
 const HALLFAME_Y = 120
 const MAX_FAMENAME_LENGTH = 11
 const MAXSCOREOBJS = 8
-const FADE_PALETTE_FAST = 7
 
 const KA_BACKSPACE = 8
 const KA_RETURN = 13
@@ -203,18 +207,30 @@ function* Call_Back_Delay(time: number): Screen {
   } while (TickCount < end)
 }
 
+/** The end of a mission, written over the map for three seconds, and for as long as somebody speaks. */
+export function* Announce(text: number, Is_Speaking: () => boolean): Screen {
+  const page = Set_Logic_Page(SeenBuff)
+  if (text === TXT_SCENARIO_WON) {
+    Map.Flag_To_Redraw(true)
+    Map.Render()
+  }
+  const x = Map.TacPixelX + (Lepton_To_Pixel(Map.TacLeptonWidth) >> 1)
+  Fancy_Text_Print(text, x, 90 * RESFACTOR, ColorRemaps[PCOLOR_RED]!, TBLACK, TPF_CENTER | TPF_VCR | TPF_USE_GRAD_PAL | TPF_DROPSHADOW)
+  Set_Logic_Page(page)
+  for (let left = 3 * TIMER_SECOND; left > 0 || Is_Speaking(); left--) yield
+}
+
 /** Waits until all texts are written. */
 function* Wait_For_Text(): Screen {
   while (StillUpdating) yield* Call_Back_Delay(1)
 }
 
-/** PaletteClass::Set with a time. */
-function* Fade_To(palette: PaletteClass): Screen {
+/** PaletteClass::Set with a time in sixtieths of a second. */
+export function* Fade_To(palette: PaletteClass, time: number): Screen {
   const original = new PaletteClass(CurrentPalette)
-  for (let timer = FADE_PALETTE_FAST; timer > 0; timer--) {
-    palette.Set(FADE_PALETTE_FAST, timer, original)
+  for (let timer = time; timer > 0; timer--) {
+    palette.Set(time, timer, original)
     yield
-    TickCount++
   }
   palette.Set()
 }
@@ -238,7 +254,7 @@ function* Run(play: PlaySample, body: () => Screen): Screen {
   Keyboard.Clear()
   ScoreObjs.fill(null)
   Theme.Queue_Song(THEME_NONE)
-  yield* Fade_To(BlackPalette)
+  yield* Fade_To(BlackPalette, FADE_PALETTE_FAST)
   SeenBuff.Clear()
   GamePalette.Set()
 
@@ -251,8 +267,12 @@ function* Run(play: PlaySample, body: () => Screen): Screen {
  *
  * @param hallfame The best scores, NUMFAMENAMES of them, which the caller keeps from one time to the next. The new one is put in.
  */
-export function Score_Screen(hallfame: Fame[], play: PlaySample): Screen {
-  return Run(play, () => Presentation(hallfame))
+export function* Score_Screen(hallfame: Fame[], play: PlaySample): Screen {
+  yield* Run(play, () => Presentation(hallfame))
+  // The original fades to black a second time.
+  BlackPalette.Set()
+  yield* Fade_To(BlackPalette, FADE_PALETTE_FAST)
+  GamePalette.Set()
 }
 
 function* Presentation(hallfame: Fame[]): Screen {
@@ -269,7 +289,7 @@ function* Presentation(hallfame: Fame[]): Screen {
   new GraphicBufferClass(background.Width, background.Height, background.Pixels).Blit(HidPage)
   ScorePalette.Data.forEach((gun, index, data) => (data[index] = Math.min(63, gun + Math.trunc((gun * 30) / 100))))
   HidPage.Blit(SeenBuff)
-  yield* Fade_To(ScorePalette)
+  yield* Fade_To(ScorePalette, FADE_PALETTE_FAST)
   Play_Sample('COUNTRY4.AUD', Options.Normalize_Volume(150))
 
   /*
@@ -575,10 +595,12 @@ function* Input_Name(fame: Fame, xpos: number, ypos: number, pal: FontPalette): 
   } while (key !== KA_RETURN)
 }
 
+/** As the last player left them. */
+let _lastpos = 0
+let _state = false
+
 /** The line under the letter that comes next. It blinks. */
 function Cursor(ypos: number): (pos: number) => void {
-  let _lastpos = 0
-  let _state = false
   let _due = 0
   const y = (ypos + 6) * RESFACTOR
 
@@ -617,7 +639,7 @@ function* Multi_Presentation(): Screen {
   */
   const anim = Open_Animation(Load_Alloc_Data('MLTIPLYR.WSA')!, ScorePalette.Data)
   Show_Frame(1)
-  yield* Fade_To(ScorePalette)
+  yield* Fade_To(ScorePalette, FADE_PALETTE_FAST)
   for (let frame = 1; frame < Get_Animation_Frame_Count(anim); frame++) {
     Show_Frame(frame)
     yield* Call_Back_Delay(2)

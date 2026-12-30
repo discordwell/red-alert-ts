@@ -724,6 +724,11 @@ static int Hand_Event(SDL_Event *event)
 	return(Do_Click(event, Hand[NextOfHand++ % Hand.size()]));
 }
 
+bool Judge_Between(void)
+{
+	return(!Hand.empty());
+}
+
 static void Start_Hand(void)
 {
 	Hand.clear();

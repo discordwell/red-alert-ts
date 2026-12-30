@@ -23,7 +23,7 @@ export class LoopClass {
   private readonly After: () => void
   private Stopped: ((why: StopType) => void) | null = null
   private Screen: (() => void) | null = null
-  private readonly Waiting: { Until: number; Done: () => void }[] = []
+  private IsScreenPointing = false
   /** How many sixtieths the tick is still to be shown. */
   private Left = 0
   private Last: number | null = null
@@ -37,9 +37,9 @@ export class LoopClass {
     return this.Stopped !== null
   }
 
-  /** The player has the pointer, in the game or on a screen between two missions. */
+  /** The player has the pointer, in the game or on the map between two missions. */
   get IsPointing(): boolean {
-    return this.Stopped !== null || this.Screen !== null
+    return this.Stopped !== null || this.IsScreenPointing
   }
 
   /** Lets the game go on, until it has to wait for the player. */
@@ -48,21 +48,17 @@ export class LoopClass {
     return new Promise((resolve) => (this.Stopped = resolve))
   }
 
-  /** Shows a screen that goes on by a step in each sixtieth of a second, until it is over. */
-  Show<T>(screen: Generator<void, T>): Promise<T> {
+  /** Shows a screen that goes on by a step in each sixtieth of a second, until it is over. A step yields true while the player has the pointer. */
+  Show<T>(screen: Generator<boolean | void, T>): Promise<T> {
     return new Promise((resolve) => {
       this.Screen = () => {
         const step = screen.next()
+        this.IsScreenPointing = step.value === true
         if (!step.done) return
         this.Screen = null
         resolve(step.value)
       }
     })
-  }
-
-  /** Waits so many sixtieths of a second. */
-  Wait(ticks: number): Promise<void> {
-    return new Promise((resolve) => this.Waiting.push({ Until: this.TickCount + ticks, Done: resolve }))
   }
 
   /**
@@ -95,10 +91,6 @@ export class LoopClass {
     }
     this.Screen?.()
     this.After()
-    for (const waiting of this.Waiting.splice(0)) {
-      if (waiting.Until <= this.TickCount) waiting.Done()
-      else this.Waiting.push(waiting)
-    }
   }
 
   private Play(): void {

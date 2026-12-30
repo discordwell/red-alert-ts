@@ -22,10 +22,17 @@ export const HARMLESS = /^(BARL|BRL3|MIN[VP]|V\d\d|SBAG|CYCL|BRIK|BARB|WOOD|FENC
 export class Player {
   readonly hands: Hands
   readonly dice: Dice
+  /** The tick in which he took over: the first of his mission. */
+  private readonly began = ra.Frame
 
   constructor(hands: Hands, seed: number) {
     this.hands = hands
     this.dice = new Dice(seed)
+  }
+
+  /** How many ticks he has played. In a campaign the game counts on from one mission to the next. */
+  get played(): number {
+    return ra.Frame - this.began
   }
 
   /** Once per tick, where the game reads its input. */

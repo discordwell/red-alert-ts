@@ -177,7 +177,9 @@ for (let tick = 0; tick < run.ticks; tick++) {
   )
   if (spot >= 0) {
     if (Scen.Waits !== 'won') throw new Error(`NEXT, but the mission is not won in tick ${tick}`)
+    shown?.screens(spot)
     ra.Next_Mission(spot)
+    shown?.arrive()
     spot = -1
     if (G.GameActive) tick--
     else if (tick + 1 < run.ticks) throw new Error('no mission follows, but the run is longer')
