@@ -2124,11 +2124,7 @@ export class UnitClass extends DriveClass {
     return MissionControl[this.Mission]!.Normal_Delay() + Random_Pick(0, 2)
   }
 
-  /**
-   * The cells that the unit touches beside its own. With `redraw` the C++ measures the picture instead, when it has one. That list
-   * only says what to draw again, so it is not here.
-   */
-  /** With `redraw` it is what the picture covers, and only decides what is drawn again. */
+  /** The cells that the unit touches beside its own. With `redraw` it is what the picture covers, and only decides what is drawn again. */
   override Overlap_List_Bool(redraw = false): readonly number[] {
     const Class = this.Class_Of()
     if (this.Height === 0 && redraw && Class.DimensionData !== null) {
