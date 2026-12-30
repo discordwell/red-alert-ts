@@ -2,7 +2,7 @@
 
 import { G, GAME_NORMAL, Load_Game, Save_Game, Scen, Session, Speak, THEME_NONE, Theme, VOX_LOAD1, VOX_SAVE1 } from '../../engine/all.ts'
 import { Ask, Choice, Labelled, Make, Tell } from './panel.ts'
-import { Finished, Store, Written } from './storage.ts'
+import { Finished, Store, Store_Now, Written } from './storage.ts'
 
 interface SavedGame {
   readonly Name: string
@@ -10,17 +10,18 @@ interface SavedGame {
   readonly Mission?: string
   /** Whether the page saved it by itself. */
   readonly IsAutomatic?: boolean
-  /** The text of Save_Game, packed with gzip: it has some 4 MB. */
-  readonly Game: Blob
+  /** The text of Save_Game, some 4 MB, packed with gzip. A page that went away had no time to pack it. */
+  readonly Game: Blob | string
 }
 type GameList = [time: number, game: SavedGame][]
 
-/** So many of the games that the page saves by itself are kept. Each tab has one, and it goes on being the newest while somebody plays there. */
+/** So many of the games that the page saved by itself are kept. Each tab that is open has one, and each that was closed in a game. */
 const MOST_AUTOMATIC = 10
 
 const Through = (blob: Blob, transform: GenericTransformStream): Response => new Response(blob.stream().pipeThrough(transform))
-const Unpack = (game: Blob): Promise<string> =>
-  Through(game, new DecompressionStream('gzip')).text().catch(() => {
+const Pack = async (game: Blob | string): Promise<Blob> => (typeof game === 'string' ? Through(new Blob([game]), new CompressionStream('gzip')).blob() : game)
+const Unpack = async (game: Blob | string): Promise<string> =>
+  typeof game === 'string' ? game : Through(game, new DecompressionStream('gzip')).text().catch(() => {
     throw new Error('This is no saved game, or a part of it is missing')
   })
 
@@ -33,11 +34,6 @@ function Mission_Name(): string {
   if (Session.Type !== GAME_NORMAL) return 'Skirmish'
   const [, side, number, variation] = /^SC(.)(\d+).(.)/.exec(Scen.ScenarioName) ?? []
   return side === undefined ? Scen.ScenarioName : `${Sides[side] ?? side} ${Number(number)}${variation === 'A' ? '' : variation!.toLowerCase()}`
-}
-
-async function This_Game(name: string, is_automatic = false): Promise<SavedGame> {
-  const game = new Blob([Save_Game()])
-  return { Name: name, Mission: Mission_Name(), IsAutomatic: is_automatic, Game: await Through(game, new CompressionStream('gzip')).blob() }
 }
 
 const Default_Name = (): string => (Scen.Description === '' || Scen.Description === '<none>' ? Mission_Name() : Scen.Description)
@@ -53,42 +49,53 @@ async function Games(): Promise<GameList> {
 const Named = (games: GameList): [value: string, name: string][] =>
   games.map(([time, game]) => [String(time), `${Full_Name(game)}, ${new Date(time).toLocaleString()}${game.IsAutomatic ? ', saved by itself' : ''}`])
 
+/** The time by which a game is known, with a fraction that no other tab has. */
+const Now = (): number => Date.now() + Math.random()
+
 /**
- * Keeps a game, and takes away the one whose place it takes. No other is touched, whatever another tab has saved meanwhile. Either all of this happens or, in a
- * browser without room, nothing. Returns the time by which the game is known.
+ * Puts a game in the place of another one, or of none. No other is touched, whatever another tab has saved meanwhile. Both happens or, in a browser without room,
+ * nothing.
  */
-async function Keep(game: SavedGame, replaced: number | null): Promise<number> {
-  const store = await Store('games', 'readwrite')
-  let time = Date.now()
-  while ((await Finished(store.getKey(time))) !== undefined) time++
-  store.add(game, time)
+function Put(store: IDBObjectStore, game: SavedGame, time: number, replaced: number | null): void {
+  store.put(game, time)
   if (replaced !== null) store.delete(replaced)
-  if (game.IsAutomatic) {
-    const [times, games] = await Promise.all([Finished(store.getAllKeys()), Finished<SavedGame[]>(store.getAll())])
-    times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC).forEach((old) => store.delete(old))
-  }
-  await Written(store)
-  return time
 }
 
+/** The game that this tab has saved without being asked. */
 let automatic: number | null = null
-let is_keeping = false
 
-/** Saves the game without being asked, in place of what this tab saved so before. */
+/**
+ * Saves the game without being asked, in place of what this tab saved so before. It takes a tenth of a second, so nobody may be playing. The page may go away at
+ * once after it: then the game is there all the same.
+ */
 export async function Keep_By_Itself(): Promise<void> {
-  if (is_keeping) return
-  is_keeping = true
+  // A tab that closes tells it twice.
+  if (!G.GameActive || (automatic !== null && Date.now() - automatic < 1000)) return
   try {
-    automatic = await Keep(await This_Game(Default_Name(), true), automatic)
+    const store = Store_Now('games')
+    if (store === undefined) return
+    const game: SavedGame = { Name: Default_Name(), Mission: Mission_Name(), IsAutomatic: true, Game: Save_Game() }
+    const time = Now()
+    const replaced = automatic
+    automatic = time
+    Put(store, game, time, replaced)
+    store.transaction.commit()
+
+    const packed = { ...game, Game: await Pack(game.Game) }
+    if (automatic !== time) return
+    const again = await Store('games', 'readwrite')
+    Put(again, packed, time, replaced)
+    const [times, games] = await Promise.all([Finished(again.getAllKeys()), Finished<SavedGame[]>(again.getAll())])
+    for (const old of times.filter((_, index) => games[index]!.IsAutomatic).slice(0, -MOST_AUTOMATIC)) again.delete(old)
+    await Written(again)
   } catch (error) {
     console.warn('The game is not kept:', error)
   }
-  is_keeping = false
 }
 
 /** Hands a game to the player as a file. */
-function Write_File(game: SavedGame): void {
-  const link = Make('a', { href: URL.createObjectURL(game.Game), download: `${Full_Name(game)}.rasave` })
+async function Write_File(game: SavedGame): Promise<void> {
+  const link = Make('a', { href: URL.createObjectURL(await Pack(game.Game)), download: `${Full_Name(game)}.rasave` })
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
@@ -103,9 +110,13 @@ export async function Save_Dialog(): Promise<void> {
   ])
   if (answer === 'back') return
   try {
-    const game = await This_Game(name.value || Default_Name())
-    if (answer === 'file') Write_File(game)
-    else await Keep(game, place.value === '' ? null : Number(place.value))
+    const game: SavedGame = { Name: name.value || Default_Name(), Mission: Mission_Name(), Game: await Pack(Save_Game()) }
+    if (answer === 'file') await Write_File(game)
+    else {
+      const store = await Store('games', 'readwrite')
+      Put(store, game, Now(), place.value === '' ? null : Number(place.value))
+      await Written(store)
+    }
     Speak(VOX_SAVE1)
   } catch (error) {
     await Tell('The game is not saved', [`${error}\n\nThe browser has no room, or may keep nothing for this page. You can save the game to a file.`])
@@ -132,7 +143,7 @@ export async function Load_Dialog(): Promise<boolean> {
       continue
     }
     const [time, game] = games[choice.selectedIndex]!
-    if (answer === 'write') Write_File(game)
+    if (answer === 'write') await Write_File(game)
     else if (answer === 'load') {
       if (await Go_On_With(game.Game)) return true
     } else if ((await Ask(`Delete ${Full_Name(game)}?`, [], [{ Value: 'yes', Label: 'Delete' }, { Value: 'no', Label: 'Cancel', IsEscape: true }])) === 'yes') {
@@ -144,7 +155,7 @@ export async function Load_Dialog(): Promise<boolean> {
 }
 
 /** Returns whether the game runs now. If it does not fit, the one that was running goes on. */
-async function Go_On_With(game: Blob): Promise<boolean> {
+async function Go_On_With(game: Blob | string): Promise<boolean> {
   const before = G.GameActive ? Save_Game() : unplayed
   try {
     const strange = Load_Game(await Unpack(game), unplayed)

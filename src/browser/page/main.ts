@@ -56,7 +56,11 @@ async function Main(): Promise<void> {
     requestAnimationFrame(Picture) // Last, so that an error ends it.
   }
   requestAnimationFrame(Picture)
-  document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
+  document.addEventListener('visibilitychange', () => {
+    sound.Hold(document.hidden)
+    if (document.hidden && !failed) void Keep_By_Itself() // The tab may be about to close.
+  })
+  addEventListener('pagehide', () => void (failed || Keep_By_Itself())) // One that was hidden closes. Others may have thrown away what it saved then.
   // Held down, as browsers ask for to leave the full screen, Escape would open and close the options all the time. So would the space key.
   addEventListener('keydown', (event) => {
     if (!event.repeat || (event.key !== 'Escape' && !(event.key === ' ' && event.target instanceof HTMLButtonElement))) return
@@ -119,8 +123,10 @@ async function Start(choice: GameChoice): Promise<boolean> {
 async function Play(): Promise<void> {
   while (G.GameActive) {
     GamePalette.Set() // A game that was loaded may have others.
-    switch (await With_Input(() => loop.Run())) {
+    // A game may have been saved by itself behind its end.
+    switch (Scen.Waits || (await With_Input(() => loop.Run()))) {
       case 'dialog':
+        setTimeout(() => void Keep_By_Itself(), 50) // The dialog is there by then, and the game stands still.
         await Special_Dialog(folder)
         break
       case 'restarted':
@@ -143,6 +149,7 @@ async function Play(): Promise<void> {
 /** A mission is loaded: its map appears, and the briefing on top of it. The maps of skirmishes hold briefings of other missions, which nobody is to see. */
 async function Begin(): Promise<void> {
   await loop.Show(Fade_To(GamePalette, FADE_PALETTE_MEDIUM))
+  void Keep_By_Itself()
   if (Session.Type === GAME_NORMAL) await Restate_Mission()
 }
 
