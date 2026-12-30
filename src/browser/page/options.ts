@@ -137,11 +137,7 @@ async function Options_Dialog(folder: PlayerFolder): Promise<void> {
     if (answer === 'resume') return
     if (answer === 'briefing') return Restate_Mission()
     if (answer === 'save') await Save_Dialog()
-    if (answer === 'load') {
-      const result = await Load_Dialog()
-      if (result === 'lost') G.GameActive = false
-      if (result !== 'back') return
-    }
+    if (answer === 'load' && (await Load_Dialog())) return
     if (answer === 'restart' && (await Sure('Start this mission again?', 'Restart'))) {
       G.PlayerRestarts = true
       return

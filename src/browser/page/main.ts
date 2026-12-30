@@ -11,7 +11,7 @@ import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } 
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
-import { Load_Dialog } from './games.ts'
+import { Keep_By_Itself, Load_Dialog, Remember_Unplayed } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Fade_To, Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
@@ -45,6 +45,7 @@ async function Main(): Promise<void> {
   if (FILES_ADDRESS !== '' && folder.Missing().length > 0) await folder.Fetch(FILES_ADDRESS).catch(console.error)
   for (let missing = folder.Missing(); missing.length > 0; missing = folder.Missing()) await Choose_Files(missing)
   if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
+  Remember_Unplayed()
   sound.Start_Music()
   document.querySelector('#loading')!.remove()
 
@@ -75,7 +76,7 @@ async function Main(): Promise<void> {
     }
     document.body.classList.add('in-game')
     if (choice === 'load') {
-      if ((await Load_Dialog()) === 'loaded') await Play()
+      if (await Load_Dialog()) await Play()
     } else if (await Start(choice)) await Play()
   }
 }

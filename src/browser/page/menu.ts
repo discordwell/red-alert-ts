@@ -4,7 +4,6 @@ import {
   CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String,
 } from '../../engine/all.ts'
 import type { PlayerFolder } from './files.ts'
-import { Has_Games } from './games.ts'
 import { Full_Screen_Control, Save_Settings } from './options.ts'
 import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
 
@@ -76,7 +75,7 @@ export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'fil
     const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty), Full_Screen_Control()], [
       { Value: 'mission', Label: 'Play' },
       ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
-      ...((await Has_Games()) ? [{ Value: 'load', Label: 'Load' }] : []),
+      { Value: 'load', Label: 'Load' },
       { Value: 'files', Label: 'Files' },
     ])
     if (answer === 'files' || answer === 'load') return answer
