@@ -1,8 +1,8 @@
 // A player who wants to lose: he sells his base and sends everybody against the enemy's guns. Those who cannot get there shoot at each other.
 
 import * as ra from '../../src/engine/all.ts'
-import type { Foot } from './general.ts'
-import type { Mine } from './hands.ts'
+import { General, type Foot } from './general.ts'
+import type { Hands, Mine } from './hands.ts'
 import { beside, ways } from './paths.ts'
 import { cellOf, HARMLESS, isBuilding, nameOf, Player, typeOf } from './player.ts'
 
@@ -34,5 +34,22 @@ export class Loser extends Player {
       const other: Mine | undefined = lost[i % 2 === 0 ? i + 1 : i - 1] ?? lost[0]
       if (other !== undefined && other !== man && man.Is_Weapon_Equipped()) this.hands.click([man], other, { ctrl: true })
     }
+  }
+}
+
+/** Plays well until the enemy is awake, and gives up then: some enemies come only when they were attacked. */
+export class Quitter extends Player {
+  private readonly general: General
+  private readonly loser: Loser
+
+  constructor(hands: Hands, seed: number, mission: string) {
+    super(hands, seed)
+    this.general = new General(hands, seed, mission)
+    this.loser = new Loser(hands, seed)
+  }
+
+  override think(): void {
+    if (ra.Frame < 25000) this.general.think()
+    else this.loser.think()
   }
 }

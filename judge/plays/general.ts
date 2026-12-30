@@ -40,6 +40,8 @@ export class General extends Player {
     /** Which part of the army shoots from afar. */
     artillery: 0.2,
     build: true,
+    /** Whether he also builds one of each kind that he does not need. */
+    everything: false,
     /** Whether damaged tanks go back to the workshop. */
     heal: true,
     attack: true,
@@ -50,6 +52,8 @@ export class General extends Player {
     /** How many landing craft he makes for an army that is cut off from the enemy, and how many land before they go on. */
     craft: 3,
     landed: 13,
+    /** How much he hurries to found his base, rather than to find a good place. */
+    haste: 1,
     /** How much he keeps his base away from the enemy's ships. */
     inland: 2,
     /** Whether the yard has to stand near the water. */
@@ -73,7 +77,7 @@ export class General extends Player {
       const { dice } = this
       Object.assign(this.plan, {
         wave: dice.pick([6, 10, 14, 20, 28]), guns: dice.pick([1, 2, 4, 6, 9]), infantry: dice.pick([4, 12, 20]), refineries: dice.pick([1, 2, 3, 3]),
-        harvesters: dice.pick([2, 4, 6]), artillery: dice.pick([0, 0.1, 0.2, 0.4]), heal: dice.chance(70), inland: dice.pick([0, 0.5, 2]), escort: dice.pick([1, 3, 5]), craft: dice.pick([3, 3, 5]),
+        harvesters: dice.pick([2, 4, 6]), artillery: dice.pick([0, 0.1, 0.2, 0.4]), heal: dice.chance(70), inland: dice.pick([0, 0.5, 2]), haste: dice.pick([1, 1, 4]), escort: dice.pick([1, 3, 5]), craft: dice.pick([3, 3, 5]),
       })
     }
     this.script = SCRIPTS[mission]?.(this) ?? null
@@ -186,6 +190,7 @@ export class General extends Player {
       this.unload()
     }
     this.dig()
+    this.pawn()
     if (this.plan.build) this.build()
     this.train()
   }
@@ -218,22 +223,23 @@ export class General extends Player {
       let least = Infinity
       for (let cell = 129; cell < 128 * 128; cell++) {
         const cost = found.cost[cell]!
-        if (cost >= least || !yard.Legal_Placement(cell - 129)) continue
+        if (this.plan.haste * cost >= least || !yard.Legal_Placement(cell - 129)) continue
         // Room for the rest of the base
         let room = 0
         for (let y = -6; y <= 6; y += 2) for (let x = -6; x <= 6; x += 2) if (zoneAt(cell + 128 * y + x) !== 0) room++
         const away = (49 - room) / 3 + ore.reduce((min, other) => Math.min(min, apart(cell, other)), 40)
         // Near the water, or out of reach of the ships
         const wet = water.reduce((min, other) => Math.min(min, apart(cell, other)), 25)
-        const price = cost + away + (this.plan.shore ? 4 * wet : guns ? this.plan.inland * (25 - wet) : 0)
+        const price = this.plan.haste * cost + away + (this.plan.shore ? 4 * wet : guns ? this.plan.inland * (25 - wet) : 0)
         if (price < least) [least, this.home] = [price, cell]
       }
       if (this.home >= 0) this.hands.click([mcv], this.home)
     }
   }
 
-  /** Lets people out of landing craft that nobody leads, at the nearest shore. */
+  /** Lets the first people out of the landing craft that brought them, at the nearest shore. */
   private unload(): void {
+    if (this.count(ra.STRUCT_CONST) > 0) return
     for (const ship of this.men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL && !this.led.has(o) && o.Cargo.How_Many() > 0) as Foot[]) {
       if (ra.Target_Legal(ship.NavCom) || ship.IsDriving) continue
       const land = map.Array.filter((cell) => cell.Zones[ra.MZONE_NORMAL] !== 0).map((cell) => cell.ID)
@@ -241,6 +247,14 @@ export class General extends Player {
       if (beach < 0) continue
       this.hands.click([ship], apart(cellOf(ship), beach) <= 1 ? ship : beach)
     }
+  }
+
+  /** Without a refinery and without money he sells what he can do without, until there is enough for one. */
+  private pawn(): void {
+    if (ra.Frame % 300 !== 3 || this.count(ra.STRUCT_REFINERY) > 0 || this.count(ra.STRUCT_CONST) === 0 || this.house.Available_Money() > 100) return
+    const goods = [ra.STRUCT_REPAIR, ra.STRUCT_SOVIET_TECH, ra.STRUCT_ADVANCED_TECH, ra.STRUCT_STORAGE, ra.STRUCT_SUB_PEN, ra.STRUCT_SHIP_YARD, ra.STRUCT_TESLA, ra.STRUCT_TURRET, ra.STRUCT_RADAR]
+    const piece = goods.flatMap((type) => this.buildings.filter((b) => typeOf(b).Type === type && b.Can_Demolish()))[0]
+    if (piece !== undefined) this.hands.give('SELL', piece.As_Target())
   }
 
   private dig(): void {
@@ -280,7 +294,7 @@ export class General extends Player {
       if (house.Power < house.Drain + ra.BuildingTypes.Raw_Ptr(type).Drain && plant !== undefined) return plant
       return type
     }
-    return -1
+    return this.plan.everything ? (can.find((type) => this.count(type) === 0 && !ra.BuildingTypes.Raw_Ptr(type).IsWall) ?? -1) : -1
   }
 
   /** Water that ships can use: the largest piece of it. */

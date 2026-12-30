@@ -16,25 +16,43 @@ const infantry = (o: ra.ObjectClass): boolean => o.What_Am_I() === ra.RTTI_INFAN
 const { Map: map, Scen } = ra
 const BRIDGES: readonly number[] = [ra.TEMPLATE_BRIDGE1, ra.TEMPLATE_BRIDGE2, ra.TEMPLATE_BRIDGE1H, ra.TEMPLATE_BRIDGE2H, ra.TEMPLATE_BRIDGE_1A, ra.TEMPLATE_BRIDGE_1B, ra.TEMPLATE_BRIDGE_2A, ra.TEMPLATE_BRIDGE_2B]
 
-/** Tanya lays her charges under one bridge after the other, the nearest first. */
+/** Tanya lays her charges under one bridge after the other, the nearest first, and under the towers beside the way there. A doctor goes with her. */
 function* bridges(g: General): Script {
   g.plan.wave = 1
   const tanya = yield* g.meet(/^E7$/)
   const doctors = g.take(/^MEDI$/)
   const fear = g.dice.pick([0.3, 1, 1, 2, 4])
   yield* g.wait(g.dice.below(400))
-  while (Scen.BridgeCount > 0) {
+  const hurt = () => tanya.Strength < 75 && doctors.some((o) => alive(o) && apart(cellOf(o), cellOf(tanya)) < 12)
+  const rest = function* (): Script {
+    if (!hurt()) return
+    yield* g.walk([tanya], cellOf(doctors.find(alive)!), { near: 1, fear })
+    for (let i = 0; i < 600 && hurt(); i++) yield
+  }
+  let lost = 0
+  while (Scen.BridgeCount > 0 && alive(tanya)) {
+    yield
+    yield* rest()
     const cells = map.Array.filter((cell) => BRIDGES.includes(cell.TType) && cell.Land_Type() !== ra.LAND_WATER).map((cell) => cell.ID)
     const target = g.closest(tanya, cells, fear)
-    if (target < 0) return
-    const count = Scen.BridgeCount
-    const hurt = () => tanya.Strength < 70 && doctors.some((o) => alive(o) && apart(cellOf(o), cellOf(tanya)) < 8)
-    while (alive(tanya) && !(yield* g.walk([tanya, ...doctors], target, { near: 2, fear, until: hurt }))) return
-    if (hurt()) {
-      yield* g.walk([tanya], cellOf(doctors.find(alive)!), { near: 1, fear })
-      for (let i = 0; i < 400 && hurt(); i++) yield
-      if (apart(cellOf(tanya), target) > 2) continue
+    if (target < 0) {
+      // She stands on what is left of the last one
+      if (lost++ > 30) return
+      g.hands.click([tanya], cellOf(tanya) + g.dice.below(7) - 3 + 128 * (g.dice.below(7) - 3))
+      yield* g.wait(60)
+      continue
     }
+    const way = ways(tanya, danger(g.foes, tanya), fear).to(target)
+    const tower = g.foes.filter((foe) => nameOf(foe) === 'FTUR' && way.some((cell) => apart(cell, cellOf(foe)) < 5)).sort((a, b) => tanya.Distance_Abstract(a) - tanya.Distance_Abstract(b))[0]
+    if (tower !== undefined) {
+      yield* g.walk([tanya, ...doctors], cellOf(tower), { near: 6, fear, until: hurt })
+      if (hurt()) continue
+      yield* g.press([tanya], tower, () => tanya.Strength < 25)
+      continue
+    }
+    const count = Scen.BridgeCount
+    yield* g.walk([tanya, ...doctors], target, { near: 2, fear, until: hurt })
+    if (apart(cellOf(tanya), target) > 2) continue
     for (let i = 0; i < 300 && Scen.BridgeCount === count; i++) {
       if (i % 60 === 0) g.hands.click([tanya], target)
       yield
@@ -257,6 +275,7 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   // Both laboratories and the iron curtain, no more
   *SCG12EA(g) {
     g.plan.goal = (foe) => /^(STEK|IRON)$/.test(nameOf(foe))
+    g.plan.haste = 5
   },
   // The radar and the pens for submarines
   *SCG07EA(g) {

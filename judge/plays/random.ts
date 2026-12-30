@@ -2,8 +2,9 @@
 // is no good at winning. He is there to lead both engines into every corner.
 
 import * as ra from '../../src/engine/all.ts'
-import type { Mine } from './hands.ts'
-import { all, Player, typeOf } from './player.ts'
+import { General } from './general.ts'
+import type { Hands, Mine } from './hands.ts'
+import { all, nameOf, Player, typeOf } from './player.ts'
 
 const { Map: map } = ra
 
@@ -12,16 +13,19 @@ const TYPES = [ra.RTTI_BUILDINGTYPE, ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.
 export class RandomPlayer extends Player {
   private readonly built = new Map<number, number>()
   /** What he can do, and how often in a hundred. */
-  private readonly deeds: [number, () => void][] = [
+  private readonly deeds: readonly (readonly [number, () => void])[] = [
     [26, () => this.produce()], [32, () => this.send()], [6, () => this.key()], [6, () => this.itself()], [5, () => this.team()],
-    [6, () => this.repair()], [2, () => this.sell()], [3, () => this.special()], [3, () => this.primary()], [3, () => this.hold()], [1, () => this.settings()],
+    [6, () => this.repair()], [2, () => this.sell()], [6, () => this.special()], [3, () => this.primary()], [3, () => this.hold()], [1, () => this.settings()],
+    [8, () => this.sneak()], [3, () => this.explore()],
   ]
+  private readonly rash = new Set([0, 6, 9].map((at) => this.deeds[at]![1])) // building, selling and stopping
 
-  override think(): void {
-    if (this.hands.room < 30 || this.dice.below(6) > 0) return
+  /** `careful` keeps him from tearing down what is being built. */
+  override think(careful = false): void {
+    if (this.hands.room < 30 || this.dice.below(careful ? 15 : 6) > 0) return
     let at = this.dice.below(this.deeds.reduce((sum, [often]) => sum + often, 0))
     for (const [often, deed] of this.deeds) {
-      if (at < often) return deed()
+      if (at < often) return careful && this.rash.has(deed) ? undefined : deed()
       at -= often
     }
   }
@@ -124,6 +128,26 @@ export class RandomPlayer extends Player {
     hands.click(group, closest(own), dice.chance(50) ? { ctrl: true } : { alt: true })
   }
 
+  /** Engineers, spies, thieves and Tanya go into buildings: the enemy's, or their own where something is broken. */
+  private sneak(): void {
+    const { dice } = this
+    const men = this.men.filter((o) => /^(E6|SPY|THF|E7)$/.test(nameOf(o)))
+    if (men.length === 0) return
+    const man = dice.pick(men)
+    const seen = this.foes.filter((o) => o.What_Am_I() === ra.RTTI_BUILDING && map.Array[ra.Coord_Cell(o.Center_Coord())]!.IsMapped)
+    const goals = nameOf(man) === 'THF' ? seen.filter((o) => /^(PROC|SILO)$/.test(nameOf(o))) : seen
+    const broken = this.buildings.filter((b) => b.Can_Repair())
+    if (nameOf(man) === 'E6' && broken.length > 0 && dice.chance(30)) this.hands.click([man], dice.pick(broken))
+    else if (goals.length > 0) this.hands.click([man], dice.pick(goals))
+    else this.explore([man])
+  }
+
+  /** Somebody goes to where he was not yet, mostly to an enemy's base. */
+  private explore(men: Mine[] = this.some()): void {
+    const foes = this.foes.filter((o) => o.What_Am_I() === ra.RTTI_BUILDING)
+    if (men.length > 0) this.hands.click(men, foes.length > 0 && this.dice.chance(70) ? ra.Coord_Cell(this.dice.pick(foes).Center_Coord()) : this.cell())
+  }
+
   private key(): void {
     const group = this.some()
     const type = this.dice.below(3)
@@ -154,7 +178,7 @@ export class RandomPlayer extends Player {
 
   private repair(): void {
     const hurt = this.buildings.filter((b) => b.Can_Repair() && typeOf(b).MaxStrength >= 40)
-    if (hurt.length > 0) return this.hands.give('REPAIR', this.dice.pick(hurt).As_Target())
+    if (hurt.length > 0 && this.dice.chance(60)) return this.hands.give('REPAIR', this.dice.pick(hurt).As_Target())
     const bay = this.buildings.filter((b) => typeOf(b).Type === ra.STRUCT_REPAIR || typeOf(b).Type === ra.STRUCT_SHIP_YARD || typeOf(b).Type === ra.STRUCT_SUB_PEN)
     const broken = this.men.filter((o) => o.What_Am_I() !== ra.RTTI_INFANTRY && o.Strength < o.Class_Of().MaxStrength)
     if (bay.length > 0 && broken.length > 0) this.hands.click([this.dice.pick(broken)], this.dice.pick(bay))
@@ -213,5 +237,22 @@ export class RandomPlayer extends Player {
     if (ra.Session.Type === ra.GAME_NORMAL) return hands.give('GAMESPEED', dice.below(7))
     const others = ra.Houses.ActivePointers.filter((h) => h !== this.house && !h.IsDefeated && h.Class >= ra.HOUSE_MULTI1)
     if (others.length > 0) hands.give('ALLY', dice.pick(others).Class)
+  }
+}
+
+/** A general with a good base, who also does whatever comes to his mind. So he lives long enough for everything that a rich base can make. */
+export class Tinkerer extends General {
+  private readonly moods: RandomPlayer
+
+  constructor(hands: Hands, seed: number, mission: string) {
+    super(hands, seed, mission)
+    hands.marks = true
+    this.moods = new RandomPlayer(hands, seed + 1000)
+    Object.assign(this.plan, { wave: 30, guns: 9, infantry: 20, ships: true, everything: true })
+  }
+
+  override think(): void {
+    super.think()
+    this.moods.think(ra.Frame < 20000)
   }
 }

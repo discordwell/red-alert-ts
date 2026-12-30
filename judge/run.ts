@@ -7,6 +7,7 @@
 //     --ticks 5000 --seed 1 --difficulty 1     0 easy, 1 normal, 2 hard
 //     --orders file                            the orders of the player, for one mission (see parseOrders in format.ts)
 //     --player 7                               orders by chance: a player with this seed plays each mission in the port (judge/plays/random.ts)
+//     --plan tinker                            and what the player is after: see judge/plays/generate.ts
 //     --clicks file                            the player's mouse and keyboard, for one mission. A line for each move of the mouse, and for each key or
 //                                              button (KN_... of src/engine/keyboard.ts) that goes down or up, with the sixtieth of a second:
 //                                              `31 move 340 260`, `31 down 1`, `35 up 1`. The orders that come of them are compared too, and what
@@ -41,6 +42,7 @@ const { values, positionals } = parseArgs({
     orders: { type: 'string' },
     skirmish: { type: 'string' },
     player: { type: 'string' },
+    plan: { type: 'string', default: 'chance' },
     clicks: { type: 'string' },
     clicker: { type: 'string' },
     keep: { type: 'string' },
@@ -119,7 +121,7 @@ async function judgeRun(name: string, mission: string, options: string[], end?: 
     const [kind, option] = values.player ? ['player', '-orders'] : ['clicker', '-clicks']
     const file = resolve(values.keep ?? folder, `${mission}-${values.seed}-${kind}-${seed}.txt`)
     mkdirSync(dirname(file), { recursive: true })
-    const { error } = await run(program(kind!), [mission, ...options, '-player', seed, '-out', file])
+    const { error } = await run(program(kind!), [mission, ...options, '-player', seed, ...(values.player ? ['-plan', values.plan] : []), '-out', file])
     if (error) trouble = `the port under a player: ${error}`
     options.push(option!, file)
   } else if (values.orders) options.push('-orders', resolve(values.orders))

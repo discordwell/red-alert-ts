@@ -2,11 +2,11 @@
 //
 //   node judge/plays/generate.ts SCG01EA -ticks 10000 -player 7 -out orders.txt
 //
-//   -plan chance|lose|win   what he is after (chance)
+//   -plan chance|tinker|lose|quit|win   what he is after (chance)
 //   -player n             his seed. -seed is the one of the game
 //   -watch n              says every n ticks how it goes
 //
-// Unless he plays by chance, the play ends with the mission, and -ticks is only the longest that he gets.
+// When he wants to win or lose, the play ends with the mission, and -ticks is only the longest that he gets.
 
 import { writeFileSync } from 'node:fs'
 import * as ra from '../../src/engine/all.ts'
@@ -14,11 +14,11 @@ import { Main_Loop, Start_Mission, Start_Skirmish } from '../../src/engine/index
 import { parseRun } from '../options.ts'
 import { General } from './general.ts'
 import { Hands, type Mine } from './hands.ts'
-import { Loser } from './loser.ts'
+import { Loser, Quitter } from './loser.ts'
 import { nameOf, type Player } from './player.ts'
-import { RandomPlayer } from './random.ts'
+import { RandomPlayer, Tinkerer } from './random.ts'
 
-const PLANS: Record<string, new (hands: Hands, seed: number, mission: string) => Player> = { chance: RandomPlayer, lose: Loser, win: General }
+const PLANS: Record<string, new (hands: Hands, seed: number, mission: string) => Player> = { chance: RandomPlayer, tinker: Tinkerer, lose: Loser, quit: Quitter, win: General }
 
 const { run, data, rest } = parseRun(process.argv.slice(2), 'player', 'plan', 'watch', 'out')
 const { player: seed = '1', plan = 'chance', watch, out } = rest
@@ -47,7 +47,7 @@ try {
     Main_Loop(
       () => player.think(),
       () => {
-        if (plan !== 'chance') end = G.PlayerWins ? 'won' : G.PlayerLoses ? 'lost' : ''
+        if (plan !== 'chance' && plan !== 'tinker') end = G.PlayerWins ? 'won' : G.PlayerLoses ? 'lost' : ''
         G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
       },
     )
