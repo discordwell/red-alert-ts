@@ -95,6 +95,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   original crashed at the next order of this kind. The patch forgets the number, as the original does when an order is called off. So does the port.
 - A tank whose way a building blocks shoots at it. When that building was sold, the tank was sent on its way again just before the building left the map, and aimed
   at it once more. The original crashed when it then asked the missing building for its armour. The patch lets the tank forget it and drive on. So does the port.
+- The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
 
 All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.
