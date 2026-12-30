@@ -147,6 +147,7 @@ async function judgeRun(name: string, mission: string, options: string[], ends?:
     mkdirSync(dirname(file), { recursive: true })
     const { error } = await run(program(kind!), [mission, ...options, '-player', seed, ...(values.player ? ['-plan', values.plan] : []), '-out', file])
     if (error) trouble = `the port under a player: ${error}`
+    else if (values.player && !/^\d/m.test(text(file))) trouble = 'the player gave no order'
     options.push(option!, file)
   } else if (values.orders) options.push('-orders', resolve(values.orders))
   else if (values.clicks) options.push(...clicksOf(values.clicks, name))

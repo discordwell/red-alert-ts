@@ -53,6 +53,8 @@ function play(mission: string, end: string): string {
 const names = [...new Set([...Object.keys(older?.missions ?? {}), ...Object.keys(port?.missions ?? {})])].sort()
 const whole = (results: Results | null | undefined) =>
   Object.values(results?.missions ?? {}).filter((result) => result.failure === null && result.field === null).length
+/** How many missions have a play that ends like that, on both sides. */
+const ended = (end: string) => names.map((name) => plays?.missions[`${name}-${end}`]).filter((result) => result && result.failure === null && result.field === null).length
 const missing = (name: string, results: Results | null | undefined) => {
   const fields = new Set(Object.values(results?.missions ?? {}).flatMap((result) => result.uncompared))
   return fields.size > 0 ? [`Not compared in ${name}, because its record does not hold it: ${[...fields].sort().join(', ')}.`, ''] : []
@@ -70,7 +72,7 @@ const lines = run
         : []),
       ...(plays
         ? [
-            `Whole plays: ${names.filter((name) => plays.missions[`${name}-won`]).length} missions are won and ${names.filter((name) => plays.missions[`${name}-lost`]).length} lost by orders kept in ` +
+            `Whole plays: ${ended('won')} missions are won and ${ended('lost')} lost by orders kept in ` +
               `\`judge/orders\`. With the plays by mouse in \`judge/clicks\`, ${whole(plays)} of ${Object.keys(plays.missions).length} agree with the original from the first tick to the last. ` +
               'The table says how many ticks each has.',
             '',
