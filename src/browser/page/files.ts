@@ -4,6 +4,7 @@
 import { Is_Available, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import { Calculate_CRC } from '../../formats/crc.ts'
 import { FastKey, MixFileClass } from '../../formats/mixfile.ts'
+import type { FilmSource } from '../../formats/vqa.ts'
 import { Finished, Store, Written } from './storage.ts'
 
 /** What the engine looks for beside the files of the game itself: maps, their lists, texts and settings. */
@@ -30,6 +31,11 @@ export class PlayerFolder implements FolderType {
 
   Read(name: string): Uint8Array | null {
     return this.Files.get(name.toUpperCase()) ?? null
+  }
+
+  /** Where a film such as ALLY1.VQA lies, or null when the player has not given it. */
+  Film(_name: string): FilmSource | null {
+    return null
   }
 
   /** Takes in what the browser has kept. */
