@@ -188,8 +188,8 @@ static void Read_Vessel(void *p, int *v)
 static void Read_Factory(void *p, int *v)
 {
 	FactoryClass &f = *(FactoryClass *)p;
-	*v++ = f.House ? f.House->Class->House : HOUSE_NONE;
-	*v++ = f.Object ? f.Object->As_Target() : TARGET_NONE;
+	*v++ = f.House ? f.House->Class.Raw() : HOUSE_NONE;
+	*v++ = f.Object ? Build_Target(f.Object->RTTI, f.Object->ID) : TARGET_NONE;	// not As_Target(): the log also looks while it is made
 	*v++ = f.SpecialItem;
 	*v++ = ((StageClass &)f).Fetch_Stage();
 	*v++ = f.Balance;
@@ -313,7 +313,8 @@ static void In_Use(KindType const &kind, std::vector<int> &order)
 {
 	order.clear();
 	if (kind.Heap) {
-		for (int i = 0; i < kind.Heap->Count(); i++) order.push_back(kind.Heap->ID(kind.Heap->Active_Ptr(i)));
+		DynamicVectorClass<void *> const &active = kind.Heap->ActivePointers;	// not Count(), which is ahead of it for a moment
+		for (int i = 0; i < active.Count(); i++) order.push_back(kind.Heap->ID(active[i]));
 	}
 }
 

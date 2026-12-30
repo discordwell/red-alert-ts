@@ -17,9 +17,11 @@ const seen = new Map<string, Map<string, number>>()
 const count = (field: string, functions: string[]) => {
   const counts = seen.get(field) ?? new Map<string, number>()
   seen.set(field, counts)
-  // A constructor of a base class says little, so the one that called it is named with it
-  const at = functions.findIndex((name) => !/^(\w+)Class::~?\1Class$/.test(name))
-  const name = functions[Math.max(0, at)]!
+  // Of the constructors of a class and its bases, the outermost one
+  const isConstructor = (name: string | undefined) => /^(\w+)::~?\1$/.test(name ?? '')
+  let at = 0
+  while (isConstructor(functions[at]) && isConstructor(functions[at + 1])) at++
+  const name = functions[at]!
   counts.set(name, (counts.get(name) ?? 0) + 1)
 }
 
