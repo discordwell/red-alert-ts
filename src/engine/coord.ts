@@ -231,6 +231,7 @@ export function Coord_Spillage_List(coord: COORDINATE, maxsize: number): readonl
   return _MoveSpillage[_SpillTable[index]!]!
 }
 
+const _list: readonly number[] = [REFRESH_EOL]
 const _spillagelist: number[] = new Array(128).fill(0)
 
 /** C++ `Coord_Spillage_List(COORDINATE, Rect const &, bool)`. The rectangle is in pixels, relative to `coord`. */
@@ -239,29 +240,30 @@ export function Coord_Spillage_List_Rect(
   rect: { readonly X: number; readonly Y: number; readonly Width: number; readonly Height: number },
   nocenter = true,
 ): readonly number[] {
+  if (rect.Width <= 0 || rect.Height <= 0) return _list
+
+  const coordcell = Coord_Cell(coord)
+
+  /*
+  **	The corners of the rectangle, absolute in the real game world.
+  */
+  const startx = (Coord_X(coord) + Pixel_To_Lepton(rect.X)) & 0xFFFF
+  const starty = (Coord_Y(coord) + Pixel_To_Lepton(rect.Y)) & 0xFFFF
+  const cellx = startx >> 8
+  const celly = starty >> 8
+  const cellx2 = ((startx + Pixel_To_Lepton(rect.Width - 1)) & 0xFFFF) >> 8
+  const celly2 = ((starty + Pixel_To_Lepton(rect.Height - 1)) & 0xFFFF) >> 8
+
   let count = 0
-  if (rect.Width > 0 && rect.Height > 0) {
-    const coordcell = Coord_Cell(coord)
-
-    /*
-    **	The corners of the rectangle, absolute in the real game world.
-    */
-    const startx = (Coord_X(coord) + Pixel_To_Lepton(rect.X)) & 0xFFFF
-    const starty = (Coord_Y(coord) + Pixel_To_Lepton(rect.Y)) & 0xFFFF
-    const cellx = startx >> 8
-    const celly = starty >> 8
-    const cellx2 = ((startx + Pixel_To_Lepton(rect.Width - 1)) & 0xFFFF) >> 8
-    const celly2 = ((starty + Pixel_To_Lepton(rect.Height - 1)) & 0xFFFF) >> 8
-
-    for (let yy = celly; yy <= celly2 && count + 2 < _spillagelist.length; yy++) {
-      for (let xx = cellx; xx <= cellx2 && count + 2 < _spillagelist.length; xx++) {
-        const offset = XY_Cell(xx, yy) - coordcell
-        if (!nocenter || offset !== 0) {
-          _spillagelist[count++] = offset
-        }
+  for (let yy = celly; yy <= celly2 && count + 2 < _spillagelist.length; yy++) {
+    for (let xx = cellx; xx <= cellx2 && count + 2 < _spillagelist.length; xx++) {
+      const offset = XY_Cell(xx, yy) - coordcell
+      if (!nocenter || offset !== 0) {
+        _spillagelist[count++] = offset
       }
     }
   }
+
   _spillagelist[count] = REFRESH_EOL
   return _spillagelist
 }

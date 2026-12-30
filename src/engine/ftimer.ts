@@ -16,7 +16,6 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-
 // Translated to TypeScript and changed from RA/ftimer.h, and RA/jshell.h where FrameTimerClass is, December 2026.
 
 /** The number of the current game tick. Other modules import it, and change it with `Set_Frame`. */
@@ -25,6 +24,9 @@ export let Frame = 0
 export function Set_Frame(value: number): void {
   Frame = value | 0
 }
+
+/** What `Started` holds while a timer stands still: the C++ value 0xFFFFFFFF, as a signed integer. */
+const STOPPED = -1
 
 /** Counts up by one for each game tick: the C++ `TTimerClass<FrameTimerClass>`. The game never stops one. */
 export class TTimerClass {
@@ -39,13 +41,11 @@ export class TTimerClass {
     this.Started = (Frame - value) | 0
   }
 
+  /** Setting it to one more than Frame gives STOPPED by accident, in C++ too. */
   Value(): number {
-    return (Frame - this.Started) >>> 0
+    return this.Started === STOPPED ? 0 : (Frame - this.Started) >>> 0
   }
 }
-
-/** The C++ value 0xFFFFFFFF, as a signed integer. */
-const STOPPED = -1
 
 /**
  * Counts down to zero by one for each game tick: the C++ `CDTimerClass<FrameTimerClass>`.

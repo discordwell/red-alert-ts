@@ -64,8 +64,8 @@ export class FacingClass {
   DesiredFacing: DirType
 
   constructor(dir: DirType = 0) {
-    this.CurrentFacing = dir
-    this.DesiredFacing = dir
+    this.CurrentFacing = dir & 0xFF
+    this.DesiredFacing = dir & 0xFF
   }
 
   /** Also the C++ `operator DirType` and `Get`. */
