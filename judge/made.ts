@@ -54,8 +54,8 @@ export function Mission_File({ ground = () => null, overlay = () => -1, sections
   return file.Result()
 }
 
-/** What a script of a mission does with its command line. */
-export function Write(script: string, mission: Mission, folder = process.argv[2]): void {
+/** What a script of a mission does with its command line. A play (see orders/) goes beside the mission: `node judge/run.ts ../made/SCG95EA.txt`. */
+export function Write(script: string, mission: Mission, play?: string, folder = process.argv[2]): void {
   if (script !== process.argv[1]) return // Somebody only wants its play.
   if (folder === undefined) throw new Error('into which folder?')
   const data = process.env.RA_DATA ?? 'data'
@@ -65,6 +65,7 @@ export function Write(script: string, mission: Mission, folder = process.argv[2]
   }
   const name = `${basename(script, '.ts')}.INI`
   writeFileSync(join(folder, name), Mission_File(mission))
+  if (play !== undefined) writeFileSync(join(folder, name.replace('INI', 'txt')), play)
   const maps = readdirSync(folder).filter((one) => /^SCM.*\.INI$/.test(one)).map((one) => `${one}=${one}\r\n`)
   if (name.startsWith('SCM')) writeFileSync(join(folder, 'MADE.PKT'), `[Missions]\r\n${maps.join('')}`)
 }

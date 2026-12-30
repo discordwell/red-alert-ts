@@ -1,8 +1,6 @@
 // A made-up mission of houses and buildings: spies, engineers, C4 and yards that pack up on one side, and eight computers with a base of their own.
 // Beside it stands its play: node judge/missions/SCG95EA.ts ../made && RA_DATA=../made node judge/run.ts ../made/SCG95EA.txt
 
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import * as ra from '../../src/engine/all.ts'
 import { Cell, Write, type Mission } from '../made.ts'
 
@@ -83,7 +81,8 @@ order(200, 'SELECT', structures.names.barracks!)
 order(201, 'SELECT', structures.names.power!)
 ;['dome', 'gap', 'foepad', 'field', 'fake', 'barracks'].forEach((where, i) => {
   man(ME, 'E6', [60, 72, 76, 41, 85, 68][i]!, [17, 17, 14, 41, 17, 17][i]!, `engineer${i}`)
-  send({ foepad: 2, barracks: 500 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
+  // The airfield just when the plane has landed and is still rolling
+  send({ foepad: 2, barracks: 500, field: 770 }[where] ?? 260, infantry.names[`engineer${i}`]!, MISSION_CAPTURE, 0, structures.names[where]!)
 })
 man(FOE, 'E6', 71, 17, 'revenge')
 send(900, infantry.names.revenge!, MISSION_CAPTURE, 0, structures.names.barracks!)
@@ -111,8 +110,9 @@ building(ME, 'SYRD', 8, 108, 'harbour'), building(ME, 'SYRD', 20, 108, 'harbour2
 building(FOE, 'SPEN', 60, 104, 'pen', 60), building(ME, 'SPEF', 72, 104, 'fakepen')
 ship(ME, 'DD', 4, 104, 'destroyer', 'Sleep', 60), ship(ME, 'DD', 16, 104, 'destroyer2', 'Sleep', 60)
 ship(ME, 'CA', 30, 116, 'cruiser'), ship(FOE, 'CA', 78, 110, undefined, 'Hunt')
-send(10, ships.names.destroyer!, MISSION_MOVE, 0, structures.names.harbour!)
-send(10, ships.names.destroyer2!, MISSION_MOVE, 0, structures.names.harbour2!)
+// They lie in the corner of the harbour, which is water, and are near enough to it only there
+send(10, ships.names.destroyer!, MISSION_MOVE, 0, cell(8, 108)), send(10, ships.names.destroyer2!, MISSION_MOVE, 0, cell(20, 108))
+send(235, ships.names.destroyer!, MISSION_MOVE, 0, structures.names.harbour!), send(235, ships.names.destroyer2!, MISSION_MOVE, 0, structures.names.harbour2!)
 order(300, 'SELL', structures.names.harbour!)
 send(300, ships.names.cruiser!, MISSION_ATTACK, structures.names.harbour2!)
 man(ME, 'SPY', 60, 101, 'spy9')
@@ -139,8 +139,8 @@ building('Turkey', 'BARR', 104, 50), building('Turkey', 'KENN', 108, 50)
 // Walls of every kind: built, and sold again
 ;[ra.STRUCT_SANDBAG_WALL, ra.STRUCT_CYCLONE_WALL, ra.STRUCT_BRICK_WALL, ra.STRUCT_BARBWIRE_WALL, ra.STRUCT_WOOD_WALL, ra.STRUCT_FENCE].forEach((type, i) => {
   order(1000 + 150 * i, 'PRODUCE', ra.RTTI_BUILDINGTYPE, type)
-  order(1130 + 150 * i, 'PLACE', ra.RTTI_BUILDINGTYPE, Cell(44 + i, 20))
-  order(2000 + i, 'SELLCELL', Cell(44 + i, 20))
+  order(1130 + 150 * i, 'PLACE', ra.RTTI_BUILDINGTYPE, Cell(20 + i, 17))
+  order(2000 + i, 'SELLCELL', Cell(20 + i, 17))
 })
 // What no house has, and what stands beside the map: it leaves its number to the next one, so it comes last
 building(ME, 'POWR', 0, 60), building(ME, 'NONE', 50, 30), building('Nobody', 'POWR', 50, 30)
@@ -188,7 +188,6 @@ const mission: Mission = {
   },
 }
 
-Write(import.meta.filename, mission)
 orders.sort(([a], [b]) => a - b)
 const play = `# SCG95EA -seed 1 -difficulty 1 -ticks 6000\n${orders.map(([tick, what]) => `${tick} ${what}\n`).join('')}`
-writeFileSync(join(process.argv[2]!, 'SCG95EA.txt'), play)
+Write(import.meta.filename, mission, play)
