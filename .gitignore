@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+.audit/
+claudepad.md
+oldpad.md
+
+# The game's data is never committed. A script fetches it into data/.
+/data/
+*.mix
+*.MIX
+*.aud
+*.AUD
+*.shp
+*.SHP
+*.vqa
+*.VQA
+*.pal
+*.PAL
+*.data
+*.wasm
