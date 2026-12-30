@@ -1,6 +1,6 @@
 // Puts what the game has drawn on the page, with the pointer on top.
 
-import './stopgap.ts'
+import '../draw/all.ts'
 import { VisiblePage } from '../draw/shared.ts'
 import { ScreenClass } from '../present.ts'
 import { GraphicBufferClass } from '../screen.ts'

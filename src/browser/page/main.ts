@@ -1,9 +1,10 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, Multi_Score_Presentation, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen, Session, TBLACK, THEME_NONE, TIMER_SECOND,
+  G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen, Session, TBLACK, THEME_NONE, TIMER_SECOND,
   TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, type Fame,
 } from '../../engine/all.ts'
+import { Manage_Messages } from '../draw/msglist.ts'
 import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
 import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
@@ -25,6 +26,7 @@ const folder = new PlayerFolder()
 const cycle = new ColorCycle()
 const loop = new LoopClass(() => {
   sound.Call_Back()
+  if (loop.IsRunning) Manage_Messages(loop.TickCount)
   if (loop.IsRunning && Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
 })
 const sound = new PageSound(() => loop.TickCount)
@@ -168,7 +170,6 @@ async function Lost(): Promise<void> {
 async function Skirmish_Over(): Promise<void> {
   if (loop.IsLeft) return
   await Announce(loop.IsWon ? TXT_SCENARIO_WON : TXT_SCENARIO_LOST)
-  Multi_Score_Presentation()
   await With_Input(() => loop.Show(Multi_Score_Screen(Play_Sample)))
 }
 

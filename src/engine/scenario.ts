@@ -27,7 +27,7 @@ import {
   FACING_N, FACING_NE, FACING_NW, FACING_S, FACING_SE, FACING_SW, FACING_W, FactoryClass, Find_Or_Make, fixed, G, GAME_NORMAL, GAME_SKIRMISH,
   GRAYFADETIME, HOUSE_COUNT, HOUSE_FIRST, HOUSE_GREECE, HOUSE_JP, HOUSE_MULTI1, HOUSE_SPAIN, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTriggers,
   HouseTypeClass, Infantry, INFANTRY_E1, INFANTRY_E2, INFANTRY_E3, INFANTRY_E4, INFANTRY_GENERAL, INFANTRY_SPY, INFANTRY_THIEF, InfantryClass,
-  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Is_Available, Load_Alloc_Data, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers,
+  InfantryTypeClass, Int_Times_Fixed, Is_Aftermath_Installed, Is_Available, Load_Alloc_Data, Logic, LogicTriggers, Map, MAP_CELL_W, MapTriggers, Multi_Score_Presentation,
   MAX_PLAYERS, MISSION_GUARD, MISSION_GUARD_AREA, MOUSE_NORMAL, MULTI_ONLY, MZONEF_ALL, NameIDOverride, NameOverride, ObjectClass, Options, OverlayClass, Percent_Chance, Random_Pick,
   RandomClass, RandomNumber, RESFACTOR, RTTI_INFANTRY, Rule, RuleINI, Saturate, Scen, SCEN_DIR_EAST, SCEN_DIR_NONE, SCEN_DIR_WEST,
   SCEN_PLAYER_GREECE, SCEN_PLAYER_JP, SCEN_PLAYER_SPAIN, SCEN_PLAYER_USSR, SCEN_VAR_A, SCEN_VAR_COUNT, SCEN_VAR_FIRST, SCEN_VAR_NONE, Score, Session,
@@ -521,6 +521,7 @@ export function Clear_Scenario(): void {
 function End_Skirmish(): void {
   if (!Session.Play) {
     Session.GamesPlayed++
+    Multi_Score_Presentation()
     Session.CurGame++
     if (Session.CurGame >= MAX_MULTI_GAMES) {
       Session.CurGame = MAX_MULTI_GAMES - 1
