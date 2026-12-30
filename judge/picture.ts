@@ -85,7 +85,7 @@ class Player {
     this.ended = new Promise((done) => {
       child.on('close', (code) => {
         const lines = words.trim().split('\n')
-        if (code !== 0) this.error = `it ended with code ${code}: ${lines.find((line) => /^\w*Error\b/.test(line)) ?? lines.at(-1)}`
+        if (code !== 0) this.error = `it ended with code ${code}: ${lines.find((line) => /^(\w*Error|Untranslated)\b/.test(line)) ?? lines.at(-1)}`
         done()
       })
     })
