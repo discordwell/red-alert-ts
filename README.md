@@ -89,6 +89,8 @@ Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
 The films are in the `MAIN.MIX` of each disc, or in `MOVIES1.MIX` and `MOVIES2.MIX`. Give the page both discs, at once or one after the other (`Files` in the menu), or only one, or none: a film that is not there is passed over. They stay on your disk, 400 MB for each disc, and the page reads each while it plays. Chrome finds them again at the next start and asks you first. In Firefox and Safari choose them again, or let the browser keep a copy: the box in which you choose the files has a button for it.
 
+The films play where they did in 1996: one at the start, the introduction from the menu, those of a mission before and after it, one in the middle of Allied mission 10, and one before the names at the end of a campaign. The briefing of a mission is then a film. The options show it again, or its text. A browser lets no page make a sound before the first click, so a box with one button may come before the film at the start.
+
 Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, where nobody sees more than a short pause: when a mission begins, when the options are open, when the tab is hidden or closed, and every two minutes in play, or every six where it takes more than a twentieth of a second.
 
 The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
@@ -96,6 +98,7 @@ The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an instal
 | Key | What it does |
 |---|---|
 | Escape, space | Options. The game stands still. In Firefox and Safari Escape also ends the full screen |
+| Escape in a film | Ends it |
 | Ctrl and 1 to 0; the number; with shift; with alt | Makes a group; selects it; adds it to the selection; selects and shows it |
 | Ctrl and click; alt and click | Fires at anything; moves there, also onto something |
 | S, G, X, F | Stop, guard the area, scatter, keep formation |
@@ -105,7 +108,7 @@ The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an instal
 | Ctrl and F9 to F12; the key | Remembers a place; goes there. On a Mac with fn, and F11 may belong to the system |
 | Right click | Lets go of whatever is selected or about to be placed |
 
-The options also offer what the game of 1996 had not. All of it is off until you switch it on, and none changes a rule of the game: the arrow keys scroll the map, the wheel moves the column of the sidebar under the pointer, the mouse stays in the window (for a second screen; Escape frees it and opens the options), and the game pauses while another window is in use.
+The options also offer what the game of 1996 had not. All of it is off until you switch it on, and none changes a rule of the game: the arrow keys scroll the map, the wheel moves the column of the sidebar under the pointer, the mouse stays in the window (for a second screen; Escape frees it and opens the options), the game pauses while another window is in use, and films lose the black lines that the original leaves between theirs.
 
 ## Judge it
 
