@@ -1294,8 +1294,11 @@ export class FootClass extends TechnoClass {
     /*
     **	The navigation queue only needs to be processed if there is
     **	currently no navigation target for this object.
+    **	A harvester that takes a refinery from the queue gets the order to enter it in place of the target, and comes back here before
+    **	the refinery has left the queue. The second time they get into contact, but not when the harvester has just been destroyed: the
+    **	original then takes it from the queue again and again, until its stack is full.
     */
-    if (!Target_Legal(this.NavCom)) {
+    if (!Target_Legal(this.NavCom) && !(this.Strength === 0 && this.MissionQueue === MISSION_ENTER)) {
       const target = this.NavQueue[0]!
 
       /*

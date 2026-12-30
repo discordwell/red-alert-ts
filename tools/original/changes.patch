@@ -324,7 +324,7 @@ index 58b7c9d..00b6968 100644
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
 diff --git a/RA/foot.cpp b/RA/foot.cpp
-index 69b1376..90b1e82 100644
+index 69b1376..657dd30 100644
 --- a/RA/foot.cpp
 +++ b/RA/foot.cpp
 @@ -1091,6 +1091,7 @@ ResultType FootClass::Take_Damage(int & damage, int distance, WarheadType warhea
@@ -343,6 +343,15 @@ index 69b1376..90b1e82 100644
  				index--;
  			}
  		}
+@@ -2222,7 +2224,7 @@ void FootClass::Handle_Navigation_List(void)
+ 	**	The navigation queue only needs to be processed if there is
+ 	**	currently no navigation target for this object.
+ 	*/
+-	if (!Target_Legal(NavCom)) {
++	if (!Target_Legal(NavCom) && !(Strength == 0 && MissionQueue == MISSION_ENTER)) {	// a destroyed harvester would come back for the refinery in its queue forever
+ 		TARGET target = NavQueue[0];
+ 
+ 		/*
 diff --git a/RA/globals.cpp b/RA/globals.cpp
 index 23806ab..2ba2eec 100644
 --- a/RA/globals.cpp
