@@ -191,7 +191,7 @@ export function As_Movement_Coord(target: TARGET): number {
   return 0x00000000
 }
 
-/** C++ As_Target(CELL): the center of the cell. */
+/** C++ As_Target(CELL): the center of the cell. As_Coord gives it back 8 leptons further east and south than Cell_Coord. */
 export function As_Target_Cell(cell: number): TARGET {
   let x = Cell_X(cell)
   let y = Cell_Y(cell)
