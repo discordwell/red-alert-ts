@@ -321,9 +321,14 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     g.plan.goal = (foe) => /^(STEK|IRON)$/.test(nameOf(foe))
     g.plan.haste = 5
   },
-  // The radar and the pens for submarines
+  // Engineers take the radar, which must not fall to pieces, and every pen for submarines has to go
   *SCG07EA(g) {
-    g.plan.goal = (foe) => nameOf(foe) === 'SPEN' || (nameOf(foe) === 'DOME' && ra.Cell_Y(cellOf(foe)) > 70)
+    const radar = g.foes.find((foe) => nameOf(foe) === 'DOME')!
+    g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && foe !== radar
+    const guarded = () => g.foes.some((foe) => foe !== radar && foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && apart(cellOf(foe), cellOf(radar)) < 9)
+    while (ra.Frame < 3000 || guarded()) yield
+    yield* capture(g, /^DOME$/)
+    g.plan.ships = true
   },
   // The radar must fall into his hands and not to pieces
   *SCU05EA(g) {
