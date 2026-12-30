@@ -21,6 +21,7 @@
 import { GadgetClass, Untranslated, type Ref } from './all.ts'
 
 export class GScreenClass {
+  static Buttons: GadgetClass | null = null
   IsToRedraw: boolean = false
   IsToUpdate: boolean = false
 

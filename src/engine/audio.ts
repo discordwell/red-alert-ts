@@ -32,11 +32,11 @@ export function Voc_Name(_voc: number): string {
   throw new Untranslated('Voc_Name')
 }
 
-export function Sound_Effect_Voctype_Fixed_Int_Short_Housestype(_voc: number, _volume?: fixed, _variation?: number, _panvalue?: number, _house?: number): number {
+export function Sound_Effect(_voc: number, _volume?: fixed, _variation?: number, _panvalue?: number, _house?: number): number {
   throw new Untranslated('Sound_Effect')
 }
 
-export function Sound_Effect_Voctype_Coordinate_Int_Housestype(_voc: number, _coord: number, _variation?: number, _house?: number): void {
+export function Sound_Effect_Coordinate(_voc: number, _coord: number, _variation?: number, _house?: number): void {
   throw new Untranslated('Sound_Effect')
 }
 
