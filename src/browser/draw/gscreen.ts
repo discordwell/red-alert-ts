@@ -26,6 +26,9 @@ const Init_Clear = GScreenClass.prototype.Init_Clear
 GScreenClass.prototype.Clear_Page = function (): void {
   HidPage.Clear()
 }
+GScreenClass.prototype.Take_Back_Page = function (): void {
+  SeenBuff.Blit(HidPage)
+}
 GScreenClass.prototype.Init_Clear = function (this: GScreenClass): void {
   HidPage.Clear()
   Init_Clear.call(this)

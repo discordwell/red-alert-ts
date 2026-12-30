@@ -135,6 +135,9 @@ export class GScreenClass {
   /** C++ `HidPage.Clear()`: the page that is drawn on becomes black. Without drawing there is none. */
   Clear_Page(): void {}
 
+  /** C++ `SeenPage.Blit(HidPage)`: what was drawn and not shown yet is lost, such as a button that has just been pressed. */
+  Take_Back_Page(): void {}
+
   Blit_Display(): void {
     throw new Untranslated('GScreenClass::Blit_Display')
   }

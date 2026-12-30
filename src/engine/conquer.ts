@@ -1077,6 +1077,7 @@ export function Owner_From_Name(text: string): number {
 export const Shaking = { Count: 0 }
 
 export function Shake_The_Screen(shakes: number): void {
+  Map.Take_Back_Page()
   Shaking.Count += shakes + shakes
 }
 
