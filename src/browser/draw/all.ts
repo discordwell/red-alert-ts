@@ -21,3 +21,10 @@
 // A new file gets its line here.
 
 import './shared.ts'
+import './display.ts'
+import './gscreen.ts'
+import './cell.ts'
+import './overlay.ts'
+import './smudge.ts'
+import './terrain.ts'
+import './vortex.ts'
