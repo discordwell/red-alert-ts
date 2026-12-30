@@ -1,14 +1,8 @@
-// Until every drawing function is translated: those that still throw draw nothing, those of the map's classes go on to the class below, and an object is a square
-// in the colour of its house.
+// Until every drawing function is translated: those that still throw draw nothing, and those of the map's classes go on to the class below.
 // Whoever lands the last of them deletes this file.
 
 import * as Engine from '../../engine/all.ts'
 import '../draw/all.ts'
-import { HidPage } from '../draw/shared.ts'
-
-Engine.ObjectClass.prototype.Draw_It = function (this: Engine.ObjectClass, x: number, y: number): void {
-  HidPage.Fill_Rect(Engine.Map.TacPixelX + x - 3, Engine.Map.TacPixelY + y - 3, Engine.Map.TacPixelX + x + 3, Engine.Map.TacPixelY + y + 3, 200 + (this.Owner() & 15))
-}
 
 for (const value of Object.values(Engine) as unknown[]) {
   if (typeof value !== 'function' || !value.prototype) continue
