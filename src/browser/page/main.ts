@@ -44,7 +44,7 @@ const FAME = 'red-alert-ts fame'
 
 async function Main(): Promise<void> {
   await folder.Load().catch(() => {}) // A browser that keeps nothing asks for the files each time.
-  if (FILES_ADDRESS !== '' && folder.Missing().length > 0) await folder.Fetch(FILES_ADDRESS).catch(console.error)
+  if (FILES_ADDRESS !== '') await folder.Fetch(FILES_ADDRESS).catch(console.error)
   for (let missing = folder.Missing(); missing.length > 0; missing = folder.Missing()) await Choose_Files(missing)
   if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
   Remember_Unplayed()
@@ -84,7 +84,7 @@ async function Main(): Promise<void> {
   document.addEventListener('fullscreenchange', () => void (document.fullscreenElement === null && loop.IsRunning && Keyboard.Put_Key_Message(KN_ESC)))
   addEventListener('beforeunload', (event) => void (G.GameActive && !failed && event.preventDefault())) // Or the game would be lost.
 
-  if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
+  if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop, folder })
 
   for (;;) {
     document.body.classList.remove('in-game')

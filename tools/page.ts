@@ -3,7 +3,7 @@
 //   node tools/page.ts                    writes dist/, which any web server can hand out. The player chooses the game's files from their own disk
 //   node tools/page.ts --serve 8000       serves it on this machine, and builds it anew at each load
 //     --files ADDRESS                     takes the game's files from there: a folder with an index.json, which is a list of their names
-//     --data FOLDER                       with --serve: hands them out of a folder of this machine, which may be the game's disc
+//     --data FOLDER                       with --serve: hands them out of a folder of this machine, which may be the game's disc, with its films
 
 import { build, type BuildOptions } from 'esbuild'
 import { cpSync, createReadStream, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -31,7 +31,7 @@ function Send_File(file: string, request: IncomingMessage, response: ServerRespo
   const end = range === null ? size : Math.min(Number(range[2]) + 1, size)
   const headers = { 'content-type': 'application/octet-stream', 'content-length': end - start }
   response.writeHead(range === null ? 200 : 206, range === null ? headers : { ...headers, 'content-range': `bytes ${start}-${end - 1}/${size}` })
-  if (start < end) pipeline(createReadStream(file, { start, end: end - 1 }), response, () => {}) // A browser may turn away before the end.
+  if (request.method !== 'HEAD' && start < end) pipeline(createReadStream(file, { start, end: end - 1 }), response, () => {}) // A browser may turn away before the end.
   else response.end()
 }
 
