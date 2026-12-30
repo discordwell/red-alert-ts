@@ -4,6 +4,38 @@
  "seed": "1",
  "difficulty": "1",
  "missions": {
+  "SCA01EA-lost": {
+   "agrees": 7481,
+   "of": 7481,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA01EA-won": {
+   "agrees": 27742,
+   "of": 27742,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA02EA-lost": {
+   "agrees": 34349,
+   "of": 34349,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA02EA-won": {
+   "agrees": 49243,
+   "of": 49243,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCA03EA-lost": {
    "agrees": 2544,
    "of": 2544,
@@ -12,9 +44,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCA03EA-won": {
+   "agrees": 28646,
+   "of": 28646,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCA04EA-lost": {
    "agrees": 1003,
    "of": 1003,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCA04EA-won": {
+   "agrees": 11608,
+   "of": 11608,
    "failure": null,
    "field": null,
    "function": null,
@@ -77,8 +125,8 @@
    "uncompared": []
   },
   "SCG03EA-won": {
-   "agrees": 5150,
-   "of": 5150,
+   "agrees": 5054,
+   "of": 5054,
    "failure": null,
    "field": null,
    "function": null,
@@ -172,9 +220,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCG06EA-won": {
+   "agrees": 31713,
+   "of": 31713,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG06EB-lost": {
    "agrees": 10782,
    "of": 10782,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG06EB-won": {
+   "agrees": 69801,
+   "of": 69801,
    "failure": null,
    "field": null,
    "function": null,
@@ -189,8 +253,8 @@
    "uncompared": []
   },
   "SCG07EA-won": {
-   "agrees": 38917,
-   "of": 38917,
+   "agrees": 47114,
+   "of": 47114,
    "failure": null,
    "field": null,
    "function": null,
@@ -236,9 +300,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCG09EA-won": {
+   "agrees": 10649,
+   "of": 10649,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG09EB-lost": {
-   "agrees": 31362,
-   "of": 31362,
+   "agrees": 1455,
+   "of": 1455,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG09EB-won": {
+   "agrees": 12977,
+   "of": 12977,
    "failure": null,
    "field": null,
    "function": null,
@@ -252,9 +332,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCG10EA-won": {
+   "agrees": 26878,
+   "of": 26878,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG10EB-lost": {
    "agrees": 199,
    "of": 199,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG10EB-won": {
+   "agrees": 33935,
+   "of": 33935,
    "failure": null,
    "field": null,
    "function": null,
@@ -300,6 +396,14 @@
    "function": null,
    "uncompared": []
   },
+  "SCG12EA-won": {
+   "agrees": 27321,
+   "of": 27321,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG13EA-lost": {
    "agrees": 887,
    "of": 887,
@@ -308,9 +412,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCG13EA-won": {
+   "agrees": 24513,
+   "of": 24513,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG14EA-lost": {
    "agrees": 154,
    "of": 154,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG14EA-won": {
+   "agrees": 38639,
+   "of": 38639,
    "failure": null,
    "field": null,
    "function": null,
@@ -556,9 +676,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCU10EA-won": {
+   "agrees": 26641,
+   "of": 26641,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCU11EA-lost": {
    "agrees": 6709,
    "of": 6709,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU11EA-won": {
+   "agrees": 38500,
+   "of": 38500,
    "failure": null,
    "field": null,
    "function": null,
@@ -572,9 +708,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCU11EB-won": {
+   "agrees": 40101,
+   "of": 40101,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCU12EA-lost": {
    "agrees": 1799,
    "of": 1799,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU12EA-won": {
+   "agrees": 58993,
+   "of": 58993,
    "failure": null,
    "field": null,
    "function": null,
@@ -588,6 +740,14 @@
    "function": null,
    "uncompared": []
   },
+  "SCU13EA-won": {
+   "agrees": 60913,
+   "of": 60913,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCU13EB-lost": {
    "agrees": 3161,
    "of": 3161,
@@ -596,9 +756,25 @@
    "function": null,
    "uncompared": []
   },
+  "SCU13EB-won": {
+   "agrees": 17182,
+   "of": 17182,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCU14EA-lost": {
    "agrees": 3552,
    "of": 3552,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU14EA-won": {
+   "agrees": 38625,
+   "of": 38625,
    "failure": null,
    "field": null,
    "function": null,
