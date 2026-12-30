@@ -5,12 +5,13 @@ import type { FilmSource } from '../../formats/vqa.ts'
 import { Of_Blob, Open_Mix, type Source } from './sources.ts'
 import { Finished, Store, Written } from './storage.ts'
 
-export const MAIN = 'MAIN.MIX'
-const Movies = /^MOVIES\d*\.MIX$/
+// Whoever copies both discs into one folder has to give one of them another name, such as MAIN2.MIX or "MAIN (2).MIX".
+export const Is_Main = (path: string): boolean => /(^|\/)MAIN[^/]*\.MIX$/i.test(path)
+const Movies = /^MOVIES.*\.MIX$/
 const InMain = ['', 1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => `MOVIES${number}.MIX`)
 export const Is_Film = (name: string): boolean => /\.VQA$/i.test(name)
 /** Whether a file of this name, in upper case, may hold films. All of them are too large to be read as a whole. */
-export const Has_Films = (name: string): boolean => name === MAIN || Movies.test(name) || Is_Film(name)
+export const Has_Films = (name: string): boolean => Is_Main(name) || Movies.test(name) || Is_Film(name)
 
 // Of all browsers only Chromium has these, and TypeScript does not know them.
 declare global {
@@ -67,7 +68,7 @@ export class FilmsClass {
       return
     }
     const { Mark, Find } = await Open_Mix(name, source)
-    if (name !== MAIN) {
+    if (!Is_Main(name)) {
       this.Reels = [...this.Reels.filter((reel) => reel.Mark !== Mark), { Name: name, Mark, Source: source, Find }]
       return
     }
@@ -115,7 +116,8 @@ export class FilmsClass {
 
   /** Asks the browser for the films that it knows the way to. It allows that only behind a click, and may ask the player. */
   async Ask_Browser(): Promise<void> {
-    for (const way of this.Ways) await way.requestPermission?.()
+    // For both discs at once: a click counts for five seconds, and the player may think longer about the first question.
+    await Promise.all(this.Ways.map((way) => way.requestPermission?.().catch(console.warn)))
     this.IsWaiting = false
     await this.Go()
   }

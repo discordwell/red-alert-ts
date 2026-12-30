@@ -4,7 +4,7 @@
 //   node judge/run.ts judge/clicks/*.txt
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -402,7 +402,8 @@ Test('the player gives one disc after the other, and has the films and missions 
     assert.deepEqual(await Missions(), ['SCG02EA.INI', 'SCU02EA.INI'])
     await page.click('button:text-is("Files")')
     await Says(page, 'Films: none')
-    await Choose(page, 'Files', discs.map((disc) => join(disc, 'main.mix')))
+    renameSync(join(discs[1], 'main.mix'), join(discs[0], 'main (2).mix')) // Both in one folder.
+    await Choose(page, 'A folder', discs[0])
     await Says(page, 'those of both discs')
     await page.click('dialog >> text=/Keep a copy .*10. MB/')
     // These pages are in a private window, in which Safari keeps no large files.
@@ -422,26 +423,44 @@ Test('the browser finds the films again, if the player lets it', skip, async (br
   if (name !== 'chromium') return context.skip('Only Chromium can')
   const own = await Serve(0, null)
   const page = await browser.newPage()
-  // The box in which the player chooses a file belongs to the browser, and so does its question the next time. A file of the page itself stands for his.
+  // The box in which the player chooses a file belongs to the browser, and so does its question the next time. Files of the page itself stand for his.
+  // The browser asks for each, and only while a click is fresh, which it no longer is when the player has answered.
   await page.addInitScript(() => {
-    window.showOpenFilePicker = async () => [await (await navigator.storage.getDirectory()).getFileHandle('MOVIES2.MIX')]
-    let may: PermissionState = 'prompt'
-    Object.assign(FileSystemHandle.prototype, { queryPermission: async () => may, requestPermission: async () => (may = 'granted') })
+    window.showOpenFilePicker = async () => {
+      const folder = await navigator.storage.getDirectory()
+      return Promise.all(['MOVIES1.MIX', 'MOVIES2.MIX'].map((name) => folder.getFileHandle(name)))
+    }
+    let isFresh = true
+    const allowed = new Set<string>()
+    Object.assign(FileSystemHandle.prototype, {
+      async queryPermission(this: FileSystemHandle) {
+        return allowed.has(this.name) ? 'granted' : 'prompt'
+      },
+      async requestPermission(this: FileSystemHandle) {
+        if (!isFresh) throw new DOMException('User activation is required', 'SecurityError')
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        isFresh = false
+        allowed.add(this.name)
+        return 'granted'
+      },
+    })
   })
   try {
     await Give_Files(page, own)
-    await page.evaluate(async (bytes) => {
-      const file = await (await (await navigator.storage.getDirectory()).getFileHandle('MOVIES2.MIX', { create: true })).createWritable()
-      await file.write(new Uint8Array(bytes))
-      await file.close()
-    }, [...Mix([Made_Up('SOVFINAL', 2)])])
+    await page.evaluate(async (files) => {
+      for (const [name, bytes] of files) {
+        const file = await (await (await navigator.storage.getDirectory()).getFileHandle(name, { create: true })).createWritable()
+        await file.write(new Uint8Array(bytes))
+        await file.close()
+      }
+    }, [['MOVIES1.MIX', [...Mix([Made_Up('ALLYEND', 1)])]], ['MOVIES2.MIX', [...Mix([Made_Up('SOVFINAL', 2)])]]] as const)
     await page.click('button:text-is("Files")')
     await page.click('dialog label:has-text("Files") input')
     await Says(page, 'At the next start the browser asks')
     await page.reload()
     await page.click('dialog:has-text("The films are on your disk") >> text=Start')
     await page.click('button:text-is("Files")')
-    await Says(page, 'those of the Soviet disc')
+    await Says(page, 'those of both discs')
     assert.match((await Film_End(page, 'SOVFINAL'))!, /The film SOVFINAL of disc 2/)
   } finally {
     await page.close()

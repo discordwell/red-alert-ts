@@ -3,7 +3,7 @@
 
 import { Is_Available, Load_Alloc_Data, New_MFCD, Set_Folder, type FolderType } from '../../engine/all.ts'
 import type { FilmSource } from '../../formats/vqa.ts'
-import { FilmsClass, Has_Films, Is_Film, MAIN } from './films.ts'
+import { FilmsClass, Has_Films, Is_Film, Is_Main } from './films.ts'
 import { Get, Is_Same, Merge_Mix, Of_Address, Of_Address_In_Parts, Of_Blob, Of_Bytes, Open_Mix, Read_Whole, type Source } from './sources.ts'
 import { Finished, Store, Written } from './storage.ts'
 
@@ -18,7 +18,6 @@ const Needed = ['LOCAL', 'HIRES', 'CONQUER', 'GENERAL', 'SOUNDS', 'ALLIES', 'RUS
 
 /** A file that lies open goes before the same one in MAIN.MIX, so it is taken in behind it. */
 const Disc_First = (a: string, b: string): number => Number(Is_Main(b)) - Number(Is_Main(a))
-const Is_Main = (path: string): boolean => /(^|\/)MAIN\.MIX$/i.test(path)
 
 /** The folder of the game, as the engine sees it. */
 export class PlayerFolder implements FolderType {
@@ -98,7 +97,7 @@ export class PlayerFolder implements FolderType {
     const name = path.toUpperCase()
     if (Has_Films(name)) await this.Films.Take(name, source)
     else return Wanted.test(name) ? [[name, source]] : []
-    if (name !== MAIN) return []
+    if (!Is_Main(name)) return []
     const { Find } = await Open_Mix(name, source)
     return InMain.flatMap((part) => {
       const inside = Find(part)
