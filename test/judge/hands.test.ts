@@ -26,3 +26,23 @@ test('a player cannot click on a man who still hangs on his parachute', { skip: 
   hands.click([mine], landed)
   assert.equal(hands.lines.length, 1)
 })
+
+test('a player cannot click on a building while the shroud covers the cells it stands on', { skip: !existsSync(data) && 'no data' }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const cell = ra.Map.Nearby_Location(ra.XY_Cell(45, 48), ra.SPEED_FOOT)
+  const man = ra.InfantryClass.New(ra.INFANTRY_E1, ra.HOUSE_USSR)!
+  assert.ok(man.Unlimbo(ra.Cell_Coord(ra.Map.Nearby_Location(ra.XY_Cell(37, 48), ra.SPEED_FOOT)), ra.DIR_S))
+  const gun = ra.BuildingClass.New(ra.STRUCT_AAGUN, ra.HOUSE_GREECE)! // as tall as two cells, and it stands on the lower one
+  assert.ok(gun.Unlimbo(ra.Cell_Coord(cell), ra.DIR_N))
+  const middle = ra.Coord_Cell(gun.Center_Coord())
+  ra.Map.Array[middle]!.IsMapped = true
+  ra.Map.Array[middle + ra.MAP_CELL_W]!.IsMapped = false
+
+  const hands = new Hands()
+  const targets = () => hands.lines.splice(0).filter((line) => line.includes(`BUILDING:${ra.Buildings.ID(gun)}`)).length
+  hands.click([man], gun)
+  assert.equal(targets(), 0)
+  ra.Map.Array[middle + ra.MAP_CELL_W]!.IsMapped = true
+  hands.click([man], gun)
+  assert.equal(targets(), 1)
+})

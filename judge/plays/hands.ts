@@ -33,6 +33,17 @@ function lineOf({ Type, Data: d }: ra.EventClass): string {
 /** Whether the mouse finds it. MapClass::Close_Object looks for what stands in a cell, so nobody can click on a plane in the air or on a man who hangs on his parachute. */
 export const inReach = (o: ra.ObjectClass): boolean => !o.Is_Foot() || map.Close_Object(o.Center_Coord()) === o
 
+/**
+ * The cell where the mouse finds it, or undefined while the shroud covers that. It finds a building by the cells it stands on: the middle of a tall one can be in the
+ * open while these are still covered.
+ */
+export function spot(o: ra.ObjectClass): number | undefined {
+  const middle = ra.Coord_Cell(o.Center_Coord())
+  if (o.What_Am_I() !== ra.RTTI_BUILDING) return map.Array[middle]!.IsMapped ? middle : undefined
+  const cells = o.Occupy_List().filter((offset) => offset !== ra.REFRESH_EOL).map((offset) => ra.Coord_Cell(o.Coord) + offset)
+  return cells.find((cell) => map.Array[cell]!.IsMapped && map.Close_Object(ra.Cell_Coord(cell)) === o)
+}
+
 export interface Keys {
   ctrl?: boolean
   alt?: boolean
@@ -68,9 +79,10 @@ export class Hands {
     if (ra.CurrentObject.length === 0) return
     const down = [keys.ctrl && Options.KeyForceAttack1, keys.alt && Options.KeyForceMove1, keys.queue && Options.KeyQueueMove1]
     for (const key of down) if (key) Keyboard.Held.add(key & 0xff)
-    const cell = typeof on === 'number' ? on : ra.Coord_Cell(on.Center_Coord())
+    const found = typeof on === 'number' ? undefined : spot(on)
+    const cell = typeof on === 'number' ? on : (found ?? ra.Coord_Cell(on.Center_Coord()))
     // As TacticalClass::Action: nothing can be pointed at under the shroud, and no ship under water
-    const hidden = typeof on === 'number' || !map.Array[cell]!.IsMapped || (on.Is_Techno() && !(on as Mine).IsOwnedByPlayer && (on as Mine).Cloak === ra.CLOAKED)
+    const hidden = typeof on === 'number' || found === undefined || (on.Is_Techno() && !(on as Mine).IsOwnedByPlayer && (on as Mine).Cloak === ra.CLOAKED)
     const object = hidden ? null : on
     const first = ra.CurrentObject[0]!
     const action = object ? first.What_Action_Object(object) : first.What_Action_Cell(cell)

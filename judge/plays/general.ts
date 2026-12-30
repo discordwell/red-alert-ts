@@ -3,7 +3,7 @@
 // as somebody who plays the mission for the tenth time, but he only clicks on what the game lets a player click on.
 
 import * as ra from '../../src/engine/all.ts'
-import { inReach, type Hands, type Mine } from './hands.ts'
+import { inReach, spot, type Hands, type Mine } from './hands.ts'
 import { Landing, zoneAt } from './landing.ts'
 import { SCRIPTS, type Script } from './missions.ts'
 import { beside, danger, steps, ways, type Ways } from './paths.ts'
@@ -104,6 +104,8 @@ export class General extends Player {
   }
 
   override think(): void {
+    // The place of somebody who died goes to somebody new, whom no script leads
+    for (const man of this.led) if (!man.IsActive) this.led.delete(man)
     this.script?.next()
     if (ra.Frame % 10 === 3) this.keep()
     if (ra.Frame % 15 === 7) this.lead()
@@ -202,7 +204,7 @@ export class General extends Player {
   // ---- The base
 
   private keep(): void {
-    for (const b of this.buildings) {
+    if (map.IsRepairActive) for (const b of this.buildings) {
       if (b.Can_Repair() && !b.IsRepairing && typeOf(b).MaxStrength >= 40 && this.house.Available_Money() > 300) this.hands.give('REPAIR', b.As_Target())
     }
     if (ra.Frame % 30 === 3) {
@@ -390,6 +392,11 @@ export class General extends Player {
     return best
   }
 
+  /** The way out was blocked when it was ready, and the game does not try again by itself. A click on it while the door is still in use or gone would call it off. */
+  private release(factory: ra.FactoryClass | null, rtti: number): void {
+    if (factory?.Has_Completed() && factory.Get_Object()?.Who_Can_Build_Me(false, false)) this.hands.give('PLACE', rtti, -1)
+  }
+
   private train(): void {
     const money = this.house.Available_Money()
     const men = this.men
@@ -397,10 +404,10 @@ export class General extends Player {
       const factory = this.house.Fetch_Factory(rtti)
       if (factory === null) {
         if (type !== undefined) this.hands.give('PRODUCE', rtti, type)
-      } else if (factory.Has_Completed()) this.hands.give('PLACE', rtti, -1) // The way out was blocked when it was ready, and the game does not try again by itself
+      } else this.release(factory, rtti)
     }
     // Who found the door blocked waits inside for another click
-    if (ra.Frame % 60 === 3) for (const rtti of [ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.RTTI_VESSELTYPE]) if (this.house.Fetch_Factory(rtti)?.Has_Completed()) this.hands.give('PLACE', rtti, -1)
+    if (ra.Frame % 60 === 3) for (const rtti of [ra.RTTI_INFANTRYTYPE, ra.RTTI_UNITTYPE, ra.RTTI_VESSELTYPE]) this.release(this.house.Fetch_Factory(rtti), rtti)
     const army = men.filter((o) => o.What_Am_I() === ra.RTTI_UNIT && o.Is_Weapon_Equipped()).length
     const craft = men.filter((o) => nameOf(o) === 'LST').length
     const warships = men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL).length - craft
@@ -525,7 +532,7 @@ export class General extends Player {
   /** Gives each one an enemy to shoot at, the nearest armed one first. Says who has none. */
   private fight(group: readonly Foot[], foes: readonly Mine[], far: number): Foot[] {
     const idle: Foot[] = []
-    const seen = foes.filter((foe) => inReach(foe) && map.Array[cellOf(foe)]!.IsMapped && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
+    const seen = foes.filter((foe) => inReach(foe) && spot(foe) !== undefined && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
     for (const man of group) {
       if (this.hands.room < 10) break
       const at = cellOf(man)
