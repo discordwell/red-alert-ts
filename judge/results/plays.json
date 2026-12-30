@@ -741,8 +741,8 @@
    "uncompared": []
   },
   "SCU13EA-won": {
-   "agrees": 60913,
-   "of": 60913,
+   "agrees": 60835,
+   "of": 60835,
    "failure": null,
    "field": null,
    "function": null,
@@ -757,8 +757,8 @@
    "uncompared": []
   },
   "SCU13EB-won": {
-   "agrees": 17182,
-   "of": 17182,
+   "agrees": 17467,
+   "of": 17467,
    "failure": null,
    "field": null,
    "function": null,
