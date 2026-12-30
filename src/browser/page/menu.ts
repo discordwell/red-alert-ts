@@ -104,6 +104,8 @@ async function Skirmish_Menu(): Promise<number | null> {
   }
 
   const name = Make('input', { value: Session.Handle, maxLength: MPLAYER_NAME_MAX - 1 })
+  // Like the original's field: what the game's fonts have, and no space in front.
+  name.addEventListener('change', () => void (name.value = name.value.normalize('NFD').replace(/[^ -~]/g, '').trimStart()))
   const map = Choice(Session.Scenarios.map((scenario, index) => [String(index), scenario.ScenarioDescription]), String(Options.ScenarioIndex))
   const houses: [string, string][] = []
   for (let house = HOUSE_USSR; house <= HOUSE_FRANCE; house++) houses.push([String(house), Text_String(HouseTypeClass.As_Reference(house).Full_Name())])

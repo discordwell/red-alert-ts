@@ -120,7 +120,8 @@ test('a skirmish is won with the mouse, counts in the score, and another one fol
   await page.evaluate('Math.random = () => (1948177305 - 0.5) / 0x7ffffffe') // The seed of the play.
   await page.click('text=Skirmish')
   const Setting = (name: string) => page.locator(`dialog label:has-text("${name}") >> :nth-match(input, select, 1)`)
-  await Setting('Map').selectOption({ label: 'Keep off the Grass (Sm)' })
+  await Setting('Name').fill('Zoë日本')
+  await Setting('Map').selectOption(await page.evaluate('String(Engine.Session.Scenarios.findIndex((map) => map.Filename === "SCM05EA.INI"))'))
   await Setting('Country').selectOption({ label: 'France' })
   await Setting('Colour').selectOption({ label: 'Green' })
   await Setting('Computer players').fill('3')
@@ -134,17 +135,20 @@ test('a skirmish is won with the mouse, counts in the score, and another one fol
   // This map holds the briefing of a mission. Nobody is to see it here.
   await Pass(page, `document.body.classList.contains('playing') || ${Dialog('Briefing')}`)
   assert.equal(await page.locator('dialog').count(), 0)
+  await page.evaluate('window.saved = Engine.Save_Game()')
 
   assert.equal((await Play(page, 'SCM05EA-won')).end, ' 5503')
   await page.evaluate('window.since = loop.TickCount')
   await Pass(page, 'loop.TickCount > since + 1000') // The announcement, and the score is written.
-  assert.deepEqual(await page.evaluate('[Engine.Session.Score[0].Wins, Engine.Session.Score[0].Kills[0]]'), [1, 18])
+  assert.deepEqual(await page.evaluate('[Engine.Session.Score[0].Name, Engine.Session.Score[0].Wins, Engine.Session.Score[0].Kills[0]]'), ['Zoe', 1, 18])
   await page.mouse.click(650, 400)
   await Pass(page, Dialog('Choose a mission'))
   await page.click('text=Skirmish')
   assert.equal(await Setting('Units').inputValue(), '20')
   await page.click('button[value=play]')
   await Pass(page, `document.body.classList.contains('playing')`)
+  // A battle that was won stays won when an older game is loaded.
+  assert.equal(await page.evaluate('Engine.Load_Game(saved), Engine.Session.Score[0].Wins'), 1)
   await page.close()
 })
 

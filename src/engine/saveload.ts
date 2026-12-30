@@ -53,6 +53,13 @@ export const LEFT_OUT: Readonly<Record<string, string>> = {
   'G.GameInFocus': 'the window',
   'G.SpecialDialog': 'the dialog in which the player saves or loads',
   'Session.Scenarios': 'the maps in the data',
+  'Session.Handle': 'the name of the player, which REDALERT.INI keeps',
+  // The original does not save the score of the skirmishes either: a battle that was won stays won when an older game is loaded.
+  'Session.Score': 'the battles since the program started',
+  'Session.GamesPlayed': 'the battles since the program started',
+  'Session.NumScores': 'the battles since the program started',
+  'Session.Winner': 'the battles since the program started',
+  'Session.CurGame': 'the battles since the program started',
 }
 
 /** The variables that a file exports: another one cannot assign to them. Any that is not here or in LEFT_OUT is an error once it has changed. */
