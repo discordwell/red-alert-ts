@@ -159,10 +159,6 @@ export class BulletClass extends ObjectClass {
     return BulletTypes.Raw_Ptr(this.Class)
   }
 
-  Assign_Target(target: number): void {
-    this.TarCom = target
-  }
-
   static override Init(): void {
     Bullets.Free_All()
   }

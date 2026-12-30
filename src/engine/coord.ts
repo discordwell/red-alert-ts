@@ -316,9 +316,3 @@ export function Coord_Scatter(coord: COORDINATE, distance: number, lock = false)
   if (lock) newcoord = Coord_Snap(newcoord)
   return newcoord
 }
-
-/** 1/256ths of a base back into a number, at most 65535. */
-export function Fixed_To_Cardinal(base: number, fixed: number): number {
-  const ret = (Math.imul(base, fixed) + 0x80) | 0
-  return ret & 0xFF000000 ? 0xFFFF : ret >> 8
-}

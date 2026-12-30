@@ -79,10 +79,6 @@ export class AnimClass extends ObjectClass {
     this.IsInvisible = true
   }
 
-  Can_Place_Here(_coord: number): boolean {
-    return true
-  }
-
   override Class_Of(): ObjectTypeClass {
     return AnimTypes.Raw_Ptr(this.Class)
   }

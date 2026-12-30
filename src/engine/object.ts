@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: OBJECT.CPP and its header. ObjectTypeClass of OBJECT.CPP is in type.ts.
 
 import {
-  AbstractClass, ACTION_NONE, Adjacent_Coord, ANIM_PARA_BOMB, ANIM_PARACHUTE, AnimClass, As_Object, Coord_Add, Coord_Cell, Coord_Move, CurrentObject, Detach_This_From_All, DIR_N, DIR_S, FACING_NONE, fixed, FLIGHT_LEVEL, G, GAME_NORMAL, HOUSE_NONE, HouseClass, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, Houses, HouseTypes, InfantryTypes, Is_Target_Trigger, LAYER_GROUND, LAYER_NONE, LAYER_TOP, Logic, Map, MARK_CHANGE, MARK_CHANGE_REDRAW, MARK_DOWN, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, MISSION_NONE, Modify_Damage, MOVE_OK, PCP_END, RADIO_REDRAW, RADIO_ROGER, RADIO_STATIC, RESULT_DESTROYED, RESULT_HALF, RESULT_LIGHT, RESULT_MAJOR, RESULT_NONE, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_BULLET, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, Rule, Session, Shorten_Attached_Anims, TEVENT_ATTACKED, Triggers, Unselect_All, WINDOW_TACTICAL, XY_Coord,
+  AbstractClass, ACTION_NONE, ANIM_PARA_BOMB, ANIM_PARACHUTE, AnimClass, As_Object, Coord_Add, Coord_Cell, Coord_Move, CurrentObject, Detach_This_From_All, DIR_N, DIR_S, FACING_NONE, fixed, FLIGHT_LEVEL, G, GAME_NORMAL, HOUSE_NONE, HouseClass, HOUSEF_ALLIES, HOUSEF_OTHERS, HOUSEF_SOVIET, Houses, HouseTypes, InfantryTypes, Is_Target_Trigger, LAYER_GROUND, LAYER_NONE, LAYER_TOP, Logic, Map, MARK_CHANGE, MARK_CHANGE_REDRAW, MARK_DOWN, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, MISSION_NONE, Modify_Damage, MOVE_OK, PCP_END, RADIO_REDRAW, RADIO_ROGER, RADIO_STATIC, RESULT_DESTROYED, RESULT_HALF, RESULT_LIGHT, RESULT_MAJOR, RESULT_NONE, RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_BULLET, RTTI_INFANTRY, RTTI_UNIT, RTTI_VESSEL, Rule, Session, Shorten_Attached_Anims, TEVENT_ATTACKED, Triggers, Unselect_All, WINDOW_TACTICAL, XY_Coord,
   type BuildingClass, type CCPtr, type InfantryClass, type LayerClass, type ObjectTypeClass, type RadioClass, type Ref, type TechnoClass, type TechnoTypeClass, type TriggerClass,
 } from './all.ts'
 
@@ -673,16 +673,6 @@ export class ObjectClass extends AbstractClass {
         }
       }
     }
-  }
-
-  /** Moves the object by force into the cell beside it, if it can enter that. */
-  Move(facing: number): void {
-    this.Mark(MARK_UP)
-    const coord = Adjacent_Coord(this.Coord, facing)
-    if (this.Can_Enter_Cell(Coord_Cell(coord)) === MOVE_OK) {
-      this.Coord = coord
-    }
-    this.Mark(MARK_DOWN)
   }
 
   Construct_Object(rtti: number, id: number): void {

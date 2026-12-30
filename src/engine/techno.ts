@@ -30,7 +30,7 @@ import {
   RESULT_DESTROYED, RESULT_NONE,
   RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_NONE, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL,
   SPC_CHRONO2, SPC_NONE, SPEED_FLOAT, SPEED_TRACK, SPEED_WINGED,
-  STRUCT_APMINE, STRUCT_AVMINE, STRUCT_BARREL, STRUCT_BARREL3, STRUCT_FAKECONST, STRUCT_FAKEWEAP, STRUCT_FAKE_PEN, STRUCT_FAKE_RADAR, STRUCT_FAKE_YARD, STRUCT_SAM, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
+  STRUCT_APMINE, STRUCT_AVMINE, STRUCT_BARREL, STRUCT_BARREL3, STRUCT_SAM, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
   TARGET_NONE, TEVENT_ATTACKED, TEVENT_DESTROYED, TEVENT_DISCOVERED, TEVENT_PLAYER_ENTERED,
   THREAT_AIR, THREAT_AREA, THREAT_BASE_DEFENSE, THREAT_BOATS, THREAT_BUILDINGS, THREAT_CAPTURE, THREAT_CIVILIANS, THREAT_FACTORIES, THREAT_FAKES, THREAT_INFANTRY, THREAT_NORMAL, THREAT_POWER, THREAT_RANGE, THREAT_TIBERIUM, THREAT_VEHICLES,
   TICKS_PER_MINUTE, UNCLOAKED, UNCLOAKING, UNIT_MINELAYER, UNIT_MRJ, VESSEL_MISSILESUB, VESSEL_SS,
@@ -161,10 +161,6 @@ export abstract class TechnoClass extends RadioClass {
 
   Techno_Type_Class(): TechnoTypeClass {
     return this.Class_Of() as TechnoTypeClass
-  }
-
-  Made_A_Kill(): number {
-    return this.Crew.Made_A_Kill()
   }
 
   Random_Animate(): boolean {
@@ -848,21 +844,7 @@ export abstract class TechnoClass extends RadioClass {
     **	fake one, so it ignores every building.
     */
     if (method & THREAT_FAKES && otype === RTTI_BUILDING) {
-      switch (Number(!(tclass as BuildingTypeClass).Type)) {
-        case STRUCT_FAKECONST:
-        case STRUCT_FAKEWEAP:
-        case STRUCT_FAKE_YARD:
-        case STRUCT_FAKE_PEN:
-        case STRUCT_FAKE_RADAR:
-          break
-
-        /*
-        **	Ignore all non-fake buildings.
-        */
-        default:
-          value.Value = 0
-          break
-      }
+      value.Value = 0
     }
 
     /*

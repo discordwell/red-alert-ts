@@ -20,14 +20,14 @@
 
 import {
   Adjacent_Cell, Adjacent_Coord, As_Building, As_Cell, As_Target_Cell, BuildingTypes, CDTimerClass, CONQUER_PATH_MAX, Cell_Coord, Coord_Cell, Coord_X, Coord_Y,
-  DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_SW_X1, DIR_SW_X2, DIR_W, Dir_Facing, Direction8, FACING_COUNT, FACING_N, FACING_NE, FACING_NONE,
+  DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_SW_X1, DIR_SW_X2, DIR_W, Dir_Facing, Direction8, FACING_COUNT, FACING_N, FACING_NONE,
   Facing_Dir, FootClass, G, Ground, HOUSE_NONE, HouseClass, Houses, Int_Times_Fixed, Is_Target_Infantry, Is_Target_Unit, Is_Target_Vessel, Lepton_To_Cell,
   MARK_CHANGE_REDRAW, MARK_DOWN, MARK_UP, MISSION_ATTACK, MISSION_ENTER, MISSION_GUARD, MISSION_GUARD_AREA, MISSION_HARVEST, MISSION_MOVE, MISSION_NONE,
   MISSION_UNLOAD, MOVE_CLOAK, MOVE_DESTROYABLE, MOVE_MOVING_BLOCK, MOVE_NO, MOVE_OK, MOVE_TEMP, MPH_LIGHT_SPEED, Map, MissionControl, OVERLAY_NONE,
-  OverlayTypeClass, PCP_DURING, PCP_END, PCP_ROTATION, PIXEL_LEPTON_W, RADIO_HELLO, RADIO_OVER_OUT, RADIO_ROGER, RTTI_UNIT, RTTI_VESSEL, Random_Pick, Rule,
+  OverlayTypeClass, PCP_DURING, PCP_END, PCP_ROTATION, PIXEL_LEPTON_W, RADIO_HELLO, RADIO_OVER_OUT, RADIO_ROGER, RTTI_UNIT, Random_Pick, Rule,
   STRUCT_REFINERY, Sim_Random_Pick, Sound_Effect, TARGET_NONE, Target_Legal, Teams, UNIT_CHRONOTANK, UnitTypes, VOC_ACKNOWL, VOC_AFFIRM, VOC_AWAIT,
-  VOC_REPORT, VOC_SCOLD, VOC_VEHIC, VOC_YESSIR, XYP_Coord, XY_Coord, fixed,
-  type COORDINATE, type PathType, type Ref, type UnitClass, type UnitTypeClass,
+  VOC_REPORT, VOC_VEHIC, VOC_YESSIR, XYP_Coord, XY_Coord, fixed,
+  type COORDINATE, type Ref, type UnitClass, type UnitTypeClass,
 } from './all.ts'
 
 export const DriveClass_BACKUP_INTO_REFINERY = 64 // Track to backup into refinery.
@@ -601,8 +601,6 @@ export class DriveClass extends FootClass {
           } else {
             this.Assign_Destination(TARGET_NONE)
             if (!this.IsActive) return false
-            if (this.IsNewNavCom) Sound_Effect(VOC_SCOLD)
-            this.IsNewNavCom = false
           }
         }
 
@@ -728,10 +726,7 @@ export class DriveClass extends FootClass {
               this.Override_Mission(MISSION_ATTACK, As_Target_Cell(destcell), TARGET_NONE)
             }
           }
-        } else {
-          if (this.IsNewNavCom) Sound_Effect(VOC_SCOLD)
         }
-        this.IsNewNavCom = false
         this.TrackNumber = -1
         return true
       }
@@ -821,7 +816,6 @@ export class DriveClass extends FootClass {
                   this.Override_Mission(MISSION_ATTACK, As_Target_Cell(destcell), TARGET_NONE)
                 }
               }
-              this.IsNewNavCom = false
               this.TrackIndex = 0
               return true
             }
@@ -836,7 +830,6 @@ export class DriveClass extends FootClass {
         this.Path[CONQUER_PATH_MAX - 1] = FACING_NONE
       }
 
-      this.IsNewNavCom = false
       this.TrackIndex = 0
       if (!this.Start_Driver({ Value: dest })) {
         this.TrackNumber = -1
@@ -927,145 +920,6 @@ export class DriveClass extends FootClass {
     }
   }
 
-  /** Was to let wheeled vehicles start without turning in place. It returns early for vehicles and ships, so its rest never runs. */
-  override Fixup_Path(path: PathType | null): void {
-    const stage = [FACING_N, FACING_N, FACING_N, FACING_N, FACING_N, FACING_N] // Prefix path elements.
-    // The number of path adjusts, then the adjusts.
-    const _path = [
-      [2, 0, 2, 0, 0, 0],
-      [3, 0, 2, 2, 0, 0],
-      [4, 0, 2, 2, 0, 0],
-      [4, 0, 2, 2, 1, 0],
-    ]
-    const _dpath = [
-      [0, 0, 0, 0, 0, 0],
-      [3, 0, 2, 2, 0, 0],
-      [4, 0, 2, 2, 1, 0],
-      [5, 0, 2, 2, 1, 0],
-    ]
-
-    /*
-    **	Verify that the unit is valid and there is a path problem to resolve.
-    */
-    if (!path || path.Command![0] === FACING_NONE) {
-      return
-    }
-
-    /*
-    **	Only wheeled vehicles need a path fixup -- to avoid 3 point turns.
-    */
-    if (this.What_Am_I() === RTTI_UNIT || this.What_Am_I() === RTTI_VESSEL) {
-      return
-    }
-
-    /*
-    **	If the original path starts in the same direction as the unit, then
-    **	there is no problem to resolve -- abort.
-    */
-    const command = path.Command!
-    let facediff = this.PrimaryFacing.Difference(Facing_Dir(command[0]!)) >> 5 // The facing difference value (0..4 | 0..-4).
-
-    if (!facediff) return
-
-    const list = (Dir_Facing(this.PrimaryFacing.Current()) & FACING_NE ? _dpath : _path)[Math.abs(facediff) - FACING_NE]!
-    let counter = list[0]!
-
-    let ok = true // Presume adjustment is all ok.
-    let cell = Coord_Cell(this.Coord) // Starting cell.
-    let nextpath = Dir_Facing(this.PrimaryFacing.Current()) // Starting path.
-    for (let index = 0; index < counter; index++) {
-      /*
-      **	Determine next path element and add it to the
-      **	working path list.
-      */
-      if (facediff > 0) {
-        nextpath = (nextpath + list[1 + index]!) & 0x07
-      } else {
-        nextpath = (nextpath - list[1 + index]!) & 0x07
-      }
-      stage[index] = nextpath
-      cell = Adjacent_Cell(cell, nextpath)
-
-      /*
-      **	If it can't enter this cell, then abort the path
-      **	building operation without adjusting the unit's
-      **	path.
-      */
-      if (this.Can_Enter_Cell(cell, nextpath) !== MOVE_OK) {
-        ok = false
-        break
-      }
-    }
-
-    /*
-    **	If veering to the left was not successful, then try veering
-    **	to the right. This only makes sense if the vehicle is trying
-    **	to turn 180 degrees.
-    */
-    if (!ok && Math.abs(facediff) === 4) {
-      facediff = -facediff
-      ok = true // Presume adjustment is all ok.
-      cell = Coord_Cell(this.Coord) // Starting cell.
-      nextpath = Dir_Facing(this.PrimaryFacing.Current()) // Starting path.
-      for (let index = 0; index < counter; index++) {
-        /*
-        **	Determine next path element and add it to the
-        **	working path list.
-        */
-        if (facediff > 0) {
-          nextpath = (nextpath + list[1 + index]!) & 0x07
-        } else {
-          nextpath = (nextpath - list[1 + index]!) & 0x07
-        }
-        stage[index] = nextpath
-        cell = Coord_Cell(Adjacent_Coord(Cell_Coord(cell), nextpath))
-
-        /*
-        **	If it can't enter this cell, then abort the path
-        **	building operation without adjusting the unit's
-        **	path.
-        */
-        if (this.Can_Enter_Cell(cell, nextpath) !== MOVE_OK) {
-          ok = false
-          break
-        }
-      }
-    }
-
-    /*
-    **	If a legal path addition was created, then install it in place
-    **	of the first path value. The initial path entry is to be replaced
-    **	with a sequence of path entries that create smooth turning.
-    */
-    if (ok) {
-      if (path.Length <= 1) {
-        // The C++ copies from the path to the prefix, the wrong way round. So the prefix is lost here and below.
-        path.Length = counter
-      } else {
-        /*
-        **	Optimize the transition path step from the smooth turn
-        **	first part as it joins with the rest of the normal
-        **	path. The normal prefix path steps are NOT to be optimized.
-        */
-        if (counter) {
-          counter--
-          command[0] = stage[counter]!
-          this.Optimize_Moves(path, MOVE_OK)
-        }
-
-        /*
-        **	If there is more than one prefix path element, then
-        **	insert the rest now.
-        */
-        if (counter) {
-          command.copyWithin(0, counter, 40)
-          path.Length += counter
-        }
-      }
-      command[path.Length] = FACING_NONE
-    }
-  }
-
   /** Was to leave tracks on the ground. Empty in the original too. */
   Lay_Track(): void {}
 
@@ -1095,10 +949,6 @@ export class DriveClass extends FootClass {
       }
       Occupy_Vehicle(headto, value)
     }
-  }
-
-  Ok_To_Move(_dir: DirType): boolean {
-    return true
   }
 
   Overrun_Square(_cell: number, _threaten = true): void {}

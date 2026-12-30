@@ -31,7 +31,7 @@ import {
   TICKS_PER_MINUTE, VESSEL_CA, VESSEL_DD, VESSEL_PT, VOC_CASHTURN, VOX_SHIP_LOST, VOX_UNIT_LOST, VOX_UNIT_SOLD,
   Adjacent_Cell, Cell_Coord, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Direction, Distance, XY_Cell,
   As_Building, As_Cell, As_Coord, As_Target_Cell, As_Target_Coordinate, As_Techno, Is_Target_Building, Target_Legal,
-  EventClass_Anim, Find_Path, Optimize_Moves, Safety_Point, Get_Mouse_X, Get_Mouse_Y, Sound_Effect, Speak,
+  EventClass_Anim, Find_Path, Safety_Point, Get_Mouse_X, Get_Mouse_Y, Sound_Effect, Speak,
   BuildingTypes, G, HouseTypes, Houses, InfantryTypes, Map, MapTriggers, MissionControl, OutList, Rule, Teams, TeamTypes, Triggers, TriggerTypes, UnitTypes, VesselTypes,
   CDTimerClass, Int_Times_Fixed, MissionClass, PathType, Random_Pick, TechnoClass, fixed,
   type BuildingClass, type CCPtr, type HouseClass, type InfantryClass, type InfantryTypeClass, type MissionControlClass, type ObjectClass, type RadioClass, type Ref, type TeamTypeClass, type TriggerTypeClass, type UnitClass, type VesselClass,
@@ -67,14 +67,12 @@ export class FootClass extends TechnoClass {
   IsScanLimited: boolean = false
   /** Has reached its team. Until then it does not count as a part of it. */
   IsInitiated: boolean = false
-  IsNewNavCom: boolean = false
   IsPlanningToLook: boolean = false
   IsDeploying: boolean = false
   IsFiring: boolean = false
   IsRotating: boolean = false
   /** On its way to HeadToCoord. */
   IsDriving: boolean = false
-  IsUnloading: boolean = false
   IsFormationMove: boolean = false
   IsNavQueueLoop: boolean = false
   IsScattering: boolean = false
@@ -108,13 +106,11 @@ export class FootClass extends TechnoClass {
     this.Construct_Techno(rtti, id, house)
     this.IsScanLimited = false
     this.IsInitiated = false
-    this.IsNewNavCom = false
     this.IsPlanningToLook = false
     this.IsDeploying = false
     this.IsFiring = false
     this.IsRotating = false
     this.IsDriving = false
-    this.IsUnloading = false
     this.IsFormationMove = false
     this.IsNavQueueLoop = false
     this.IsScattering = false
@@ -242,7 +238,6 @@ export class FootClass extends TechnoClass {
         */
         let path: PathType | null
         let found1 = false // Found a best path yet?
-        const path1 = new PathType()
         const workpath1 = new Int32Array(200) // Staging area for path list.
         let maxtype = MOVE_TEMP
         if (!Houses.Raw_Ptr(this.House).IsHuman) {
@@ -268,7 +263,6 @@ export class FootClass extends TechnoClass {
         for (;;) {
           path = Find_Path(this, cell, workpath1, workpath1.length, this.PathThreshhold)
           if (path && path.Cost) {
-            Object.assign(path1, path)
             found1 = true
             break
           }
@@ -284,10 +278,9 @@ export class FootClass extends TechnoClass {
 
         /*
         **	If a good path was found, then record it in the object's path
-        **	list. The length is the one before the fixup, which works on a copy.
+        **	list.
         */
         if (found1) {
-          this.Fixup_Path(path1)
           this.Path.set(workpath1.subarray(0, Math.min(path!.Length, this.Path.length)))
         }
 
@@ -444,9 +437,6 @@ export class FootClass extends TechnoClass {
 
   /** What leaves a transport is drawn on top of it. */
   override Sort_Y(): number {
-    if (this.IsUnloading) {
-      return Coord_Add(this.Coord, 0x01000000)
-    }
     if (this.In_Radio_Contact() && this.IsTethered && this.Contact_With_Whom()!.What_Am_I() === RTTI_UNIT) {
       return Coord_Add(this.Coord, 0x01000000)
     }
@@ -795,11 +785,6 @@ export class FootClass extends TechnoClass {
   override Per_Cell_Process(why: number): void {
     if (why === PCP_END) {
       this.IsScattering = false
-
-      /*
-      **	Clear any unloading flag if necessary.
-      */
-      this.IsUnloading = false
 
       /*
       **	If adjacent to an enemy techno that has the ability to reveal a sub,
@@ -1482,14 +1467,7 @@ export class FootClass extends TechnoClass {
     return this.HeadToCoord
   }
 
-  /** Smooths the start of a path. Vehicles and ships have their own. */
-  Fixup_Path(_path: PathType): void {}
-
   // The path search is in findpath.ts.
-
-  Optimize_Moves(path: PathType | null, threshhold: number): number {
-    return Optimize_Moves(this, path, threshhold)
-  }
 
   Safety_Point(src: number, dst: number, start: number, max: number): number {
     return Safety_Point(this, src, dst, start, max)

@@ -22,9 +22,9 @@
 import {
   ACTION_ATTACK, ACTION_CAPTURE, ACTION_ENTER, ACTION_HARVEST, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_NO_DEPLOY, ACTION_NO_ENTER,
   ACTION_SABOTAGE, ACTION_SELECT, ACTION_SELF, ANIM_CORPSE1, ANIM_MINE_EXP1, ANIM_NAPALM3, ANIM_NONE, ANIM_SMOKE_M, CELL_LEPTON_W, CLOAKED, DIFF_HARD,
-  DIR_E, DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, FACING_COUNT, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_SE, FACING_SW,
+  DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, FACING_COUNT, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_SE, FACING_SW,
   FIRE_CLOAKED, FIRE_FACING, FIRE_MOVING, FIRE_OK, FIRE_ROTATING, GAME_NORMAL, GRAYFADETIME, HOUSE_BAD, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR,
-  ICON_PIXEL_W, INFANTRY_C1, INFANTRY_C7, INFANTRY_E1, INFANTRY_SPY, LAND_RIVER, LAND_ROCK, LAND_TIBERIUM, LAND_WATER, MAP_CELL_TOTAL, MAP_CELL_W,
+  ICON_PIXEL_W, INFANTRY_C1, INFANTRY_E1, INFANTRY_SPY, LAND_RIVER, LAND_ROCK, LAND_TIBERIUM, LAND_WATER, MAP_CELL_TOTAL, MAP_CELL_W,
   MARK_CHANGE, MARK_CHANGE_REDRAW, MARK_DOWN, MARK_OVERLAP_DOWN, MARK_OVERLAP_UP, MARK_UP, MISSION_ENTER, MISSION_GUARD, MISSION_GUARD_AREA,
   MISSION_HARVEST, MISSION_HUNT, MISSION_MOVE, MISSION_NONE, MISSION_REPAIR, MISSION_RETURN, MISSION_SLEEP, MISSION_STICKY, MISSION_UNLOAD, MOVE_CLOAK,
   MOVE_DESTROYABLE, MOVE_MOVING_BLOCK, MOVE_NO, MOVE_OK, MOVE_TEMP, OVERLAY_GEMS1, OVERLAY_GEMS2, OVERLAY_GEMS3, OVERLAY_GEMS4, OVERLAY_GOLD1,
@@ -38,7 +38,7 @@ import {
   VOC_SANDBAG, VOC_SQUISH, VOC_WALLKILL2, VOX_DEPLOY, VOX_MADTANK_DEPLOYED, VOX_NEED_MO_CAPACITY, WARHEAD_AP, WARHEAD_HE, ZONE_NONE,
   Adjacent_Cell, Adjacent_Coord, AnimClass, As_Building, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingClass, BuildingTypeClass,
   BuildingTypes, BulletClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect,
-  Dir_Facing, Dir_To_32, DriveClass, FacingClass, Facing_Dir, Find_Or_Make, Fixed_To_Cardinal, FootClass, Frame, G, Ground, HouseClass, HouseTypeClass,
+  Dir_Facing, Dir_To_32, DriveClass, FacingClass, Facing_Dir, Find_Or_Make, FootClass, Frame, G, Ground, HouseClass, HouseTypeClass,
   HouseTypes, Houses, Infantry, InfantryClass, InfantryTypes, Int_Times_Fixed, Map, MissionClass, MissionControl, ObjectClass, Options, OverlayClass,
   OverlayTypeClass, Percent_Chance, RadioClass, Random_Pick, Rule, Scen, Session, Shake_The_Screen, SmudgeTypeClass, Sound_Effect_Coordinate, Speak,
   Target_Legal, Teams, TechnoClass, TriggerTypeClass, Triggers, Union, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated, VesselClass, VesselTypes,
@@ -101,18 +101,6 @@ const _offsets: readonly number[] = [
   //BG: Added some token east/west scanning
   -1, -2, -3, -4,
   1, 2, 3, 4,
-]
-
-/** By the facing that the unit has: the first cell to try when it leaves the repair bay. */
-const ExitRepair: readonly number[] = [
-  -2 * MAP_CELL_W + 0,
-  -1 * MAP_CELL_W + 1,
-  0 * MAP_CELL_W + 2,
-  1 * MAP_CELL_W + 1,
-  2 * MAP_CELL_W + 0,
-  1 * MAP_CELL_W - 1,
-  0 * MAP_CELL_W - 2,
-  -1 * MAP_CELL_W - 1,
 ]
 
 /** By the facing of the cell where the passengers wait: how the transport turns. */
@@ -2540,28 +2528,6 @@ export class UnitClass extends DriveClass {
     return action
   }
 
-  /** Drives the unit off the repair bay. */
-  Exit_Repair(): void {
-    let found = false
-
-    let cell = ((Coord_Cell(this.Coord) + ExitRepair[Dir_Facing(this.PrimaryFacing.Current())]!) << 16) >> 16
-    if (this.Can_Enter_Cell(cell) === MOVE_OK) found = true
-
-    if (!found) {
-      for (let i = 0; i < 8; i++) {
-        cell = ((Coord_Cell(this.Coord) + ExitRepair[i]!) << 16) >> 16
-        if (this.Can_Enter_Cell(cell) === MOVE_OK) {
-          found = true
-          break
-        }
-      }
-    }
-    if (found) {
-      this.Assign_Mission(MISSION_MOVE)
-      this.Assign_Destination(As_Target_Cell(cell))
-    }
-  }
-
   /** The computer's harvesters begin to harvest by themselves, and its MCV to deploy. */
   override Mission_Guard(): number {
     const Class = this.Class_Of()
@@ -2724,17 +2690,6 @@ export class UnitClass extends DriveClass {
     }
   }
 
-  override Crew_Type(): number {
-    if (this.Class_Of().PrimaryWeapon === null) {
-      if (Percent_Chance(50)) {
-        return INFANTRY_C1
-      } else {
-        return INFANTRY_C7
-      }
-    }
-    return super.Crew_Type()
-  }
-
   /** The C++ looks for a refinery here, not for a repair bay. */
   override Mission_Repair(): number {
     const nearest = this.Find_Docking_Bay(STRUCT_REFINERY, true)
@@ -2769,42 +2724,9 @@ export class UnitClass extends DriveClass {
     return MissionControl[this.Mission]!.Normal_Delay()
   }
 
-  /** The direction in which a shot leaves. The V2 launcher's is bent for the tilted view. */
+  /** The direction in which a shot leaves. */
   override Fire_Direction(): number {
-    const Class = this.Class_Of()
-    if (Class.IsTurretEquipped) {
-      if (Class.Type === UNIT_V2_LAUNCHER) {
-        let diff1 = this.SecondaryFacing.Difference(DIR_E)
-        let diff2 = this.SecondaryFacing.Difference(DIR_W)
-        diff1 = Math.abs(diff1)
-        diff2 = Math.abs(diff2)
-        const diff = Math.min(diff1, diff2)
-        const adj = Fixed_To_Cardinal(Math.abs(this.SecondaryFacing.Difference(DIR_N)), 64 - diff)
-        if (this.SecondaryFacing.Difference(DIR_N) < 0) {
-          return (this.SecondaryFacing.Current() - adj) & 0xFF
-        } else {
-          return (this.SecondaryFacing.Current() + adj) & 0xFF
-        }
-      }
-      return this.SecondaryFacing.Current()
-    }
-
-    return super.Fire_Direction()
-  }
-
-  /** A unit whose turret is locked turns the turret first, and only then drives. */
-  override Ok_To_Move(dir: number): boolean {
-    if (this.Class_Of().IsLockTurret) {
-      if (this.IsRotating) {
-        return false
-      } else {
-        if (this.SecondaryFacing.Difference(dir) !== 0) {
-          this.SecondaryFacing.Set_Desired(dir)
-          return false
-        }
-      }
-    }
-    return true
+    return this.Class_Of().IsTurretEquipped ? this.SecondaryFacing.Current() : super.Fire_Direction()
   }
 
   override Can_Fire(target: number, which = 0): number {

@@ -19,20 +19,20 @@
 // Translated to TypeScript and changed: AIRCRAFT.CPP and its header.
 
 import {
-  ACTION_ATTACK, ACTION_ENTER, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SELECT, ACTION_SELF, AIRCRAFT_BADGER, AIRCRAFT_NONE, AIRCRAFT_TRANSPORT, ANIM_FBALL1,
+  ACTION_ATTACK, ACTION_ENTER, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SELECT, ACTION_SELF, AIRCRAFT_BADGER, AIRCRAFT_TRANSPORT, ANIM_FBALL1,
   CELL_LEPTON_W, CHECK_CROSSWIND, CHECK_DOWNWIND, CHECK_STACK, CLOAKED, DIR_E, DIR_N, DIR_NE, FACING_COUNT, FACING_E, FACING_N, FACING_NE, FACING_NW, FACING_S, FACING_SE,
-  FACING_SW, FACING_W, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_FACING, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL, HOUSE_NONE, ICON_LEPTON_W,
+  FACING_SW, FACING_W, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_FACING, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL, ICON_LEPTON_W,
   INFANTRY_CHAN, INFANTRY_DELPHI, INFANTRY_E1, INFANTRY_EINSTEIN, INFANTRY_GENERAL, INFANTRY_TANYA, LAYER_GROUND, LAYER_TOP, MAP_CELL_W, MARK_CHANGE_REDRAW, MARK_DOWN,
   MARK_UP, MISSION_ATTACK, MISSION_ENTER, MISSION_GUARD, MISSION_HUNT, MISSION_MOVE, MISSION_NONE, MISSION_RETREAT, MISSION_UNLOAD, MOVE_NO, MOVE_OK, MPH_LIGHT_SPEED,
   MPH_MEDIUM_SLOW, RADIO_ATTACH, RADIO_CAN_LOAD, RADIO_DOCKING, RADIO_HELLO, RADIO_IM_IN, RADIO_MOVE_HERE, RADIO_NEED_TO_MOVE, RADIO_NEGATIVE, RADIO_OVER_OUT,
   RADIO_PREPARED, RADIO_ROGER, RADIO_RUN_AWAY, RADIO_STATIC, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNTETHER, RADIO_YEA_NOW_WHAT, REFRESH_EOL, RESULT_DESTROYED, RESULT_NONE,
   RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_VESSEL, SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STRUCT_HELIPAD, STRUCT_REPAIR, TARGET_NONE, THREAT_NORMAL,
   THREAT_TIBERIUM, TICKS_PER_SECOND, VESSEL_CARRIER, VOC_ACKNOWL, VOC_AFFIRM, VOC_AWAIT, VOC_CHUTE1, VOC_REPORT, VOC_VEHIC, VOC_YESSIR, WARHEAD_AP, WAYPT_REINF,
-  Adjacent_Cell, Cell_Coord, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List_Rect, Dir_To_16, Dir_To_32, Dir_To_8, Direction, Distance, Facing_Dir, Int_Over_Fixed,
+  Adjacent_Cell, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List_Rect, Dir_To_16, Dir_To_32, Dir_To_8, Direction, Distance, Facing_Dir, Int_Over_Fixed,
   Int_Times_Fixed, Lepton_To_Pixel, Percent_Chance, Pixel_To_Lepton, Random_Pick, Sim_Random_Pick, Union, fixed,
   As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Target_Coordinate, As_Techno, As_Vessel, Is_Target_Building, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel,
   Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Coordinate, Sound_Effect, Target_Legal,
-  AircraftTypeClass, AnimClass, BuildingClass, BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, HouseTypeClass, InfantryClass, ObjectClass,
+  AnimClass, BuildingClass, BulletClass, CDTimerClass, FacingClass, FlyClass, FootClass, InfantryClass, ObjectClass,
   ObjectTypeClass, RadioClass, TechnoClass, Untranslated, VesselClass,
   Aircraft, AircraftTypes, Buildings, BuildingTypes, BulletTypes, FLIGHT_LEVEL, G, Houses, HouseTypes, InfantryTypes, Map, MissionControl, Rule, Scen, Session, Teams, TeamTypes, Vessels,
   VesselTypes,
@@ -266,45 +266,6 @@ export class AircraftClass extends FootClass {
 
   Draw_Rotors(_x: number, _y: number, _window: number): void {
     throw new Untranslated('AircraftClass::Draw_Rotors')
-  }
-
-  static INI_Name(): string {
-    return 'AIRCRAFT'
-  }
-
-  /** Lines of the form `house,type,strength,cell,facing,mission`. */
-  static Read_INI(ini: CCINIClass): void {
-    const counter = ini.Entry_Count(this.INI_Name())
-    for (let index = 0; index < counter; index++) {
-      const entry = ini.Get_Entry(this.INI_Name(), index)
-
-      // strtok: commas side by side count as one. A field that is missing is undefined.
-      const token = ini.Get_String(this.INI_Name(), entry, null, 127).split(',').filter((part) => part !== '')
-      const inhouse = HouseTypeClass.From_Name(token[0] ?? '')
-      if (inhouse !== HOUSE_NONE) {
-        const classid = AircraftTypeClass.From_Name(token[1] ?? '')
-
-        if (classid !== AIRCRAFT_NONE) {
-          const air = AircraftClass.New(classid, inhouse)
-          if (air !== null) {
-            const strength = token[2] !== undefined ? parseInt(token[2], 10) | 0 : 0
-            const coord = token[3] !== undefined ? Cell_Coord((parseInt(token[3], 10) << 16) >> 16) : -1
-            const dir = token[4] !== undefined ? parseInt(token[4], 10) & 0xFF : DIR_N
-
-            if (!Map.In_Radar(Coord_Cell(coord))) {
-              air.Delete()
-            } else {
-              air.Strength = (Int_Times_Fixed(AircraftTypes.Raw_Ptr(air.Class).MaxStrength, fixed(strength, 256)) << 16) >> 16
-              if (air.Unlimbo(coord, dir)) {
-                air.Assign_Mission(AircraftClass.Mission_From_Name(token[5] ?? ''))
-              } else {
-                air.Delete()
-              }
-            }
-          }
-        }
-      }
-    }
   }
 
   override Mission_Hunt(): number {
@@ -1685,7 +1646,7 @@ export class AircraftClass extends FootClass {
     return DIR_N
   }
 
-  /** Returns whether flight level is reached. */
+  /** Returns whether flight level is reached. The C++ turns and speeds up at three heights on the way, and stops at one in Process_Landing. Steps of 11 leptons meet none of them. */
   Process_Take_Off(): boolean {
     this.IsLanding = false
     this.IsTakingOff = true
@@ -1700,19 +1661,6 @@ export class AircraftClass extends FootClass {
         case 0:
           this.Door.Close_Door(5, 4)
           Assign_Facing(this.PrimaryFacing, this.SecondaryFacing)
-          break
-
-        case FLIGHT_LEVEL / 2:
-          this.PrimaryFacing.Set_Desired(this.Direction_Target(this.NavCom))
-          break
-
-        case FLIGHT_LEVEL - ((FLIGHT_LEVEL / 3) | 0):
-          this.SecondaryFacing.Set_Desired(this.PrimaryFacing.Desired())
-          this.Set_Speed(0x20)
-          break
-
-        case FLIGHT_LEVEL - ((FLIGHT_LEVEL / 5) | 0):
-          this.Set_Speed(0x40)
           break
 
         case FLIGHT_LEVEL:
@@ -1755,10 +1703,6 @@ export class AircraftClass extends FootClass {
         case 0:
           this.IsLanding = false
           return true
-
-        case FLIGHT_LEVEL / 2:
-          this.Set_Speed(0)
-          break
 
         case FLIGHT_LEVEL:
           break

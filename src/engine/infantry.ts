@@ -20,8 +20,8 @@
 
 import {
   ACTION_ATTACK, ACTION_CAPTURE, ACTION_DAMAGE, ACTION_ENTER, ACTION_GREPAIR, ACTION_GUARD_AREA, ACTION_HEAL, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE,
-  ACTION_NO_ENTER, ACTION_NO_GREPAIR, ACTION_SABOTAGE, ACTION_SELECT, ACTION_SELF, ANIM_CORPSE1, ANIM_CORPSE2, ANIM_CORPSE3, ANIM_DOG_ELECT_DIE,
-  ANIM_ELECT_DIE, CLOAKED, CONQUER_PATH_MAX, DIR_N, DIR_S, DO_CRAWL, DO_DOG_MAUL, DO_EXPLOSION2_DEATH, DO_EXPLOSION_DEATH, DO_FIRE_DEATH,
+  ACTION_NO_ENTER, ACTION_NO_GREPAIR, ACTION_SABOTAGE, ACTION_SELECT, ACTION_SELF, ANIM_CORPSE1, ANIM_CORPSE3, ANIM_DOG_ELECT_DIE,
+  ANIM_ELECT_DIE, CLOAKED, CONQUER_PATH_MAX, DIR_N, DIR_S, DO_CRAWL, DO_DOG_MAUL, DO_EXPLOSION_DEATH, DO_FIRE_DEATH,
   DO_FIRE_PRONE, DO_FIRE_WEAPON, DO_GESTURE1, DO_GESTURE2, DO_GET_UP, DO_GRENADE_DEATH, DO_GUN_DEATH, DO_IDLE1, DO_IDLE2, DO_LIE_DOWN, DO_NOTHING,
   DO_PRONE, DO_SALUTE1, DO_SALUTE2, DO_STAND_GUARD, DO_STAND_READY, DO_WALK, FACING_COUNT, FACING_N, FACING_NONE, FACING_NW, FEAR_ANXIOUS,
   FEAR_MAXIMUM, FEAR_NONE, FEAR_PANIC, FEAR_SCARED, FIRE_CLOAKED, FIRE_ILLEGAL, FIRE_MOVING, FIRE_OK, GAME_NORMAL, HOUSE_BAD, HOUSE_NONE,
@@ -38,18 +38,18 @@ import {
   VOC_DOG_BARK, VOC_DOG_GROWL2, VOC_DOG_HURT, VOC_DOG_YES, VOC_ENG_AFFIRM, VOC_ENG_ENG, VOC_ENG_YES, VOC_E_AH, VOC_E_OK, VOC_E_YES, VOC_GIRL_OKAY,
   VOC_GIRL_YEAH, VOC_GUY_OKAY, VOC_GUY_YEAH, VOC_MECHBOSS1, VOC_MECHHEAR1, VOC_MECHHOTDIG1, VOC_MECHHOWDY1, VOC_MECHHUH1, VOC_MECHLAFF1,
   VOC_MECHRISE1, VOC_MECHWRENCH1, VOC_MECHYEEHAW1, VOC_MECHYES1, VOC_MED_AFFIRM, VOC_MED_MOVEOUT, VOC_MED_REPORTING, VOC_MED_YESSIR, VOC_NONE,
-  VOC_NO_PROB, VOC_READY, VOC_REPORT, VOC_RIGHT_AWAY, VOC_ROGER, VOC_SCOLD, VOC_SCREAM1, VOC_SCREAM11, VOC_SPY_COMMANDER, VOC_SPY_INDEED,
+  VOC_NO_PROB, VOC_READY, VOC_REPORT, VOC_RIGHT_AWAY, VOC_ROGER, VOC_SCREAM1, VOC_SCREAM11, VOC_SPY_COMMANDER, VOC_SPY_INDEED,
   VOC_SPY_KING, VOC_SPY_ONWAY, VOC_SPY_YESSIR, VOC_STAVCMDR, VOC_STAVCRSE, VOC_STAVMOV, VOC_STAVYES, VOC_STBURN1, VOC_STCHRGE1, VOC_STCRISP1,
   VOC_STDANCE1, VOC_STJUICE1, VOC_STJUMP1, VOC_STLIGHT1, VOC_STPOWER1, VOC_STSHOCK1, VOC_STYES1, VOC_TANYA_CHEW, VOC_TANYA_CHING, VOC_TANYA_DIE,
   VOC_TANYA_LAUGH, VOC_TANYA_ROCK, VOC_TANYA_SHAKE, VOC_TANYA_THERE, VOC_TANYA_WHATS, VOC_TANYA_YEA, VOC_TANYA_YES, VOC_THIEF_AFFIRM,
   VOC_THIEF_MOVEOUT, VOC_THIEF_OKAY, VOC_THIEF_WHAT, VOC_THIEF_YEA, VOC_UGOTIT, VOC_YELL1, VOC_YESSIR, VOX_BUILDING_INFILTRATED, VOX_MONEY_STOLEN,
   WARHEAD_AP, WARHEAD_HE,
-  AnimClass, BuildingClass, BulletClass, CCINIClass, CDTimerClass, CellClass, FootClass, HouseTypeClass, InfantryTypeClass, MissionClass, ObjectClass,
+  AnimClass, BuildingClass, BulletClass, CCINIClass, CellClass, FootClass, HouseTypeClass, InfantryTypeClass, MissionClass, ObjectClass,
   OverlayTypeClass, TechnoClass, TriggerTypeClass, UnitClass, VesselClass, WarheadTypeClass,
   Adjacent_Cell, Adjacent_Coord, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, BuildingTypes, Cell_Coord, Combat_Anim,
   Coord_Add, Coord_Cell, Coord_Fraction, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect, Coord_Whole, Coord_X, Coord_Y, Desired_Facing8,
   Dir_Facing, Dir_To_32, Direction8, Distance, Explosion_Damage, Facing_Dir, Find_Or_Make, G, Ground, HouseTypes, Houses, Infantry, InfantryTypes,
-  Int_Times_Fixed, Is_Target_Cell, Is_Target_Unit, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, Percent_Chance, Random_Pick, Retrieve,
+  Int_Times_Fixed, Is_Target_Cell, Is_Target_Unit, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, Random_Pick, Retrieve,
   Rule, Session, Sim_Random_Pick, Sound_Effect, Sound_Effect_Coordinate, Speak, Special, StoppingCoordAbs, Target_Legal, Teams, Triggers, UnitTypes,
   Untranslated, VesselTypes, XYP_Coord, fixed,
   type CCPtr, type Ref,
@@ -91,9 +91,7 @@ const atoi = (text: string): number => Number.parseInt(text, 10) | 0
 export class InfantryClass extends FootClass {
   Class: CCPtr = -1
   Doing: number = 0
-  Comment: CDTimerClass = new CDTimerClass()
   IsTechnician: boolean = false
-  IsStoked: boolean = false
   IsProne: boolean = false
   IsZoneCheat: boolean = false
   WasSelected: boolean = false
@@ -119,9 +117,7 @@ export class InfantryClass extends FootClass {
     this.Construct_Foot(RTTI_INFANTRY, Infantry.ID(this), house)
     this.Class = InfantryTypes.Ptr(classid).ID
     this.Doing = DO_NOTHING
-    this.Comment.Set(0)
     this.IsTechnician = false
-    this.IsStoked = false
     this.IsProne = false
     this.IsZoneCheat = false
     this.WasSelected = false
@@ -668,8 +664,6 @@ export class InfantryClass extends FootClass {
       return
     }
 
-    if (this.IsUnloading) this.Mark(MARK_CHANGE_REDRAW)
-
     /*
     **	Infantry that are not on the ground should always be redrawn. Such is
     **	the case when they are parachuting to the ground.
@@ -716,14 +710,6 @@ export class InfantryClass extends FootClass {
     **	Handle any infantry fear logic or related actions.
     */
     this.Fear_AI()
-
-    /*
-    **	Special victory dance action.
-    */
-    if (!Target_Legal(this.NavCom) && !this.IsProne && this.IsStoked && this.Comment.Value() === 0) {
-      this.IsStoked = false
-      this.Do_Action(Percent_Chance(50) ? DO_GESTURE1 : DO_GESTURE2)
-    }
 
     /*
     **	Determine if this infantry unit should fire off an
@@ -2291,7 +2277,6 @@ export class InfantryClass extends FootClass {
 
         case DO_GUN_DEATH:
         case DO_EXPLOSION_DEATH:
-        case DO_EXPLOSION2_DEATH:
         case DO_GRENADE_DEATH:
         case DO_FIRE_DEATH:
           if (this.Doing === DO_GUN_DEATH && !type.IsDog && this.Height === 0) {
@@ -2302,9 +2287,6 @@ export class InfantryClass extends FootClass {
           }
           if (this.Doing === DO_EXPLOSION_DEATH && !type.IsDog && this.Height === 0) {
             AnimClass.New(ANIM_CORPSE3, Coord_Add(this.Center_Coord(), XYP_Coord(-2, 4)))
-          }
-          if (this.Doing === DO_EXPLOSION2_DEATH && !type.IsDog && this.Height === 0) {
-            AnimClass.New(ANIM_CORPSE2, this.Center_Coord())
           }
           this.Delete()
       }
@@ -2407,9 +2389,6 @@ export class InfantryClass extends FootClass {
                   if (this.TryTryAgain) {
                     this.TryTryAgain--
                   } else {
-                    if (this.IsNewNavCom) Sound_Effect(VOC_SCOLD)
-                    this.IsNewNavCom = false
-
                     /*
                     **	Abort the target and destination process since the path
                     **	could not be found. In such a case, processing should stop
@@ -2463,8 +2442,6 @@ export class InfantryClass extends FootClass {
 
             this.Path[0] = FACING_NONE
             this.Stop_Driver()
-            if (this.IsNewNavCom) Sound_Effect(VOC_SCOLD)
-            this.IsNewNavCom = false
           } else {
             if (this.Start_Driver({ Value: acoord })) {
               if (!this.IsActive) return
@@ -2556,7 +2533,6 @@ export class InfantryClass extends FootClass {
         }
         this.Mark(MARK_DOWN)
       }
-      this.IsNewNavCom = false
     }
   }
 
