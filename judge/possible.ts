@@ -1,0 +1,143 @@
+// Whether a person could have given an order at this moment in the original, with the mouse (see mouse.ts), the keys and the sidebar. port.ts asks it before each order of
+// a play with -impossible FILE. How fast a hand is does not count: twenty clicks may fall into one tick.
+
+import * as ra from '../src/engine/all.ts'
+import type { Order } from './format.ts'
+import { clicks, clicksOn, inReach, press, selectable, type Click } from './mouse.ts'
+
+const { CurrentObject, G, Keyboard, Map: map, Options, OutList } = ra
+
+const [CTRL, ALT, SHIFT, QUEUE] = [Options.KeyForceAttack1, Options.KeyForceMove1, Options.KeySelect1, Options.KeyQueueMove1]
+const HELD = [[], [CTRL], [ALT], [CTRL, ALT], [QUEUE], [SHIFT], [QUEUE, CTRL], [QUEUE, ALT]]
+
+const nameOf = (o: ra.ObjectClass): string => {
+  const cell = ra.Coord_Cell(o.Center_Coord())
+  return `${o.Class_Of().IniName} at ${ra.Cell_X(cell)},${ra.Cell_Y(cell)}`
+}
+const isPlayers = (o: ra.ObjectClass | null): o is ra.BuildingClass => o !== null && o.IsActive && o.Is_Techno() && ra.Houses.Raw_Ptr((o as ra.TechnoClass).House) === G.PlayerPtr
+
+/** The cells of the map around a cell, itself first. */
+function* outward(cell: number, far: number): Generator<number> {
+  for (let r = 0; r <= far; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x += Math.abs(y) === r ? 1 : 2 * r) if (map.In_Radar(cell + 128 * y + x)) yield cell + 128 * y + x
+}
+
+/** Whether one of these clicks makes the order, with some keys held down. */
+function clicked(whom: ra.ObjectClass, where: Iterable<Click>, wanted: (event: ra.EventClass) => boolean): boolean {
+  const all = [...ra.Units.ActivePointers, ...ra.Infantry.ActivePointers, ...ra.Vessels.ActivePointers]
+  for (const click of where) {
+    // Alone, a click on himself is his own action. With another man beside him it may be a place to go to
+    const beside = click.object === whom ? all.find((o) => o !== whom && selectable(o)) : undefined
+    for (const group of beside ? [[whom], [whom, beside]] : [[whom]]) for (const keys of HELD) {
+      for (const object of group) object.Select()
+      for (const key of keys) Keyboard.Held.add(key & 0xff)
+      const from = OutList.Array.length
+      press(click)
+      Keyboard.Held.clear()
+      ra.Unselect_All()
+      if (OutList.Array.splice(from).some(wanted)) return true
+    }
+  }
+  return false
+}
+
+function megamission([who, mission, target, destination]: readonly number[], others: readonly number[]): string | null {
+  const whom = ra.As_Object(who!)
+  if (whom === null || !selectable(whom)) return `nobody can select ${whom?.IsActive ? nameOf(whom) : 'somebody who is gone'}`
+  if (mission === ra.MISSION_GUARD_AREA && !target && !destination && whom.Can_Player_Move() && whom.Can_Player_Fire()) return null // the key G
+  const wanted = ({ Type, Data: d }: ra.EventClass) => Type === ra.EventClass_MEGAMISSION && d.Whom === who && d.Mission === mission && d.Target >>> 0 === target! >>> 0 && d.Destination >>> 0 === destination! >>> 0
+  const at = target || destination || who!
+  if (at >>> 24 !== ra.RTTI_CELL) {
+    const object = ra.As_Object(at)
+    const found = object !== null && !clicksOn(object).next().done
+    if (!found) return `the pointer does not find ${object?.IsActive ? nameOf(object) : 'something that is gone'}, for ${nameOf(whom)}`
+    return clicked(whom, clicksOn(object), wanted) ? null : `no click of ${nameOf(whom)} on ${nameOf(object)} orders mission ${mission}`
+  }
+  const cell = ra.As_Cell(at)
+  function* where(): Generator<Click> {
+    // MapClass::Nearby_Location gives cell 0 when there is no place in his zone, or none within 64 cells of the click: where the others were sent, then
+    const near = cell === 0 ? [...others, ...outward(ra.Coord_Cell(whom!.Center_Coord()), 1)] : outward(cell, 6)
+    for (const one of near) yield* clicks(one)
+  }
+  return clicked(whom, where(), wanted) ? null : `no click of ${nameOf(whom)} near ${ra.Cell_X(cell)},${ra.Cell_Y(cell)} orders mission ${mission}`
+}
+
+/** SelectClass::Action: a click on an icon of the sidebar. */
+function sidebar(type: string, [rtti, id]: readonly number[]): string | null {
+  const icons = map.Column.flatMap((strip) => strip!.Buildables.slice(0, strip!.BuildableCount)).filter((icon) => icon.BuildableType === rtti)
+  const icon = type === 'PRODUCE' ? icons.find((one) => one.BuildableID === id) : (icons.find((one) => one.Factory !== -1) ?? icons[0])
+  if (!map.IsSidebarActive || icon === undefined) return 'the sidebar does not offer it'
+  const own = G.PlayerPtr!.Fetch_Factory(rtti!)
+  const factory = icon.Factory === -1 ? own : ra.Factories.Raw_Ptr(icon.Factory)
+  const maker = factory?.Has_Completed() ? factory.Get_Object()?.Who_Can_Build_Me(false, false) : null
+  switch (type) {
+    case 'PRODUCE':
+      if (factory !== null && (icon.Factory === -1 || factory.Is_Building() || factory.Has_Completed())) return 'the factory is busy'
+      return G.PlayerPtr!.Is_Hack_Prevented(rtti!, id!) ? 'he may not build it' : null
+    case 'SUSPEND': return factory?.Is_Building() ? null : 'nothing is being built'
+    case 'ABANDON': return factory !== null && !factory.Is_Building() ? null : 'nothing is on hold or finished'
+    default: return !factory?.Has_Completed() ? 'nothing is finished' : maker ? null : 'without a free door the click calls it off instead'
+  }
+}
+
+function place([rtti, cell]: readonly number[]): string | null {
+  if (rtti !== ra.RTTI_BUILDING) return cell === -1 ? sidebar('PLACE', [rtti!]) : 'only a building is put somewhere'
+  const no = sidebar('PLACE', [ra.RTTI_BUILDINGTYPE])
+  if (no !== null) return no
+  // Where the marks are red the click is possible too. The game refuses it then
+  const type = ra.BuildingTypes.Raw_Ptr((G.PlayerPtr!.Fetch_Factory(ra.RTTI_BUILDINGTYPE)!.Get_Object() as ra.BuildingClass).Class)
+  const cells = type.Occupy_List(true)
+  if (cells.some((offset) => offset !== ra.REFRESH_EOL && !map.In_Radar(cell! + offset))) return `${type.IniName} would stand outside the map`
+  return map.Passes_Proximity_Check(type, G.PlayerPtr!.Class, cells, cell!) ? null : `${type.IniName} is too far from the base`
+}
+
+function special([weapon, cell]: readonly number[]): string | null {
+  const { SuperWeapon, UnitToTeleport } = G.PlayerPtr!
+  if (weapon === ra.SPC_CHRONO2) {
+    const unit = ra.As_Object(UnitToTeleport) as ra.TechnoClass | null
+    return unit !== null && map.In_Radar(cell!) && map.Array[cell!]!.IsMapped && unit.Can_Teleport_Here(cell!) ? null : 'nothing can be sent there'
+  }
+  if (sidebar('PRODUCE', [ra.RTTI_SPECIAL, weapon!]) === 'the sidebar does not offer it') return 'the sidebar does not offer the weapon'
+  if (!SuperWeapon[weapon!]!.Is_Ready()) return 'the weapon is not ready'
+  return (weapon === ra.SPC_SONAR_PULSE ? cell === 0 : map.In_Radar(cell!)) ? null : 'the target is outside the map'
+}
+
+function check(type: string, values: readonly number[], others: readonly number[]): string | null {
+  const object = /^(IDLE|SCATTER|SELECT|PRIMARY|SELL|REPAIR)$/.test(type) ? ra.As_Object(values[0]!) : null
+  switch (type) {
+    case 'MEGAMISSION': return megamission(values, others)
+    case 'SELECT': case 'IDLE': case 'SCATTER': return object !== null && selectable(object) ? null : 'nobody can select it'
+    case 'PRIMARY': return object !== null && selectable(object) && clicked(object, clicksOn(object), ({ Type }) => Type === ra.EventClass_PRIMARY) ? null : 'no click makes it the first'
+    // The keys T and Y do what the buttons do, and need only a building
+    case 'SELL': case 'REPAIR':
+      if (!isPlayers(object) || !G.PlayerPtr!.BScan) return 'it is not his'
+      if (!(type === 'SELL' ? object.Can_Demolish() : object.Can_Repair())) return `${nameOf(object)} is not for that`
+      return inReach(object) ? null : `the pointer does not find ${nameOf(object)}`
+    case 'SELLCELL': {
+      const { Overlay, Owner, IsMapped } = map.Array[values[0]!]!
+      const wall = map.In_Radar(values[0]!) && Overlay !== ra.OVERLAY_NONE && ra.OverlayTypeClass.As_Reference(Overlay).IsWall && Owner === G.PlayerPtr!.Class
+      return wall && (!IsMapped || [...clicks(values[0]!)].some(({ object, radar }) => object === null && !radar)) ? null : 'no wall of his'
+    }
+    case 'PRODUCE': case 'SUSPEND': case 'ABANDON': return sidebar(type, values)
+    case 'PLACE': return place(values)
+    case 'SPECIAL_PLACE': return special(values)
+    // The mark on the ground where somebody was sent. It comes with the order
+    case 'ANIMATION': return values[0] === ra.ANIM_MOVE_FLASH && values[1] === G.PlayerPtr!.Class && others.length > 0 ? null : 'no click makes this mark'
+    case 'UNSELECT': case 'TEAM': case 'FORMATION': case 'GAMESPEED': case 'ALLY': case 'DESTRUCT': return null // keys and menus
+    default: return `${type} is not looked at`
+  }
+}
+
+/** The cells to which the orders of a tick send somebody. */
+export const sentTo = (orders: readonly Order[], tick: number): number[] =>
+  orders.filter((order) => order.tick === tick && /^MEGAMISSION/.test(order.type) && order.values[3]! >>> 24 === ra.RTTI_CELL).map((order) => ra.As_Cell(order.values[3]!))
+
+/** Why nobody could give this order now, or null. `others` are the cells to which orders of the same tick send somebody. */
+export function impossible(type: string, values: readonly number[], others: readonly number[] = []): string | null {
+  const [selected, voice] = [[...CurrentObject], G.AllowVoice]
+  G.AllowVoice = false
+  ra.Unselect_All()
+  const why = check(type, values, others)
+  for (const object of selected) object.Select()
+  G.AllowVoice = voice
+  return why
+}

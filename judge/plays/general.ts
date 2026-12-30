@@ -3,7 +3,8 @@
 // as somebody who plays the mission for the tenth time, but he only clicks on what the game lets a player click on.
 
 import * as ra from '../../src/engine/all.ts'
-import { inReach, spot, type Hands, type Mine } from './hands.ts'
+import { inReach } from '../mouse.ts'
+import type { Hands, Mine } from './hands.ts'
 import { Landing, zoneAt } from './landing.ts'
 import { SCRIPTS, type Script } from './missions.ts'
 import { beside, danger, steps, ways, type Ways } from './paths.ts'
@@ -204,7 +205,7 @@ export class General extends Player {
   // ---- The base
 
   private keep(): void {
-    if (map.IsRepairActive) for (const b of this.buildings) {
+    for (const b of this.buildings) {
       if (b.Can_Repair() && !b.IsRepairing && typeOf(b).MaxStrength >= 40 && this.house.Available_Money() > 300) this.hands.give('REPAIR', b.As_Target())
     }
     if (ra.Frame % 30 === 3) {
@@ -532,7 +533,7 @@ export class General extends Player {
   /** Gives each one an enemy to shoot at, the nearest armed one first. Says who has none. */
   private fight(group: readonly Foot[], foes: readonly Mine[], far: number): Foot[] {
     const idle: Foot[] = []
-    const seen = foes.filter((foe) => inReach(foe) && spot(foe) !== undefined && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
+    const seen = foes.filter((foe) => inReach(foe) && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
     for (const man of group) {
       if (this.hands.room < 10) break
       const at = cellOf(man)

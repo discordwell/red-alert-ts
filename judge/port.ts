@@ -3,12 +3,14 @@
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
 //
 // With -saved "300 1000" it is saved before these ticks. Another mission is played for a while, and then the saved game goes on.
+// With -impossible FILE it writes there which orders no person could have given: see possible.ts.
 // With -clicks it is played with mouse and keyboard: see clicks-port.ts. With -pages, -every or -pixel it also draws: see picture-port.ts.
 
-import { closeSync, openSync, writeSync } from 'node:fs'
+import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs'
 import * as ra from '../src/engine/all.ts'
-import { FIELDS, KINDS, RecordWriter, type Kind } from './format.ts'
+import { FIELDS, KINDS, RecordWriter, type Kind, type Order } from './format.ts'
 import { parseRun } from './options.ts'
+import { impossible, sentTo } from './possible.ts'
 
 /** What `src/engine/index.ts` has to export so that a mission can be played and judged. */
 export interface Engine {
@@ -24,8 +26,8 @@ export interface Engine {
   Sprung: string[]
 }
 
-const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'saved', 'clicks', 'given', 'pages', 'every', 'pixel')
-const { record = '/dev/null', saved = '', clicks, given, ...show } = rest
+const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'saved', 'clicks', 'given', 'impossible', 'pages', 'every', 'pixel')
+const { record = '/dev/null', saved = '', clicks, given, impossible: report, ...show } = rest
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
 const { Start_Mission, Start_Skirmish, Main_Loop, Give_Order, Sprung } = engine
@@ -132,8 +134,15 @@ const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
 const saves = new Set(saved.split(' ').filter(Boolean).map(Number))
 if (saves.size > 0 && ![...saves].some((tick) => tick >= 0 && tick < run.ticks)) throw new Error(`-saved ${saved}: the run has no such tick, so nothing would be saved`)
+const never: string[] = []
 let next = 0
 let spot = -1
+/** Gives an order, and with -impossible looks first whether a person could. */
+function order({ tick, type, values }: Order, others: readonly number[]): void {
+  const why = report === undefined ? null : impossible(type, values, others)
+  if (why !== null) never.push(`${tick} ${type} ${values.join(' ')}: ${why}\n`)
+  Give_Order!(type, values)
+}
 for (let tick = 0; tick < run.ticks; tick++) {
   if (saves.has(tick)) {
     const game = ra.Save_Game()
@@ -146,10 +155,11 @@ for (let tick = 0; tick < run.ticks; tick++) {
     () => {
       player?.read()
       shown?.begin()
+      const others = report === undefined ? [] : sentTo(run.orders.slice(next, next + ra.OutList.Size), tick)
       for (; spot < 0 && run.orders[next]?.tick === tick; next++) {
         const { type, values } = run.orders[next]!
         if (type === 'NEXT') spot = values[0]!
-        else Give_Order(type, values)
+        else order(run.orders[next]!, others)
       }
     },
     () => {
@@ -180,3 +190,4 @@ player?.end()
 writer.end(run.ticks - 1)
 writeSync(file, text)
 closeSync(file)
+if (report !== undefined) writeFileSync(report, never.join(''))

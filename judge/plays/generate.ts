@@ -5,7 +5,7 @@
 //   -plan chance|tinker|lose|quit|win   what he is after (chance)
 //   -player n             his seed. -seed is the one of the game
 //   -watch n              says every n ticks how it goes
-//   -play FILE -after n   gives the orders of this play again for the first n ticks. Then the player takes over
+//   -play FILE -after n   gives the orders of this play again for the first n ticks, but none that no person could give. Then the player takes over
 //                         A line `27741 NEXT 0` behind a won play goes on to the next mission, whose first tick is 27741 again
 //   -script FILE          what the general does beside beating everybody: `export default function* (g: General): Script`, in place of the one in missions.ts
 //   -look "x y x y"       shows this part of the map at the end, or all of it with "all". -plan nothing leaves the orders of the file alone
@@ -18,6 +18,7 @@ import * as ra from '../../src/engine/all.ts'
 import { Give_Order, Main_Loop, Start_Mission, Start_Skirmish } from '../../src/engine/index.ts'
 import { parseOrders } from '../format.ts'
 import { parseRun } from '../options.ts'
+import { impossible, sentTo } from '../possible.ts'
 import { General } from './general.ts'
 import { Hands, type Mine } from './hands.ts'
 import { look } from './look.ts'
@@ -39,9 +40,10 @@ const text = rest.play === undefined ? '' : readFileSync(rest.play, 'utf8')
 if (text !== '' && !text.startsWith(`# ${run.mission} -seed ${run.seed} -difficulty ${run.difficulty} `)) throw new Error(`that is another game: ${text.split('\n', 1)[0]}`)
 const after = Number(rest.after ?? (text === '' ? 0 : run.ticks))
 const given = parseOrders(text).filter((order) => order.tick < after)
+const written = text.split('\n').filter((line) => /^\d/.test(line)).slice(0, given.length)
 
 const hands = new Hands()
-hands.lines.push(...text.split('\n').filter((line) => /^\d/.test(line) && Number.parseInt(line) < after))
+let left_out = 0
 let player = new Player(hands, 0)
 const { G, Scen } = ra
 const mission = () => (run.skirmish === undefined ? Scen.ScenarioName.slice(0, 7) : run.mission)
@@ -67,8 +69,14 @@ try {
     let spot = -1
     Main_Loop(
       () => {
+        const others = sentTo(given.slice(0, ra.OutList.Size), tick)
         for (; spot < 0 && given[0]?.tick === tick; given.shift()) {
-          const { type, values } = given[0]
+          const [{ type, values }, line] = [given[0], written.shift()!]
+          if (type !== 'NEXT' && impossible(type, values, others) !== null) {
+            left_out++
+            continue
+          }
+          hands.lines.push(line)
           if (type === 'NEXT') spot = values[0]!
           else Give_Order(type, values)
         }
@@ -92,7 +100,7 @@ try {
 }
 const line = `${run.mission} -seed ${run.seed} -difficulty ${run.difficulty} -ticks ${tick}${end && ` ${end}`}`
 writeFileSync(out, [`# ${line}`, ...hands.lines, ''].join('\n'))
-console.log(line, `${hands.lines.length} orders`)
+console.log(line, `${hands.lines.length} orders${left_out ? `, ${left_out} left out that nobody could give` : ''}`)
 if (box !== undefined) look(player, box === 'all' ? [] : box.split(' ').map(Number))
 if (failure !== null) {
   console.error(`the port stopped at tick ${ra.Frame}:`, failure)

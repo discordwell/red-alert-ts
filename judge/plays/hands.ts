@@ -1,10 +1,12 @@
 // The mouse and the keyboard of a player who watches the port play. What he does goes into the game as in the original, through a click on the map
-// (DisplayClass::Mouse_Left_Release) or an order of the sidebar or a key, and is written down as the lines of a file of orders.
+// (../mouse.ts) or an order of the sidebar or a key, and is written down as the lines of a file of orders.
 
 import * as ra from '../../src/engine/all.ts'
 import { Give_Order } from '../../src/engine/index.ts'
+import { clicks, clicksOn, press, type Click } from '../mouse.ts'
+import { impossible } from '../possible.ts'
 
-const { G, Keyboard, Map: map, Options, OutList } = ra
+const { Keyboard, Map: map, Options, OutList } = ra
 
 export type Mine = ra.TechnoClass & { Class: number }
 
@@ -30,19 +32,14 @@ function lineOf({ Type, Data: d }: ra.EventClass): string {
   }
 }
 
-/** Whether the mouse finds it. MapClass::Close_Object looks for what stands in a cell, so nobody can click on a plane in the air or on a man who hangs on his parachute. */
-export const inReach = (o: ra.ObjectClass): boolean => !o.Is_Foot() || map.Close_Object(o.Center_Coord()) === o
-
-/**
- * The cell where the mouse finds it, or undefined while the shroud covers that. It finds a building by the cells it stands on: the middle of a tall one can be in the
- * open while these are still covered.
- */
-export function spot(o: ra.ObjectClass): number | undefined {
-  const middle = ra.Coord_Cell(o.Center_Coord())
-  if (o.What_Am_I() !== ra.RTTI_BUILDING) return map.Array[middle]!.IsMapped ? middle : undefined
-  const cells = o.Occupy_List().filter((offset) => offset !== ra.REFRESH_EOL).map((offset) => ra.Coord_Cell(o.Coord) + offset)
-  return cells.find((cell) => map.Array[cell]!.IsMapped && map.Close_Object(ra.Cell_Coord(cell)) === o)
+/** A click on the ground of a cell. There is none where somebody covers it whole. */
+function ground(cell: number): Click | undefined {
+  for (const click of clicks(cell)) if (click.object === null) return click
+  return undefined
 }
+
+/** Whether it stands under the shroud. A click there goes to the ground. */
+const shrouded = (o: ra.ObjectClass): boolean => !map.Array[ra.Coord_Cell(o.Center_Coord())]!.IsMapped && (!o.Is_Foot() || map.Close_Object(o.Center_Coord()) === o)
 
 export interface Keys {
   ctrl?: boolean
@@ -60,8 +57,9 @@ export class Hands {
     return OutList.Size - OutList.Count - 8 // the sidebar adds its own
   }
 
-  /** An order that needs no click on the map. Targets are TARGET numbers. */
+  /** An order that needs no click on the map. Targets are TARGET numbers. What nobody could order does not happen. */
   give(type: string, ...values: number[]): void {
+    if (impossible(type, values) !== null) return
     const targets = /^(MEGAMISSION(_F)?|IDLE|SCATTER|PRIMARY|REPAIR|SELL|SELECT)$/.test(type)
     this.write(`${type} ${values.map((value, i) => (targets && i !== 1 && i < 4 ? word(value) : value)).join(' ')}`.trim())
     Give_Order(type, values)
@@ -71,26 +69,17 @@ export class Hands {
     this.lines.push(`${ra.Frame} ${line}`)
   }
 
-  /** Selects these and nothing else, and clicks on an object that the mouse finds, or on a cell when `on` is a number. */
+  /** Selects these and nothing else, and clicks on an object if the pointer finds it, or on the ground of a cell when `on` is a number. */
   click(whom: readonly Mine[], on: ra.ObjectClass | number, keys: Keys = {}): void {
-    if (typeof on !== 'number' && !inReach(on)) return
+    const where = typeof on === 'number' ? ground(on) : (clicksOn(on).next().value ?? (shrouded(on) ? ground(ra.Coord_Cell(on.Center_Coord())) : undefined))
+    if (where === undefined) return
     ra.Unselect_All()
     for (const object of whom) object.Select()
     if (ra.CurrentObject.length === 0) return
     const down = [keys.ctrl && Options.KeyForceAttack1, keys.alt && Options.KeyForceMove1, keys.queue && Options.KeyQueueMove1]
     for (const key of down) if (key) Keyboard.Held.add(key & 0xff)
-    const found = typeof on === 'number' ? undefined : spot(on)
-    const cell = typeof on === 'number' ? on : (found ?? ra.Coord_Cell(on.Center_Coord()))
-    // As TacticalClass::Action: nothing can be pointed at under the shroud, and no ship under water
-    const hidden = typeof on === 'number' || found === undefined || (on.Is_Techno() && !(on as Mine).IsOwnedByPlayer && (on as Mine).Cloak === ra.CLOAKED)
-    const object = hidden ? null : on
-    const first = ra.CurrentObject[0]!
-    const action = object ? first.What_Action_Object(object) : first.What_Action_Cell(cell)
-    // These belong to the hand and not to the game, but an order for a formation sets them too, and then they stay
-    const before = [G.FormMove, G.FormSpeed, G.FormMaxSpeed] as const
     const from = OutList.Count
-    if (action !== ra.ACTION_SELECT && action !== ra.ACTION_TOGGLE_SELECT) map.Mouse_Left_Release(cell, 0, 0, object, action)
-    ;[G.FormMove, G.FormSpeed, G.FormMaxSpeed] = before
+    press(where)
     if (!this.marks) OutList.Array.push(...OutList.Array.splice(from).filter((event) => event.Type !== ra.EventClass_ANIMATION))
     for (const event of OutList.Array.slice(from)) this.write(lineOf(event))
     Keyboard.Held.clear()

@@ -4,7 +4,8 @@
 //   node judge/run.ts SCG01EA SCU03EA          these
 //   node judge/run.ts judge/orders/SCG01EA-won.txt    a whole play: the first line of the file says which run it is and how it ends
 //   node judge/run.ts judge/clicks/SCM02EA-won.txt    the same with mouse and keyboard, and here a skirmish
-//   node judge/run.ts --plays                  every whole play in judge/orders and judge/clicks whose mission is in the data
+//   node judge/run.ts --plays                  every whole play in judge/orders and judge/clicks whose mission is in the data, and whether a person could
+//                                              have given its orders
 //     --ticks 5000 --seed 1 --difficulty 1     0 easy, 1 normal, 2 hard
 //     --orders file                            the orders of the player, for one mission (see parseOrders in format.ts)
 //     --player 7                               orders by chance: a player with this seed plays each mission in the port (judge/plays/random.ts)
@@ -94,6 +95,8 @@ const jobs = Number(values.jobs)
 if (!(jobs >= 1)) throw new Error(`--jobs ${values.jobs} is no number of jobs`)
 const folder = mkdtempSync(join(tmpdir(), 'judge-'))
 const results: Record<string, MissionResult> = {}
+/** The plays that hold an order which no person could have given: see possible.ts. */
+const dishonest: string[] = []
 const started = performance.now()
 
 /** Where what came of the clicks differs, or null. */
@@ -157,9 +160,11 @@ async function judgeRun(name: string, mission: string, options: string[], ends?:
   const [ours, theirs] = [join(folder, `${name}.original`), join(folder, `${name}.port`)]
   const fault = values.fault ? ['-fault', ...values.fault.split(' ')] : []
   const saved = values.saved ? ['-saved', values.saved] : []
+  // Whether a person could have given the orders of a whole play. Those of a player who does things by chance need not be
+  const looked = ends && !given && values.port === 'port' ? join(folder, `${name}.impossible`) : null
   const [outcome, outcomeToo] = await Promise.all([
     run(original, [mission, ...options, ...(given ? ['-given', given[0]] : []), '-record', ours]),
-    run(port, [mission, ...options, ...fault, ...saved, ...(given ? ['-given', given[1]] : []), '-record', theirs]),
+    run(port, [mission, ...options, ...fault, ...saved, ...(given ? ['-given', given[1]] : []), ...(looked ? ['-impossible', looked] : []), '-record', theirs]),
   ])
   const record = text(ours)
   const result = compare(record, text(theirs))
@@ -174,6 +179,11 @@ async function judgeRun(name: string, mission: string, options: string[], ends?:
   rmSync(theirs, { force: true })
 
   const lines = [report(name, result)]
+  const never = looked ? text(looked).split('\n').filter(Boolean) : []
+  if (never.length > 0) {
+    dishonest.push(name)
+    lines.push(`    ${never.length} orders that nobody could give, the first in tick ${never[0]}`)
+  }
   const first = result.differences[0]
   let writer: string | undefined
   if (first && result.tick !== null && result.tick >= 0) {
@@ -231,7 +241,7 @@ const all = Object.values(results)
 const whole = all.filter((result) => result.field === null && result.failure === null).length
 console.log(
   `${whole} of ${names.length} ${names.every((name) => name.endsWith('.txt')) ? 'plays agree to their last tick' : `missions agree for all ${values.ticks} ticks`}, ${all.filter((result) => result.failure).length} failed, ` +
-    `${((performance.now() - started) / 1000).toFixed(0)} s`,
+    `${dishonest.length > 0 ? `${dishonest.length} hold orders that nobody could give (${dishonest.sort().join(' ')}), ` : ''}${((performance.now() - started) / 1000).toFixed(0)} s`,
 )
 if (values.out) {
   const sorted = Object.fromEntries(Object.keys(results).sort().map((name) => [name, results[name]!]))
@@ -240,4 +250,4 @@ if (values.out) {
   const file: Results = { date: new Date().toISOString().slice(0, 10), ticks, seed, difficulty, ...(player && { player }), missions: sorted }
   writeFileSync(values.out, `${JSON.stringify(file, null, 1)}\n`)
 }
-process.exitCode = names.length > 0 && whole === names.length ? 0 : 1
+process.exitCode = names.length > 0 && whole === names.length && dishonest.length === 0 ? 0 : 1
