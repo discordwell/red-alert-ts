@@ -18,13 +18,10 @@
 
 // Translated to TypeScript and changed: TAB.CPP and its header. The tabs are drawn on the browser's side, which clears IsToRedraw_Tab.
 
-import { MOUSE_NORMAL, CDTimerClass, CreditClass, G, Map, Queue_Options, SidebarClass, Untranslated, type Ref } from './all.ts'
+import { KN_LMOUSE, KN_NONE, MOUSE_NORMAL, CDTimerClass, CreditClass, G, Map, Queue_Options, SidebarClass, Untranslated, type Ref } from './all.ts'
 
 const EVA_WIDTH = 80
 const TAB_HEIGHT = 8
-
-const KN_NONE = 0
-const KN_LMOUSE = 1
 
 /** The factor from the coordinates of 320 by 200 to those of 640 by 400. */
 const RESFACTOR = 2
