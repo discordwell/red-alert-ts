@@ -577,6 +577,25 @@ index 52df0a7..f396a3b 100644
  			int Value;						// Usually a waypoint number.
  		} Data;
  };
+diff --git a/RA/techno.cpp b/RA/techno.cpp
+index f0a8bc9..3e9c890 100644
+--- a/RA/techno.cpp
++++ b/RA/techno.cpp
+@@ -2340,6 +2340,14 @@ void TechnoClass::AI(void)
+ 		Mark(MARK_CHANGE_REDRAW);
+ 	}
+ 
++	/*
++	**	What was sold while it stood in the way was aimed at again just before it went. Without this, the next look at its armor crashes.
++	*/
++	if (Is_Target_Object(TarCom) && As_Object(TarCom) == NULL) {
++		Detach(TarCom, true);
++		if (!IsActive) return;
++	}
++
+ 	CargoClass::AI();
+ 	RadioClass::AI();
+ 
 diff --git a/RA/tevent.h b/RA/tevent.h
 index 63dcf9e..3067866 100644
 --- a/RA/tevent.h

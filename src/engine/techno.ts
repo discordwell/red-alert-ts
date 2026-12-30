@@ -1271,6 +1271,12 @@ export abstract class TechnoClass extends RadioClass {
       this.Mark(MARK_CHANGE_REDRAW)
     }
 
+    // Not in the C++, which crashes: what was sold while it stood in the way was aimed at again just before it went
+    if (Is_Target_Object(this.TarCom) && As_Object(this.TarCom) === null) {
+      this.Detach_Target_Bool(this.TarCom, true)
+      if (!this.IsActive) return
+    }
+
     this.Cargo.AI()
     super.AI()
 
