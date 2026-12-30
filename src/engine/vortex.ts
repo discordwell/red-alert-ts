@@ -453,7 +453,7 @@ export class ChronalVortexClass {
   }
 
   /** Flags the cells under the vortex to redraw. */
-  private Set_Redraw(): void {
+  Set_Redraw(): void {
     if (this.Active) {
       const xc = Coord_XCell(this.Position)
       const yc = Coord_YCell(this.Position)
