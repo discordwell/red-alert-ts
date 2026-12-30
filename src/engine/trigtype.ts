@@ -18,68 +18,47 @@
 
 // Translated to TypeScript and changed: TRIGTYPE.CPP and its header.
 
-import { AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerClass, Untranslated, TriggerTypes } from './all.ts'
+import {
+  AbstractTypeClass, CCINIClass, TActionClass, TEventClass, TriggerTokens, G, TriggerTypes, Attaches_To, Build_Target,
+  HOUSE_SPAIN, MULTI_ONLY, RTTI_TRIGGERTYPE, TriggerTypeClass_VOLATILE, TXT_NONE,
+} from './all.ts'
 
 export class TriggerTypeClass extends AbstractTypeClass {
   IsActive: boolean = false
+
+  /*
+  **	This flag controls whether the trigger destroys itself after it goes
+  **	off.
+  **	0 = trigger destroys itself immediately after going off, and removes
+  **	    itself from all objects it's attached to
+  **	1 = trigger is "Semi-Persistent"; it maintains a count of all objects
+  **	    it's attached to, and only actually "springs" after its been
+  **		 triggered from all the objects; then, it removes itself.
+  **	2 = trigger is Fully Persistent; it just won't go away.
+  */
   IsPersistant: number = 0
+
+  /*
+  **	For house-specific events, this is the house for that event.
+  */
   House: number = 0
+
+  /*
+  **	Each trigger must have an event which activates it. This is the event that is
+  **	used to activate this trigger.
+  */
   Event1: TEventClass = new TEventClass()
   Event2: TEventClass = new TEventClass()
   EventControl: number = 0
+
+  /*
+  **	This is the action to perform when the trigger event occurs.
+  */
   Action1: TActionClass = new TActionClass()
   Action2: TActionClass = new TActionClass()
   ActionControl: number = 0
 
-  static Init(): void {
-    throw new Untranslated('TriggerTypeClass::Init')
-  }
-
-  static Read_INI(_ini: CCINIClass): void {
-    throw new Untranslated('TriggerTypeClass::Read_INI')
-  }
-
-  Fill_In(_name: string, _entry: string): void {
-    throw new Untranslated('TriggerTypeClass::Fill_In')
-  }
-
-  Build_INI_Entry(_buf: string): void {
-    throw new Untranslated('TriggerTypeClass::Build_INI_Entry')
-  }
-
-  static INI_Name(): string {
-    throw new Untranslated('TriggerTypeClass::INI_Name')
-  }
-
-  Create_One_Of(): TriggerClass | null {
-    throw new Untranslated('TriggerTypeClass::Create_One_Of')
-  }
-
-  Destroy_All_Of(): void {
-    throw new Untranslated('TriggerTypeClass::Destroy_All_Of')
-  }
-
-  Detach_Target_Bool(_target: number, _all?: boolean): void {
-    throw new Untranslated('TriggerTypeClass::Detach')
-  }
-
-  Attaches_To(): number {
-    throw new Untranslated('TriggerTypeClass::Attaches_To')
-  }
-
-  override As_Target(): number {
-    throw new Untranslated('TriggerTypeClass::As_Target')
-  }
-
-  static From_Name(_name: string): TriggerTypeClass | null {
-    throw new Untranslated('TriggerTypeClass::From_Name')
-  }
-
-  Draw_It(_index: number, _x: number, _y: number, _width: number, _height: number, _selected: boolean, _flags: number): void {
-    throw new Untranslated('TriggerTypeClass::Draw_It')
-  }
-
-  /** C++ new: null when the heap is full. The C++ then does not evaluate the arguments: where one draws a random number, the caller asks TriggerTypes.Avail() first. */
+  /** C++ new: null when the heap is full. */
   static New(): TriggerTypeClass | null {
     const object = TriggerTypes.Allocate()
     if (object === null) return null
@@ -95,11 +74,124 @@ export class TriggerTypeClass extends AbstractTypeClass {
     TriggerTypes.Free(this)
   }
 
+  /** The events and actions are new already: Allocate made them. */
   Construct_TriggerType(): void {
-    throw new Untranslated('TriggerTypeClass::TriggerTypeClass')
+    this.Construct_AbstractType(RTTI_TRIGGERTYPE, TriggerTypes.ID(this), TXT_NONE, 'x')
+    this.IsPersistant = TriggerTypeClass_VOLATILE
+    this.House = HOUSE_SPAIN
+    this.EventControl = MULTI_ONLY
+    this.ActionControl = MULTI_ONLY
   }
 
   Destruct_TriggerType(): void {
-    throw new Untranslated('TriggerTypeClass::~TriggerTypeClass')
+    this.Destruct_AbstractType()
+  }
+
+  override As_Target(): number {
+    return Build_Target(RTTI_TRIGGERTYPE, this.ID)
+  }
+
+  Detach_Target_Bool(target: number, _all: boolean = true): void {
+    this.Action1.Detach_Target(target)
+    this.Action2.Detach_Target(target)
+  }
+
+  /** What a trigger of this type can be attached to: ATTACH_ bits. */
+  Attaches_To(): number {
+    let attach = Attaches_To(this.Event1.Event)
+
+    if (this.EventControl !== MULTI_ONLY) {
+      attach = attach | Attaches_To(this.Event2.Event)
+    }
+    return attach
+  }
+
+  static Read_INI(ini: CCINIClass): void {
+    const len = ini.Entry_Count(TriggerTypeClass.INI_Name())
+    for (let index = 0; index < len; index++) {
+      const entry = ini.Get_Entry(TriggerTypeClass.INI_Name(), index)!
+
+      /*
+      **	Create a new trigger.
+      */
+      const trigger = TriggerTypeClass.New()!
+
+      /*
+      **	Get the trigger entry.
+      */
+      const buf = ini.Get_String(TriggerTypeClass.INI_Name(), entry, null, 128)
+
+      /*
+      **	Fill in the trigger.
+      */
+      trigger.Fill_In(entry, buf)
+    }
+
+    if (G.NewINIFormat < 2) {
+      /*
+      **	Fix up the self-referential trigger pointers.
+      */
+      for (let trig_index = 0; trig_index < TriggerTypes.Count(); trig_index++) {
+        const trigger = TriggerTypes.Ptr(trig_index)
+
+        for (const action of [trigger.Action1, trigger.Action2]) {
+          if (action.TriggerName !== null) {
+            action.Trigger = TriggerTypeClass.From_Name(action.TriggerName)?.ID ?? -1
+            action.TriggerName = null
+          }
+        }
+      }
+    }
+  }
+
+  /** Takes its name and values from an entry of the INI file. */
+  Fill_In(name: string, entry: string): void {
+    /*
+    **	Set its name.
+    */
+    this.Set_Name(name)
+
+    const tokens = new TriggerTokens(entry)
+    this.IsPersistant = tokens.Int()
+    this.House = (tokens.Int() << 24) >> 24
+    this.EventControl = tokens.Int()
+    this.ActionControl = tokens.Int()
+
+    this.Event1.Read_INI(tokens)
+    this.Event2.Read_INI(tokens)
+    this.Action1.Read_INI(tokens)
+    this.Action2.Read_INI(tokens)
+  }
+
+  /** Its entry for the INI file. The C++ writes it into a buffer. */
+  Build_INI_Entry(): string {
+    /*
+    **	Build the root portion of the trigger event.
+    */
+    const root = `${this.IsPersistant},${this.House},${this.EventControl},${this.ActionControl}`
+
+    /*
+    **	Append the event and action values.
+    */
+    return [root, this.Event1.Build_INI_Entry(), this.Event2.Build_INI_Entry(), this.Action1.Build_INI_Entry(), this.Action2.Build_INI_Entry()].join(',')
+  }
+
+  static INI_Name(): string {
+    return 'Trigs'
+  }
+
+  static Init(): void {
+    TriggerTypes.Free_All()
+  }
+
+  static From_Name(name: string | null): TriggerTypeClass | null {
+    if (name !== null) {
+      for (let index = 0; index < TriggerTypes.Count(); index++) {
+        if (TriggerTypes.Ptr(index).Name().toLowerCase() === name.toLowerCase()) {
+          return TriggerTypes.Ptr(index)
+        }
+      }
+    }
+    return null
   }
 }
