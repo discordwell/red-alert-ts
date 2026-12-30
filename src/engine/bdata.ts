@@ -36,7 +36,7 @@ import {
   TXT_FORWARD_COM, TXT_GAP_GENERATOR, TXT_HELIPAD, TXT_HOSPITAL, TXT_IRON_CURTAIN, TXT_KENNEL, TXT_MSLO, TXT_NONE, TXT_PILLBOX, TXT_POWER, TXT_PUMP, TXT_REFINERY, TXT_SAM, TXT_SANDBAG_WALL,
   TXT_SHIP_YARD, TXT_SOVIET_TECH, TXT_STORAGE, TXT_SUB_PEN, TXT_TESLA, TXT_TURRET, TXT_WEAPON_FACTORY, TXT_WOOD_WALL, UNIT_HARVESTER,
   AircraftTypeClass, AnimControlType, BuildingClass, BuildingTypes, CCINIClass, G, HouseClass, HouseTypes, Houses, Map, ObjectClass, Retrieve, Rule, SmudgeTypeClass, TechnoTypeClass, Theaters, UnitTypeClass,
-  CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Cell_Coord, Coord_Whole, ICON_PIXEL_H, ICON_PIXEL_W, Int_Times_Fixed, Target_Legal, XYP_Coord, XY_Coord, type FootClass, type Ref,
+  CELL_LEPTON_H, CELL_LEPTON_W, CELL_PIXEL_H, CELL_PIXEL_W, Coord_Whole, ICON_PIXEL_H, ICON_PIXEL_W, Int_Times_Fixed, Target_Legal, XYP_Coord, XY_Coord, type FootClass, type Ref,
 } from './all.ts'
 import { Get_Build_Frame_Count } from '../formats/keyframe.ts'
 
@@ -354,12 +354,6 @@ export class BuildingTypeClass extends TechnoTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_BuildingType()
-    BuildingTypes.Free(this)
-  }
-
   Construct_BuildingType(
     type: number, name: number, ininame: string, foundation: number, exitpoint: number, remap: number, verticaloffset: number, primaryoffset: number, primarylateral: number,
     is_fake: boolean, is_regulated: boolean, is_nominal: boolean, is_wall: boolean, is_simpledamage: boolean, is_stealthy: boolean, is_selectable: boolean, is_legal_target: boolean,
@@ -397,10 +391,6 @@ export class BuildingTypeClass extends TechnoTypeClass {
 
     // BSTATE_FULL is left out. It keeps a count of 0.
     for (const state of [BSTATE_CONSTRUCTION, BSTATE_IDLE, BSTATE_ACTIVE, BSTATE_AUX1, BSTATE_AUX2]) this.Init_Anim(state, 0, 1, 0)
-  }
-
-  Destruct_BuildingType(): void {
-    this.Destruct_TechnoType()
   }
 
   /** Makes all building types. To be called only once. */
@@ -466,14 +456,6 @@ export class BuildingTypeClass extends TechnoTypeClass {
       }
     }
     return STRUCT_NONE
-  }
-
-  override Create_And_Place(cell: number, house: number): boolean {
-    const ptr = BuildingClass.New(this.Type, house)
-    if (ptr !== null) {
-      return ptr.Unlimbo(Cell_Coord(cell), DIR_N)
-    }
-    return false
   }
 
   override Create_One_Of(house: HouseClass | null): ObjectClass | null {

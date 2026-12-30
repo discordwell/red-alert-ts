@@ -39,11 +39,6 @@ export class WarheadTypeClass {
     return object
   }
 
-  Delete(): void {
-    this.Destruct_WarheadType()
-    Warheads.Free(this)
-  }
-
   Construct_WarheadType(name: string): void {
     this.ID = Warheads.ID(this)
     this.IniName = name
@@ -58,8 +53,6 @@ export class WarheadTypeClass {
       this.Modifier[armor] = fixed(1)
     }
   }
-
-  Destruct_WarheadType(): void {}
 
   Name(): string {
     return this.IniName

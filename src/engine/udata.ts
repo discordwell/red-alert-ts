@@ -19,13 +19,13 @@
 // Translated to TypeScript and changed: UDATA.CPP, and UnitTypeClass of TYPE.H.
 
 import {
-  ANIM_ANT_DEATH, ANIM_ART_EXP1, ANIM_FBALL1, ANIM_FRAG1, DIR_MAX, DIR_N, MISSION_GUARD, MISSION_HARVEST, MISSION_HUNT, MZONE_CRUSHER, REMAP_ALTERNATE,
+  ANIM_ANT_DEATH, ANIM_ART_EXP1, ANIM_FBALL1, ANIM_FRAG1, MISSION_GUARD, MISSION_HARVEST, MISSION_HUNT, MZONE_CRUSHER, REMAP_ALTERNATE,
   REMAP_NORMAL, RTTI_UNITTYPE, SPEED_TRACK, SPEED_WHEEL, TXT_APC, TXT_ARTY, TXT_CHRONOTANK, TXT_DEMOTRUCK, TXT_HARVESTER, TXT_HTANK, TXT_JEEP, TXT_LTANK,
   TXT_MAD, TXT_MCV, TXT_MGG, TXT_MINE_LAYER, TXT_MRJ, TXT_MTANK, TXT_MTANK2, TXT_NONE, TXT_PHASETRANSPORT, TXT_TESLATANK, TXT_TRUCK, TXT_V2_LAUNCHER,
   UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_CHRONOTANK, UNIT_COUNT, UNIT_DEMOTRUCK, UNIT_FIRST, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP,
   UNIT_LTANK, UNIT_MAD, UNIT_MCV, UNIT_MGG, UNIT_MINELAYER, UNIT_MRJ, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_PHASE, UNIT_TESLATANK, UNIT_TRUCK,
   UNIT_V2_LAUNCHER,
-  CCINIClass, Cell_Coord, Dir_To_32, HouseClass, HouseTypes, ObjectClass, Random_Pick, TechnoTypeClass, UnitClass, UnitTypes,
+  CCINIClass, Dir_To_32, HouseClass, HouseTypes, ObjectClass, TechnoTypeClass, UnitClass, UnitTypes,
   type AnimType, type MissionType, type Ref, type RemapType, type UnitType,
 } from './all.ts'
 import { Get_Build_Frame_Height, Get_Build_Frame_Width } from '../formats/keyframe.ts'
@@ -256,12 +256,6 @@ export class UnitTypeClass extends TechnoTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_UnitType()
-    UnitTypes.Free(this)
-  }
-
   Construct_UnitType(
     type: UnitType, name: number, ininame: string, exp: AnimType, remap: RemapType,
     verticaloffset: number, primaryoffset: number, primarylateral: number, secondaryoffset: number, secondarylateral: number,
@@ -315,10 +309,6 @@ export class UnitTypeClass extends TechnoTypeClass {
     **	Forced unit overrides from the default.
     */
     this.Speed = SPEED_WHEEL
-  }
-
-  Destruct_UnitType(): void {
-    this.Destruct_TechnoType()
   }
 
   static Init_Heap(): void {
@@ -405,14 +395,6 @@ export class UnitTypeClass extends TechnoTypeClass {
     width.Value = Math.min(width.Value, 48)
     height.Value = this.MaxSize - ((this.MaxSize / 4) | 0)
     height.Value = Math.min(height.Value, 48)
-  }
-
-  override Create_And_Place(cell: number, house: number): boolean {
-    const unit = UnitClass.New(this.Type, house)
-    if (unit !== null) {
-      return unit.Unlimbo(Cell_Coord(cell), Random_Pick(DIR_N, DIR_MAX))
-    }
-    return false
   }
 
   override Create_One_Of(house: HouseClass | null): ObjectClass | null {

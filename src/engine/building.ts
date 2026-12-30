@@ -42,7 +42,7 @@ import {
   STRUCT_SUB_PEN, STRUCT_TENT, STRUCT_TESLA, STRUCT_WEAP, STRUCT_WOOD_WALL, TARGET_NONE, THREAT_BUILDINGS, THREAT_NORMAL, THREAT_RANGE,
   TICKS_PER_MINUTE, TICKS_PER_SECOND, UNIT_COUNT, UNIT_FIRST, UNIT_HARVESTER, UNIT_MCV, UNIT_MINELAYER, VESSEL_COUNT, VESSEL_FIRST, VOC_CASHTURN,
   VOC_CLICK, VOC_CONSTRUCTION, VOC_CRUMBLE, VOC_KABOOM1, VOC_KABOOM22, VOC_NONE, VOC_SCOLD, VOC_TESLA_POWER_UP, VOX_ABOMB_LAUNCH, VOX_NO_CASH,
-  VOX_PRIMARY_SELECTED, VOX_REPAIRING, VOX_STRUCTURE_DESTROYED, VOX_STRUCTURE_SOLD, VOX_UNIT_REPAIRED, VOX_UNIT_SOLD, WARHEAD_AP, WARHEAD_FIRE,
+  VOX_PRIMARY_SELECTED, VOX_REPAIRING, VOX_STRUCTURE_SOLD, VOX_UNIT_REPAIRED, VOX_UNIT_SOLD, WARHEAD_AP, WARHEAD_FIRE,
   WARHEAD_HE, WARHEAD_NUKE, _1_2, Adjacent_Cell, Adjacent_Coord, AircraftClass, AircraftTypeClass, AircraftTypes, AnimClass, Anims, As_Aircraft,
   As_Animation, As_Coord, As_Object, As_Target_Cell, As_Techno, Base, BaseNodeClass, BuildingTypeClass, BuildingTypes, Buildings, BulletClass,
   CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Coord_Add, Coord_Cell, Coord_Move, Coord_Scatter, Coord_Snap, Dir_Facing, Dir_To_32, Direction, Distance,
@@ -3056,12 +3056,6 @@ export class BuildingClass extends TechnoClass {
   /** The number of "full" pips to display for the building. */
   override Pip_Count(): number {
     return Int_Times_Fixed(BuildingTypes.Raw_Ptr(this.Class).Max_Pips(), Houses.Raw_Ptr(this.House).Tiberium_Fraction())
-  }
-
-  override Death_Announcement(source: TechnoClass | null = null): void {
-    if (source !== null && Houses.Raw_Ptr(this.House).IsPlayerControl) {
-      Speak(VOX_STRUCTURE_DESTROYED)
-    }
   }
 
   /** The facing of the turret, or the direction to the target for a building that has a weapon without a turret (e.g., guard tower). */

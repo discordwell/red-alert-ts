@@ -19,10 +19,10 @@
 // Translated to TypeScript and changed: VDATA.CPP, and VesselTypeClass of TYPE.H.
 
 import {
-  ANIM_FBALL1, DIR_MAX, DIR_N, DIR_S, MAP_CELL_W, MISSION_GUARD, REFRESH_EOL, REMAP_NORMAL, RTTI_VESSELTYPE, SPEED_FLOAT, TXT_CA, TXT_CARRIER, TXT_DD,
+  ANIM_FBALL1, DIR_S, MAP_CELL_W, MISSION_GUARD, REFRESH_EOL, REMAP_NORMAL, RTTI_VESSELTYPE, SPEED_FLOAT, TXT_CA, TXT_CARRIER, TXT_DD,
   TXT_MISSILESUB, TXT_PT, TXT_SS, TXT_TRANSPORT, VESSEL_CA, VESSEL_CARRIER, VESSEL_COUNT, VESSEL_DD, VESSEL_FIRST, VESSEL_MISSILESUB, VESSEL_NONE,
   VESSEL_PT, VESSEL_SS, VESSEL_TRANSPORT,
-  Cell_Coord, HouseClass, HouseTypes, Normal_Move_Point, ObjectClass, Random_Pick, TechnoTypeClass, VesselClass, VesselTypes, XY_Coord,
+  HouseClass, HouseTypes, Normal_Move_Point, ObjectClass, TechnoTypeClass, VesselClass, VesselTypes, XY_Coord,
   type AnimType, type Ref, type VesselType,
 } from './all.ts'
 import { MixFileClass } from '../formats/mixfile.ts'
@@ -115,12 +115,6 @@ export class VesselTypeClass extends TechnoTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_VesselType()
-    VesselTypes.Free(this)
-  }
-
   Construct_VesselType(
     type: VesselType, name: number, ininame: string, exp: AnimType,
     verticaloffset: number, primaryoffset: number, primarylateral: number, secondaryoffset: number, secondarylateral: number,
@@ -164,10 +158,6 @@ export class VesselTypeClass extends TechnoTypeClass {
     this.IsCrew = false
     this.Speed = SPEED_FLOAT
     this.IsScanner = true
-  }
-
-  Destruct_VesselType(): void {
-    this.Destruct_TechnoType()
   }
 
   static Init_Heap(): void {
@@ -223,14 +213,6 @@ export class VesselTypeClass extends TechnoTypeClass {
   override Dimensions(width: Ref<number>, height: Ref<number>): void {
     width.Value = 48
     height.Value = 48
-  }
-
-  override Create_And_Place(cell: number, house: number): boolean {
-    const unit = VesselClass.New(this.Type, house)
-    if (unit !== null) {
-      return unit.Unlimbo(Cell_Coord(cell), Random_Pick(DIR_N, DIR_MAX))
-    }
-    return false
   }
 
   override Create_One_Of(house: HouseClass | null): ObjectClass | null {

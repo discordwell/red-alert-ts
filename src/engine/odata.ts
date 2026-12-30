@@ -124,10 +124,6 @@ export class OverlayTypeClass extends ObjectTypeClass {
     return icon === null ? null : icon.subarray(data * 9 + 2)
   }
 
-  override Create_And_Place(cell: number, _house?: number): boolean {
-    return OverlayClass.New(this.Type, cell) !== null
-  }
-
   override Create_One_Of(_house: HouseClass | null): ObjectClass | null {
     return OverlayClass.New(this.Type, -1)
   }

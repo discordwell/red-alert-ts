@@ -51,11 +51,6 @@ export class BulletTypeClass extends ObjectTypeClass {
     return object
   }
 
-  Delete(): void {
-    this.Destruct_BulletType()
-    BulletTypes.Free(this)
-  }
-
   Construct_BulletType(name: string): void {
     this.Construct_ObjectType(RTTI_BULLETTYPE, BulletTypes.ID(this), true, true, false, false, true, true, false, TXT_NONE, name)
     this.IsHigh = false
@@ -81,8 +76,6 @@ export class BulletTypeClass extends ObjectTypeClass {
     this.Arming = 0
     this.Tumble = 0
   }
-
-  Destruct_BulletType(): void {}
 
   /** In the order of BulletType, since the place in the heap is also the number of the type. */
   static Init_Heap(): void {
@@ -149,10 +142,6 @@ export class BulletTypeClass extends ObjectTypeClass {
       this.GraphicName = ini.Get_String(this.Name(), 'Image', 'none', 256)
       return true
     }
-    return false
-  }
-
-  override Create_And_Place(_cell: number, _house?: number): boolean {
     return false
   }
 

@@ -72,8 +72,8 @@ export class CreditClass {
     }
   }
 
-  AI(forced = false): void {
-    if (!forced && Frame === CreditClass.Last) return
+  AI(): void {
+    if (Frame === CreditClass.Last) return
     CreditClass.Last = Frame
 
     this.Credits = G.PlayerPtr!.Available_Money()
@@ -87,30 +87,25 @@ export class CreditClass {
 
     if (this.Current === this.Credits) return
 
-    if (forced) {
-      this.IsAudible = false
-      this.Current = this.Credits
+    if (this.Countdown) this.Countdown--
+    if (this.Countdown) return
+
+    let adder = (this.Credits - this.Current) | 0
+
+    if (adder > 0) {
+      this.Countdown = 1
     } else {
-      if (this.Countdown) this.Countdown--
-      if (this.Countdown) return
+      this.Countdown = 3
+    }
 
-      let adder = (this.Credits - this.Current) | 0
-
-      if (adder > 0) {
-        this.Countdown = 1
-      } else {
-        this.Countdown = 3
-      }
-
-      adder = Math.abs(adder)
-      adder >>= 3
-      adder = Math.min(Math.max(adder, 1), 71 + 72)
-      if (this.Current > this.Credits) adder = -adder
-      this.Current += adder
-      if (this.Current - adder !== this.Current) {
-        this.IsAudible = true
-        this.IsUp = adder > 0
-      }
+    adder = Math.abs(adder)
+    adder >>= 3
+    adder = Math.min(Math.max(adder, 1), 71 + 72)
+    if (this.Current > this.Credits) adder = -adder
+    this.Current += adder
+    if (this.Current - adder !== this.Current) {
+      this.IsAudible = true
+      this.IsUp = adder > 0
     }
     this.IsToRedraw = true
     Map.Flag_To_Redraw(false)

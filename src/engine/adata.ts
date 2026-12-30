@@ -183,11 +183,6 @@ export class AnimTypeClass extends ObjectTypeClass {
     return object
   }
 
-  /** C++ delete. The destructor does nothing. */
-  Delete(): void {
-    AnimTypes.Free(this)
-  }
-
   Construct_AnimType(
     anim: number, name: string, size: number, biggest: number, istheater: boolean, isnormal: boolean, iswhitetrans: boolean, isscorcher: boolean,
     iscrater: boolean, issticky: boolean, ground: boolean, istrans: boolean, isflame: boolean, damage: fixed, delaytime: number, start: number,
@@ -250,10 +245,6 @@ export class AnimTypeClass extends ObjectTypeClass {
 
   static As_Reference(type: number): AnimTypeClass {
     return AnimTypes.Ptr(type)
-  }
-
-  override Create_And_Place(_cell: number, _house?: number): boolean {
-    return false
   }
 
   override Create_One_Of(_house: HouseClass | null): ObjectClass | null {

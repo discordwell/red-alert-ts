@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: SDATA.CPP and its header.
 
 import {
-  Cell_Coord, G, HouseClass, MAP_CELL_W, ObjectClass, ObjectTypeClass, REFRESH_EOL, Retrieve, RTTI_SMUDGETYPE, SMUDGE_BIB1, SMUDGE_BIB2, SMUDGE_BIB3,
+  G, HouseClass, MAP_CELL_W, ObjectClass, ObjectTypeClass, REFRESH_EOL, Retrieve, RTTI_SMUDGETYPE, SMUDGE_BIB1, SMUDGE_BIB2, SMUDGE_BIB3,
   SMUDGE_COUNT, SMUDGE_CRATER1, SMUDGE_CRATER2, SMUDGE_CRATER3, SMUDGE_CRATER4, SMUDGE_CRATER5, SMUDGE_CRATER6, SMUDGE_FIRST, SMUDGE_NONE,
   SMUDGE_SCORCH1, SMUDGE_SCORCH2, SMUDGE_SCORCH3, SMUDGE_SCORCH4, SMUDGE_SCORCH5, SMUDGE_SCORCH6, SmudgeClass, SmudgeTypes, Theaters, TXT_BIB,
   TXT_CRATER, TXT_SCORCH, Untranslated,
@@ -106,10 +106,6 @@ export class SmudgeTypeClass extends ObjectTypeClass {
         smudge.ImageData = Retrieve(`${smudge.IniName}.${Theaters[theater]!.Suffix}`)
       }
     }
-  }
-
-  override Create_And_Place(cell: number, _house?: number): boolean {
-    return SmudgeClass.New(this.Type, Cell_Coord(cell)) !== null
   }
 
   override Create_One_Of(_house: HouseClass | null): ObjectClass | null {

@@ -3005,5 +3005,4 @@ export abstract class TechnoClass extends RadioClass {
     }
   }
 
-  abstract Death_Announcement(source?: TechnoClass | null): void
 }

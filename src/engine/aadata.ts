@@ -118,12 +118,6 @@ export class AircraftTypeClass extends TechnoTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_AircraftType()
-    AircraftTypes.Free(this)
-  }
-
   Construct_AircraftType(
     airtype: AircraftType, name: number, ininame: string,
     verticaloffset: number, primaryoffset: number, primarylateral: number,
@@ -168,10 +162,6 @@ export class AircraftTypeClass extends TechnoTypeClass {
     **	Forced aircraft overrides from the default.
     */
     this.Speed = SPEED_WINGED
-  }
-
-  Destruct_AircraftType(): void {
-    this.Destruct_TechnoType()
   }
 
   static Init_Heap(): void {
@@ -229,10 +219,6 @@ export class AircraftTypeClass extends TechnoTypeClass {
       width.Value = 21
       height.Value = 20
     }
-  }
-
-  override Create_And_Place(_cell: number, _house: number): boolean {
-    return false
   }
 
   override Create_One_Of(house: HouseClass | null): ObjectClass | null {

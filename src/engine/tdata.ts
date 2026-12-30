@@ -151,10 +151,6 @@ export class TerrainTypeClass extends ObjectTypeClass {
     return TERRAIN_NONE
   }
 
-  override Create_And_Place(cell: number, _house: number): boolean {
-    return TerrainClass.New(this.Type, cell) !== null
-  }
-
   override Create_One_Of(_house: HouseClass | null): ObjectClass | null {
     return TerrainClass.New(this.Type, -1)
   }

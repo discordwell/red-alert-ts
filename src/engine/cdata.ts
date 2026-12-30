@@ -156,13 +156,6 @@ export class TemplateTypeClass extends ObjectTypeClass {
     }
   }
 
-  override Create_And_Place(cell: number, _house?: number): boolean {
-    if (TemplateClass.New(this.Type, cell) !== null) {
-      return true
-    }
-    return false
-  }
-
   override Create_One_Of(_house: HouseClass | null): ObjectClass | null {
     return TemplateClass.New(this.Type, -1)
   }

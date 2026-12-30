@@ -47,11 +47,6 @@ export class HouseTypeClass extends AbstractTypeClass {
     return object
   }
 
-  Delete(): void {
-    this.Destruct_HouseType()
-    HouseTypes.Free(this)
-  }
-
   Construct_HouseType(house: number, ini: string, fullname: number, ext: string, lemon: number, remapcolor: number, prefix: number): void {
     this.Construct_AbstractType(RTTI_HOUSETYPE, house, fullname, ini)
     this.House = house
@@ -67,8 +62,6 @@ export class HouseTypeClass extends AbstractTypeClass {
     this.BuildSpeedBias = fixed(1)
     this.Suffix = ext.slice(0, 3)
   }
-
-  Destruct_HouseType(): void {}
 
   Remap_Table(): unknown {
     throw new Untranslated('HouseTypeClass::Remap_Table')

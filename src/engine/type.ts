@@ -122,8 +122,6 @@ export abstract class ObjectTypeClass extends AbstractTypeClass {
     this.RadarIcon = null
   }
 
-  Destruct_ObjectType(): void {}
-
   static One_Time(): void {
     ObjectTypeClass.SelectShapes = Retrieve('SELECT.SHP')
     ObjectTypeClass.PipShapes = Retrieve('PIPS.SHP')
@@ -146,8 +144,6 @@ export abstract class ObjectTypeClass extends AbstractTypeClass {
     width.Value = 10
     height.Value = 10
   }
-
-  abstract Create_And_Place(cell: number, house?: number): boolean
 
   Cost_Of(): number {
     return 0
@@ -337,8 +333,6 @@ export abstract class TechnoTypeClass extends ObjectTypeClass {
     this.SecondaryLateral = secondarylateral
     this.Points = 0
   }
-
-  Destruct_TechnoType(): void {}
 
   Is_Two_Shooter(): boolean {
     return this.PrimaryWeapon !== null && (this.PrimaryWeapon === this.SecondaryWeapon || this.PrimaryWeapon.Burst > 1)

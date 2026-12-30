@@ -1106,7 +1106,7 @@ export class FootClass extends TechnoClass {
     return threat
   }
 
-  override Death_Announcement(_source: TechnoClass | null = null): void {
+  Death_Announcement(_source: TechnoClass | null = null): void {
     if (this.IsOwnedByPlayer) {
       if (this.What_Am_I() === RTTI_VESSEL) {
         Speak(VOX_SHIP_LOST)

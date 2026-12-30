@@ -47,11 +47,6 @@ export class WeaponTypeClass {
     return object
   }
 
-  Delete(): void {
-    this.Destruct_WeaponType()
-    Weapons.Free(this)
-  }
-
   /** The C++ forgets IsTurboBoosted here. The heap has cleared it. */
   Construct_WeaponType(name: string): void {
     this.ID = Weapons.ID(this)
@@ -68,12 +63,6 @@ export class WeaponTypeClass {
     this.Range = 0
     this.Sound = VOC_NONE
     this.Anim = ANIM_NONE
-  }
-
-  Destruct_WeaponType(): void {
-    this.IniName = ''
-    this.Bullet = null
-    this.WarheadPtr = null
   }
 
   Name(): string {

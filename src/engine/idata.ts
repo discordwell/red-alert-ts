@@ -382,12 +382,6 @@ export class InfantryTypeClass extends TechnoTypeClass {
     return object
   }
 
-  /** C++ delete. */
-  Delete(): void {
-    this.Destruct_InfantryType()
-    InfantryTypes.Free(this)
-  }
-
   Construct_InfantryType(
     type: number, name: number, ininame: string, verticaloffset: number, primaryoffset: number, is_female: boolean, is_crawling: boolean, is_civilian: boolean,
     is_remap_override: boolean, is_nominal: boolean, is_theater: boolean, pip: number, control: readonly DoInfoStruct[], firelaunch: number, pronelaunch: number,
@@ -440,10 +434,6 @@ export class InfantryTypeClass extends TechnoTypeClass {
     this.Speed = SPEED_FOOT
   }
 
-  Destruct_InfantryType(): void {
-    this.Destruct_TechnoType()
-  }
-
   /** The types in the order of InfantryType, since the place in the heap is the number of the type. */
   static Init_Heap(): void {
     // type, name, ininame, verticaloffset, primaryoffset, is_female, is_crawling, is_civilian, is_remap_override, is_nominal, is_theater, pip, control,
@@ -480,7 +470,7 @@ export class InfantryTypeClass extends TechnoTypeClass {
     return InfantryClass.New(this.Type, HouseTypes.Raw_Ptr(house!.Class).House)
   }
 
-  override Create_And_Place(cell: number, house: number = HOUSE_NONE): boolean {
+  Create_And_Place(cell: number, house: number = HOUSE_NONE): boolean {
     const i = InfantryClass.New(this.Type, house)
     if (i !== null) {
       const coord = Map.Array[cell]!.Closest_Free_Spot(Cell_Coord(cell))
