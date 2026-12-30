@@ -172,6 +172,14 @@
    "function": null,
    "uncompared": []
   },
+  "SCG09EB-lost": {
+   "agrees": 31362,
+   "of": 31362,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
   "SCG10EA-lost": {
    "agrees": 1523,
    "of": 1523,
@@ -199,6 +207,14 @@
   "SCG11EB-lost": {
    "agrees": 2170,
    "of": 2170,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCG11EB-won": {
+   "agrees": 116023,
+   "of": 116023,
    "failure": null,
    "field": null,
    "function": null,
@@ -311,6 +327,14 @@
   "SCU05EA-lost": {
    "agrees": 1861,
    "of": 1861,
+   "failure": null,
+   "field": null,
+   "function": null,
+   "uncompared": []
+  },
+  "SCU05EA-won": {
+   "agrees": 36799,
+   "of": 36799,
    "failure": null,
    "field": null,
    "function": null,

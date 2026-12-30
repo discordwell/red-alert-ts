@@ -26,7 +26,7 @@ Whole missions: 0 in the older port, 42 of 42 in this one (2026-12-30).
 
 With orders: 42 of 42 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
 
-Whole plays: 17 missions are won and 39 lost by orders kept in `judge/orders`; 56 of these 56 plays agree with the original from the first tick to the last. The table says how many ticks each has.
+Whole plays: 19 missions are won and 40 lost by orders kept in `judge/orders`; 59 of these 59 plays agree with the original from the first tick to the last. The table says how many ticks each has.
 
 Not compared in the older port, because its record does not hold it: AIRCRAFT.head, AIRCRAFT.path, AIRCRAFT.speed, AIRCRAFT.status, ANIM, BUILDING.cargo, BUILDING.cloak, BUILDING.limbo, BUILDING.stage, BUILDING.state, BUILDING.status, BULLET.limbo, BULLET.type, FACTORY.special, GAME.speed, HOUSE.aircraft, HOUSE.buildings, HOUSE.center, HOUSE.infantry, HOUSE.timer, HOUSE.units, HOUSE.vessels, INFANTRY.speed, INFANTRY.status, INFANTRY.turn, TERRAIN.limbo, TERRAIN.stage, UNIT.status, VESSEL.status.
 
@@ -46,11 +46,11 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** | **all 12000** | **all 40526** | **all 72** |
 | SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** | **all 12000** | **all 40616** | **all 72** |
 | SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** | **all 12000** | - | - |
-| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** | **all 12000** | - | - |
+| SCG09EB | differs at loading: TERRAIN.strength | 1904 | **all 5000** | **all 12000** | - | **all 31362** |
 | SCG10EA | differs at loading: TERRAIN.strength | 4395 | **all 5000** | **all 12000** | - | **all 1523** |
 | SCG10EB | 33: INFANTRY.timer, `MissionClass::Commence` | 2754 | **all 5000** | **all 12000** | - | **all 199** |
 | SCG11EA | differs at loading: TERRAIN.order | 4128 | **all 5000** | **all 12000** | - | **all 2245** |
-| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | - | **all 2170** |
+| SCG11EB | differs at loading: TERRAIN.order | 4114 | **all 5000** | **all 12000** | **all 116023** | **all 2170** |
 | SCG12EA | differs at loading: TERRAIN.strength | 32 | **all 5000** | **all 12000** | - | **all 3067** |
 | SCG13EA | 112: INFANTRY.path, `InfantryClass::Movement_AI` | all 5000 | **all 5000** | **all 12000** | - | **all 887** |
 | SCG14EA | differs at loading: TERRAIN.strength | 127 | **all 5000** | **all 12000** | - | **all 154** |
@@ -60,7 +60,7 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCU03EA | differs at loading: TERRAIN.strength | 180 | **all 5000** | **all 12000** | - | **all 974** |
 | SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 29435** | **all 2588** |
 | SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** | **all 12000** | **all 28703** | **all 2461** |
-| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | - | **all 1861** |
+| SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | **all 36799** | **all 1861** |
 | SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 30731** | **all 735** |
 | SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** | **all 12000** | - | **all 498** |
 | SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** | **all 12000** | - | **all 179** |

@@ -387,7 +387,7 @@ export class General extends Player {
     if (fleet && money > (army >= 16 ? 200 : 1000)) {
       const offers = this.offers(ra.RTTI_VESSELTYPE)
       const ships = offers.filter((type) => type !== ra.VESSEL_TRANSPORT)
-      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (warships >= this.plan.escort || ships.length === 0)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
+      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (warships >= this.plan.escort || ships.length === 0 || money > 4000)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
       else if (ships.length > 0 && warships < 12) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
     }
   }
@@ -441,10 +441,21 @@ export class General extends Player {
       if (kind === 'land') for (const man of reserve) if (base.length > 0 && zoneAt(cellOf(man)) !== 0 && !base.includes(zoneAt(cellOf(man)))) this.wave.add(man)
       const out = people.filter((o) => this.wave.has(o))
       const home = people.filter((o) => !this.wave.has(o))
-      this.fight(home, threats, 40)
+      if (kind === 'sea') this.anchor(home)
+      else this.fight(home, threats, 40)
       if (kind === 'land') this.campaign(out, foes, goals)
       else if (out.length > 0) this.march(out, foes, goals)
     }
+  }
+
+  /** Ships do not go out one by one. They wait a little way off, so that the next one can leave the yard. */
+  private anchor(ships: readonly Foot[]): void {
+    const yard = this.buildings.find((b) => [ra.STRUCT_SHIP_YARD, ra.STRUCT_SUB_PEN].includes(typeOf(b).Type as never))
+    if (yard === undefined) return
+    const tight = ships.filter((ship) => apart(cellOf(ship), cellOf(yard)) < 5 && !ra.Target_Legal(ship.NavCom))
+    if (tight.length === 0) return
+    const roads = this.sea.filter((cell) => apart(cell, cellOf(yard)) >= 5 && apart(cell, cellOf(yard)) <= 9)
+    if (roads.length > 0) for (const ship of tight) this.hands.click([ship], this.dice.pick(roads))
   }
 
   /** The pieces of land where he has buildings. */
