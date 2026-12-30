@@ -28,11 +28,13 @@ after(async () => {
   server?.close()
 })
 
+const Address = (): string => `http://localhost:${(server.address() as AddressInfo).port}/`
+
 /** Starts a mission on easy with seed 1. From then on the time of the game goes by only in Play. */
-async function Start(mission: string): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 1300, height: 860 } })
+async function Start(mission: string, page?: Page): Promise<Page> {
+  page ??= await browser.newPage({ viewport: { width: 1300, height: 860 } })
   page.on('pageerror', (error) => assert.fail(error))
-  await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
+  await page.goto(Address())
   await page.selectOption('#mission', `${mission}.INI`)
   await page.selectOption('#difficulty', '0')
   await page.evaluate('Math.random = () => 0')
@@ -164,6 +166,39 @@ test('sound and colours are at the next start as the player left them', options,
   await page.waitForSelector('dialog')
   const values = ['Volume', 'Get_Brightness()', 'Get_Saturation()', 'Get_Contrast()', 'Get_Tint()'].map((name) => `Engine.Options.${name}`)
   assert.deepEqual(await page.evaluate(`[${values}].map((value) => Engine.Int_Times_Fixed(256, value))`), [10, 10, 10, 10, 10])
+  await page.close()
+})
+
+test('a closed tab has saved its game by itself', options, async () => {
+  const context = await browser.newContext({ viewport: { width: 1300, height: 860 } })
+  const page = await Start('SCG01EA', await context.newPage())
+  await page.waitForTimeout(1000) // It saves once a second at most.
+  await page.evaluate('while (Engine.Frame < 200) loop.Step()')
+  page.on('dialog', (dialog) => dialog.accept())
+  const closed = page.waitForEvent('close')
+  await page.close({ runBeforeUnload: true })
+  await closed
+
+  const other = await context.newPage()
+  await other.goto(Address())
+  await other.click('text=Load')
+  assert.match((await other.textContent('dialog:has-text("Load a game") option'))!, /Allied 1.*saved by itself/)
+  await other.evaluate('loop.Advance = () => true')
+  await other.click('dialog:has-text("Load a game") >> button:text-is("Load")')
+  await other.waitForSelector('.playing')
+  assert.equal(await other.evaluate('Engine.Frame'), 200)
+  await context.close()
+})
+
+test('a browser without room says that the game is not saved', options, async () => {
+  const page = await browser.newPage()
+  await (await page.context().newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: Address(), quotaSize: 1000 })
+  await Start('SCG01EA', page)
+  await page.keyboard.press('Escape')
+  await Pass(page, Dialog('Options'))
+  await page.click('button:text-is("Save")')
+  await page.click('dialog:has-text("Save the game") >> button:text-is("Save")')
+  await page.waitForSelector('dialog:has-text("The game is not saved")')
   await page.close()
 })
 
