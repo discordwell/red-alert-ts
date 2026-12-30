@@ -2,6 +2,7 @@
 //
 //   node judge/port.ts SCG01EA -seed 1 -difficulty 1 -ticks 5000 [-orders file] [-skirmish "ten numbers"] -data folder -record file
 //
+// With -saved "300 1000" it is saved before these ticks. Another mission is played for a while, and then the saved game goes on.
 // With -clicks it is played with mouse and keyboard: see clicks-port.ts. With -pages, -every or -pixel it also draws: see picture-port.ts.
 
 import { closeSync, openSync, writeSync } from 'node:fs'
@@ -23,8 +24,8 @@ export interface Engine {
   Sprung: string[]
 }
 
-const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'clicks', 'given', 'pages', 'every', 'pixel')
-const { record = '/dev/null', clicks, given, ...show } = rest
+const { run, data, rest } = parseRun(process.argv.slice(2), 'record', 'saved', 'clicks', 'given', 'pages', 'every', 'pixel')
+const { record = '/dev/null', saved = '', clicks, given, ...show } = rest
 
 const engine = (await import('../src/engine/index.ts')) as unknown as Partial<Engine>
 const { Start_Mission, Start_Skirmish, Main_Loop, Give_Order, Sprung } = engine
@@ -129,11 +130,20 @@ shown?.start()
 const player = clicks === undefined ? undefined : new (await import('./clicks-port.ts')).Clicks(clicks, given)
 const sprung = () => Sprung.splice(0).map((name) => `spring ${name}`)
 write(-1, sprung())
+const saves = new Set(saved.split(' ').filter(Boolean).map(Number))
 let next = 0
 for (let tick = 0; tick < run.ticks; tick++) {
+  if (saves.has(tick)) {
+    const game = ra.Save_Game()
+    Start_Mission(run.mission === 'SCU03EA' ? 'SCG05EA' : 'SCU03EA', 1 + tick, 2, data)
+    for (let i = 0; i < 100; i++) Main_Loop(() => {}, () => {})
+    ra.Load_Game(game)
+    shown?.start()
+  }
   Main_Loop(
     () => {
       player?.read()
+      shown?.begin()
       for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
     },
     () => {

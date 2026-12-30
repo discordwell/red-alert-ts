@@ -12,6 +12,7 @@
 //                                              `31 move 340 260`, `31 down 1`, `35 up 1`. The orders that come of them are compared too, and what
 //                                              the player sees and has selected
 //     --clicker 7                              clicks by chance: a player with this seed (judge/plays/clicker.ts)
+//     --saved "300 1000"                       the port saves before these ticks, plays something else, and goes on with the saved game
 //     --keep folder                            where the orders of --player and the clicks of --clicker stay
 //     --skirmish "2 0 10000 1 5 3 1 1 10 0"    skirmishes: the missions are maps, SCM01EA and so on, all if none is named (settings: see Run in
 //                                              format.ts). With "random", each map gets its own, by the seed
@@ -43,6 +44,7 @@ const { values, positionals } = parseArgs({
     clicks: { type: 'string' },
     clicker: { type: 'string' },
     keep: { type: 'string' },
+    saved: { type: 'string' },
     plays: { type: 'boolean', default: false },
     port: { type: 'string', default: 'port' },
     fault: { type: 'string' },
@@ -126,9 +128,10 @@ async function judgeRun(name: string, mission: string, options: string[], end?: 
 
   const [ours, theirs] = [join(folder, `${name}.original`), join(folder, `${name}.port`)]
   const fault = values.fault ? ['-fault', ...values.fault.split(' ')] : []
+  const saved = values.saved ? ['-saved', values.saved] : []
   const [outcome, outcomeToo] = await Promise.all([
     run(original, [mission, ...options, ...(given ? ['-given', given[0]] : []), '-record', ours]),
-    run(port, [mission, ...options, ...fault, ...(given ? ['-given', given[1]] : []), '-record', theirs]),
+    run(port, [mission, ...options, ...fault, ...saved, ...(given ? ['-given', given[1]] : []), '-record', theirs]),
   ])
   const record = text(ours)
   const result = compare(record, text(theirs))

@@ -1,0 +1,393 @@
+/*
+**	Command & Conquer Red Alert(tm)
+**	Copyright 2025 Electronic Arts Inc.
+**
+**	This program is free software: you can redistribute it and/or modify
+**	it under the terms of the GNU General Public License as published by
+**	the Free Software Foundation, either version 3 of the License, or
+**	(at your option) any later version.
+**
+**	This program is distributed in the hope that it will be useful,
+**	but WITHOUT ANY WARRANTY; without even the implied warranty of
+**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+**	GNU General Public License for more details.
+**
+**	You should have received a copy of the GNU General Public License
+**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// Translated to TypeScript and changed: SAVELOAD.CPP. The original writes its memory, object by object. This has the same effect in another way.
+//
+// Everything that all.ts exports is walked: heaps, single objects, tables, static fields of classes, and what they refer to. So a new field, class or
+// global is in a saved game without a line here. What the walk cannot write is an error of Save_Game, and test/engine/saveload.test.ts finds what it
+// cannot see: variables that a file keeps to itself.
+//
+// Some objects are always there: what exists before the first game, and the places of the heaps. A reference to one is written as its place, and
+// loading fills it where it is. All others are written where the first reference to them stands, and loading makes them anew.
+
+import { MixFileClass } from '../formats/mixfile.ts'
+import * as Engine from './all.ts'
+import { Clear_Scenario, Frame, G, Map as TheMap, Options, Scen, Set_Frame, Set_System_Ticks, SoundQueue, TFixedIHeapClass, THEATER_NONE, THEME_FIRST, THEME_NONE, Theme } from './all.ts'
+
+/** What does not belong to a game, by its place. Loading leaves it as it is. */
+export const LEFT_OUT: Readonly<Record<string, string>> = {
+  RuleINI: 'RULES.INI, which Init_Game reads',
+  AftermathINI: 'AFTRMATH.INI, which Init_Game reads',
+  LightningShapes: 'a picture, which Init_Game loads',
+  SystemStrings: 'CONQUER.ENG, which Init_Game loads',
+  FrameTimer: 'how long the last tick is shown',
+  Options: 'what the player has set, which REDALERT.INI keeps',
+  Theme: 'the song that plays',
+  SoundQueue: 'sounds that are about to start',
+  'Keyboard.MouseX': 'the mouse now', // MouseQX and MouseQY are in: an order for a special weapon looks at them.
+  'Keyboard.MouseY': 'the mouse now',
+  'Keyboard.Held': 'the keys now',
+  'Keyboard.Written': 'the keys now',
+  'Keyboard.Buffer': 'the keys now',
+  'Keyboard.Head': 'the keys now',
+  'Keyboard.Tail': 'the keys now',
+  'GadgetClass.ColorScheme': 'the colours of the buttons, which the drawing sets',
+  'G.ScreenWidth': 'the screen',
+  'G.ScreenHeight': 'the screen',
+  'G.SampleType': 'whether there is sound',
+  'G.GameInFocus': 'the window',
+  'G.SpecialDialog': 'the dialog in which the player saves or loads',
+  'Session.Scenarios': 'the maps in the data',
+}
+
+/** The variables that a file exports: another one cannot assign to them. Any that is not here or in LEFT_OUT is an error once it has changed. */
+export const VARIABLES: Readonly<Record<string, (value: number) => void>> = { Frame: Set_Frame, SystemTicks: Set_System_Ticks }
+
+/** A list starts with a word that says what it is: see Writer.Value and Reader.Value. */
+type Stored = null | boolean | number | string | Stored[] | { [key: string]: Stored }
+type Named = { [key: string]: Stored }
+
+interface SavedGame {
+  Variables: Record<string, number>
+  /** The only setting of the player that is a rule of the game. The original does not save it, and then goes on at the speed that is set now. */
+  GameSpeed: number
+  Theater: number
+  /** The MIX files that hold pictures to which the game refers, and their size. */
+  Files: Record<string, number>
+  /** The fields of each class, in the order in which its objects are written. */
+  Classes: Record<string, string[]>
+  /** What was there before the first game and has changed since: the elements of a list, or the fields of an object. */
+  Fixed: [path: string, content: Stored[] | Named][]
+  Heaps: [path: string, active: number[], places: [place: number, fields: Stored[]][]][]
+}
+
+type Heap = TFixedIHeapClass<object>
+type Fields = Record<string, unknown>
+type View = Uint8Array | Int32Array
+const Views = { Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array } as unknown as Readonly<Record<string, new (buffer: ArrayBuffer, offset: number, length: number) => View>>
+
+/** What the engine exports, as it was before the first game. */
+let Exports: Readonly<Fields> | null = null
+/** The objects that are always there, by the names that lead to them, and the reverse. Those in a heap are not among them. */
+const At = new Map<string, object>()
+const Places = new Map<object, string>()
+/** What was in them before the first game. Only those of which something is saved are here. */
+const Start = new Map<string, string>()
+const Heaps = new Map<string, Heap>()
+/** The name of a class by its prototype, and the reverse. A bundler may change `constructor.name`, but not the name of an export. */
+const Names = new Map<object, string>()
+const Classes = new Map<string, new () => object>()
+
+/** Init_Game calls this before all else. */
+export function Remember_Start(): void {
+  if (Exports !== null) return
+  Exports = { ...Engine }
+  for (const [name, value] of Object.entries(Exports)) {
+    if (typeof value !== 'function' || !value.prototype) continue
+    Names.set(value.prototype, name)
+    Classes.set(name, value as new () => object)
+  }
+  for (const [name, value] of Object.entries(Exports)) Find(value, name)
+  const writer = new Writer(new Map(), new Map())
+  for (const path of Start.keys()) Start.set(path, JSON.stringify(writer.Fixed(At.get(path)!, path)))
+}
+
+function Find(value: unknown, path: string): void {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function') || Places.has(value)) return
+  // A function without fields is no state.
+  if (typeof value === 'function' && Keys_Of(value, path).length === 0) return
+  Places.set(value, path)
+  At.set(path, value)
+  if (path in LEFT_OUT) return
+  if (value instanceof TFixedIHeapClass) {
+    Heaps.set(path, value)
+    return
+  }
+  Start.set(path, '')
+  if (ArrayBuffer.isView(value)) {
+    Places.set(value.buffer, `${path}.buffer`)
+    At.set(`${path}.buffer`, value.buffer)
+  } else {
+    for (const key of Keys_Of(value, path)) Find((value as Fields)[key], `${path}.${key}`)
+  }
+}
+
+/** The fields of an object that is always there. A class has its functions among them, which are no state. */
+const Keys_Of = (object: object, path: string): string[] =>
+  Object.keys(object).filter((key) => !(`${path}.${key}` in LEFT_OUT) && (typeof object !== 'function' || typeof (object as unknown as Fields)[key] !== 'function'))
+
+class Writer {
+  readonly Classes: SavedGame['Classes'] = {}
+  readonly Files: SavedGame['Files'] = {}
+  private readonly InHeap: ReadonlyMap<object, Stored>
+  private readonly InFile: ReadonlyMap<ArrayBufferLike, { Name: string; Size: number; Offset: number }>
+  /** The objects that are written, by the order in which that began. */
+  private readonly Written = new Map<object, number>()
+  /** The names that lead to what is being written. */
+  private readonly Path: (string | number)[] = []
+
+  constructor(in_heap: Writer['InHeap'], in_file: Writer['InFile']) {
+    this.InHeap = in_heap
+    this.InFile = in_file
+  }
+
+  private Refuse(why: string): never {
+    throw new Error(`A saved game cannot hold ${this.Path.join('.')}: ${why}. If it is no state of a game, say so in LEFT_OUT of saveload.ts`)
+  }
+
+  private Value(value: unknown, key: string | number): Stored {
+    if (value === null || typeof value === 'boolean' || typeof value === 'string') return value
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (value === undefined) return ['undefined']
+    this.Path.push(key)
+    if (typeof value !== 'object') this.Refuse(`it is ${String(value).slice(0, 80)}`)
+    const stored = this.Reference(value)
+    this.Path.pop()
+    return stored
+  }
+
+  private Reference(object: object): Stored {
+    const path = Places.get(object)
+    if (path !== undefined) return ['at', path]
+    const place = this.InHeap.get(object)
+    if (place !== undefined) return place
+    const number = this.Written.get(object)
+    if (number !== undefined) return ['again', number]
+    this.Written.set(object, this.Written.size)
+
+    if (Array.isArray(object)) return ['list', ...this.List(object)]
+    if (object instanceof ArrayBuffer) return ['bytes', ...new Uint8Array(object)]
+    if (ArrayBuffer.isView(object)) {
+      const file = this.InFile.get(object.buffer)
+      if (file !== undefined) {
+        this.Files[file.Name] = file.Size
+        return ['file', file.Name, object.byteOffset - file.Offset, object.byteLength]
+      }
+      const type = Object.keys(Views).find((name) => object instanceof Views[name]!) ?? this.Refuse('Views does not have its type')
+      return ['view', type, this.Value(object.buffer, 'buffer'), object.byteOffset, (object as View).length]
+    }
+    const prototype: object = Object.getPrototypeOf(object)
+    if (prototype === Object.prototype) return this.Named(object, Object.keys(object))
+    const name = Names.get(prototype) ?? this.Refuse('all.ts does not export its class')
+    return ['new', name, ...this.Instance(object, name)]
+  }
+
+  private List(list: readonly unknown[]): Stored[] {
+    // The names of fields come behind the numbers.
+    const last = Object.keys(list).at(-1)
+    if (last !== undefined && !(Number(last) < list.length)) this.Refuse(`it is a list with the field ${last}`)
+    return Array.from(list, (value, index) => this.Value(value, index))
+  }
+
+  private Named(object: object, keys: readonly string[]): Named {
+    return Object.fromEntries(keys.map((key) => [key, this.Value((object as Fields)[key], key)]))
+  }
+
+  private Instance(object: object, name: string): Stored[] {
+    const keys = Object.keys(object)
+    const fields = (this.Classes[name] ??= keys)
+    const odd = keys.length < fields.length ? fields[keys.length] : keys.find((key, index) => key !== fields[index])
+    if (odd !== undefined) this.Refuse(`not every ${name} has the field ${odd}`)
+    return keys.map((key) => this.Value((object as Fields)[key], key))
+  }
+
+  /** What is in an object that is always there. */
+  Fixed(object: object, path: string): Stored[] | Named {
+    this.Path.splice(0, Infinity, path)
+    if (ArrayBuffer.isView(object)) return [...(object as View)]
+    return Array.isArray(object) ? this.List(object) : this.Named(object, Keys_Of(object, path))
+  }
+
+  Place(object: object, path: string, id: number): Stored[] {
+    this.Path.splice(0, Infinity, path, id)
+    return this.Instance(object, Names.get(Object.getPrototypeOf(object))!)
+  }
+}
+
+/** The whole game as text. Load_Game takes it, in this program or in another run of it with the same data. */
+export function Save_Game(): string {
+  if (Exports === null) throw new Error('Init_Game has not run')
+  for (const [name, value] of Object.entries(Engine)) {
+    if (value !== Exports[name] && !(name in VARIABLES) && !(name in LEFT_OUT)) throw new Error(`A saved game does not hold the variable ${name}. It belongs into VARIABLES or LEFT_OUT of saveload.ts`)
+  }
+
+  const in_heap = new Map<object, Stored>()
+  for (const [path, heap] of Heaps) for (let id = 0; id < heap.Length(); id++) in_heap.set(heap.Raw_Ptr(id), ['at', path, id])
+  const in_file = new Map(MixFileClass.MixList.map((mixfile) => {
+    const data = mixfile.Content({ CRC: 0, Offset: 0, Size: mixfile.DataSize })
+    return [data.buffer, { Name: mixfile.Filename, Size: mixfile.DataSize, Offset: data.byteOffset }]
+  }))
+  const Text_Of = (object: object) => JSON.stringify(new Writer(in_heap, in_file).Place(object, '', 0))
+
+  const writer = new Writer(in_heap, in_file)
+  const variables = Object.fromEntries(Object.keys(VARIABLES).map((name) => [name, (Engine as unknown as Fields)[name] as number]))
+  const game: SavedGame = {
+    Variables: variables, GameSpeed: Options.GameSpeed, Theater: Scen.Theater, Files: writer.Files, Classes: writer.Classes, Fixed: [], Heaps: [],
+  }
+  for (const [path, start] of Start) {
+    const content = writer.Fixed(At.get(path)!, path)
+    if (JSON.stringify(content) !== start) game.Fixed.push([path, content])
+  }
+  for (const [path, heap] of Heaps) {
+    const active = heap.ActivePointers.map((object) => heap.ID(object))
+    const blank = Text_Of(Make_Blank(heap))
+    const places: [number, Stored[]][] = []
+    for (let id = 0; id < heap.Length(); id++) {
+      const object = heap.Raw_Ptr(id)
+      // An object that is gone stays in its place until the next one comes, and somebody may still look at it.
+      if (heap['FreeFlag'][id] !== 0 || Text_Of(object) !== blank) places.push([id, writer.Place(object, path, id)])
+    }
+    game.Heaps.push([path, active, places])
+  }
+  return JSON.stringify(game)
+}
+
+/** What is in a place that was never used. The heaps were made in tick 0, and a timer notes the tick in which it is made. */
+function Make_Blank(heap: Heap): object {
+  const frame = Frame
+  Set_Frame(0)
+  const blank = heap['Blank']()
+  Set_Frame(frame)
+  return blank
+}
+
+class Reader {
+  private readonly Classes: SavedGame['Classes']
+  private readonly Read: object[] = []
+
+  constructor(classes: SavedGame['Classes']) {
+    this.Classes = classes
+  }
+
+  private Note<T extends object>(object: T): T {
+    this.Read.push(object)
+    return object
+  }
+
+  private Value(stored: Stored): unknown {
+    if (stored === null || typeof stored !== 'object') return stored
+    if (!Array.isArray(stored)) return this.Named(this.Note({}), stored)
+    const [kind, first, second, third, fourth] = stored
+    switch (kind) {
+      case 'undefined':
+        return undefined
+      case 'at':
+        return second === undefined ? At.get(first as string) : Heaps.get(first as string)!.Raw_Ptr(second as number)
+      case 'again':
+        return this.Read[first as number]
+      case 'list':
+        return this.List(this.Note([]), stored.slice(1))
+      case 'bytes':
+        return this.Note(Uint8Array.from(stored.slice(1) as number[]).buffer)
+      case 'file': {
+        const mixfile = Mix_File(first as string)!
+        return this.Note(mixfile.Content({ CRC: 0, Offset: second as number, Size: third as number }))
+      }
+      case 'view': {
+        // It was numbered before its buffer.
+        const number = this.Read.push(stored) - 1
+        return (this.Read[number] = new Views[first as string]!(this.Value(second!) as ArrayBuffer, third as number, fourth as number))
+      }
+      case 'new':
+        return this.Instance(this.Note(new (Classes.get(first as string)!)()), first as string, stored.slice(2))
+      default:
+        throw new Error(`This is no saved game: ${JSON.stringify(stored).slice(0, 80)}`)
+    }
+  }
+
+  private List(list: unknown[], content: readonly Stored[]): unknown[] {
+    list.length = 0
+    for (const value of content) list.push(this.Value(value))
+    return list
+  }
+
+  private Named(object: object, content: Named): object {
+    for (const [key, value] of Object.entries(content)) (object as Fields)[key] = this.Value(value)
+    return object
+  }
+
+  Instance(object: object, name: string, content: readonly Stored[]): object {
+    for (const [index, key] of this.Classes[name]!.entries()) (object as Fields)[key] = this.Value(content[index]!)
+    return object
+  }
+
+  Fixed(object: object, content: Stored[] | Named): void {
+    if (ArrayBuffer.isView(object)) (object as View).set(content as number[])
+    else if (Array.isArray(object)) this.List(object, content as Stored[])
+    else this.Named(object, content as Named)
+  }
+}
+
+const Mix_File = (name: string): MixFileClass | undefined => MixFileClass.MixList.find(({ Filename }) => Filename === name)
+
+/** Another version of the program may have other fields. Throws if this one would leave any of them as it is. */
+function Check_Fields(name: string, now: readonly string[], then: readonly string[]): void {
+  const odd = [...now.filter((field) => !then.includes(field)), ...then.filter((field) => !now.includes(field))]
+  if (odd.length > 0) throw new Error(`This game was saved by another version of the program: ${name} differs in ${odd.join(', ')}`)
+}
+
+/** Goes on with a game that Save_Game wrote. It throws if the game does not fit this program or its data. Then the game that was running is lost. */
+export function Load_Game(text: string): void {
+  if (Exports === null) throw new Error('Init_Game has not run')
+  const game = JSON.parse(text) as SavedGame
+  for (const [name, fields] of Object.entries(game.Classes)) {
+    const made = Classes.get(name)
+    Check_Fields(name, made ? Object.keys(new made()) : [], fields)
+  }
+  Check_Fields('all.ts', Object.keys(VARIABLES), Object.keys(game.Variables))
+  for (const [path, content] of game.Fixed) {
+    const object = Start.has(path) ? At.get(path)! : {}
+    if (!Array.isArray(content)) Check_Fields(path, Keys_Of(object, path), Object.keys(content))
+    else if (ArrayBuffer.isView(object) ? (object as View).length !== content.length : !Array.isArray(object)) Check_Fields(path, [], ['its length'])
+  }
+  Check_Fields('all.ts', [...Heaps.keys()], game.Heaps.map(([path]) => path))
+
+  /*
+  **	The state that these leave is overwritten below. But the drawing clears its page and sets its window and its colours with them, and the MIX file
+  **	of the theater holds pictures to which the game refers.
+  */
+  Clear_Scenario()
+  G.LastTheater = THEATER_NONE
+  TheMap.Init_Theater(game.Theater)
+  TheMap.Activate(1)
+  for (const [name, size] of Object.entries(game.Files)) {
+    if (Mix_File(name)?.DataSize !== size) throw new Error(`This game was saved with another ${name}`)
+  }
+
+  const reader = new Reader(game.Classes)
+  const changed = new Set(game.Fixed.map(([path]) => path))
+  for (const [path, content] of Start) if (!changed.has(path)) reader.Fixed(At.get(path)!, JSON.parse(content) as Stored[] | Named)
+  for (const [path, content] of game.Fixed) reader.Fixed(At.get(path)!, content)
+  for (const [path, active, places] of game.Heaps) {
+    const heap = Heaps.get(path)!
+    for (let id = 0; id < heap.Length(); id++) Object.assign(heap.Raw_Ptr(id), Make_Blank(heap))
+    for (const [id, fields] of places) {
+      const object = heap.Raw_Ptr(id)
+      reader.Instance(object, Names.get(Object.getPrototypeOf(object))!, fields)
+    }
+    heap.ActivePointers.splice(0, Infinity, ...active.map((id) => heap.Raw_Ptr(id)))
+    heap['FreeFlag'].fill(0)
+    for (const id of active) heap['FreeFlag'][id] = 1
+  }
+  for (const [name, Set] of Object.entries(VARIABLES)) Set(game.Variables[name]!)
+  Options.GameSpeed = game.GameSpeed
+
+  SoundQueue.length = 0
+  TheMap.Flag_To_Redraw(true)
+  Theme.Queue_Song(Scen.TransitTheme === THEME_NONE ? THEME_FIRST : Scen.TransitTheme)
+}

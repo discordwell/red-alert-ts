@@ -392,17 +392,17 @@ DisplayClass.prototype.Redraw_Icons = function (this: DisplayClass): void {
 
     /*
     **	If there is a portion of the underlying icon that could be visible,
-    **	then draw it.
+    **	then draw it.  Also draw the cell if the shroud is off.
     */
-    if (cellptr.IsMapped) {
+    if (cellptr.IsMapped || G.Debug_Unshroud) {
       cellptr.Draw_It(xpixel, ypixel)
     }
 
     /*
     **	If any cell is not fully mapped, then flag it so that the shadow drawing
-    **	process will occur.
+    **	process will occur.  Only draw the shadow if Debug_Unshroud is false.
     */
-    if (!cellptr.IsVisible) {
+    if (!cellptr.IsVisible && !G.Debug_Unshroud) {
       this.IsShadowPresent = true
     }
   })

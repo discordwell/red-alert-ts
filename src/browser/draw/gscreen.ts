@@ -23,6 +23,9 @@ import { Draw_Messages } from './msglist.ts'
 import { HidPage, SeenBuff, Set_Logic_Page } from './shared.ts'
 
 const Init_Clear = GScreenClass.prototype.Init_Clear
+GScreenClass.prototype.Clear_Page = function (): void {
+  HidPage.Clear()
+}
 GScreenClass.prototype.Init_Clear = function (this: GScreenClass): void {
   HidPage.Clear()
   Init_Clear.call(this)
