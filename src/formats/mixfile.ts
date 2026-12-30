@@ -30,7 +30,7 @@ const Keys = '[PublicKey]\n1=AihRvNoIbTn85FZRYNZRcT+i6KpU+maCsEqr3Q5q+LDB5tH7Tz2
 function Init_Keys(): PKey {
   const ini = new INIClass()
   ini.Load(new TextEncoder().encode(Keys))
-  return ini.Get_PKey(true)
+  return ini.Get_PKey()
 }
 
 /** The key that opens the headers of the game's MIX files. */

@@ -30,7 +30,7 @@ const OVERLAYS = 'SBAG CYCL BRIK BARB WOOD GOLD01 GOLD02 GOLD03 GOLD04 GEM01 GEM
 
 function Pack(bytes: Uint8Array): Uint8Array {
   const file = new FilePipe()
-  const pipe = new LCWPipe(LCWPipe.COMPRESS)
+  const pipe = new LCWPipe()
   pipe.Put_To(file)
   pipe.Put(bytes)
   pipe.End()

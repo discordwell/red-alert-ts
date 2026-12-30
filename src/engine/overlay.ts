@@ -174,7 +174,7 @@ export class OverlayClass extends ObjectClass {
 
       if (len > 0) {
         const bpipe = new BufferStraw(staging_buffer.subarray(0, len))
-        const uncomp = new LCWStraw(LCWStraw.DECOMPRESS)
+        const uncomp = new LCWStraw()
         uncomp.Get_From(bpipe)
 
         const byte = new Uint8Array(1)

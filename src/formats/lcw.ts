@@ -18,8 +18,8 @@
 
 // Translated to TypeScript and changed: LCWCOMP.ASM, LCW.CPP, LCWUNCMP.CPP, LCWPIPE.CPP and LCWSTRAW.CPP.
 
-import { BlockPipe } from './pipe.ts'
-import { BlockStraw } from './straw.ts'
+import { Pipe } from './pipe.ts'
+import { Straw } from './straw.ts'
 
 /*
 **	The codes of the compressed data (b = byte, w = word):
@@ -146,12 +146,69 @@ export function LCW_Uncomp(source: Uint8Array, dest: Uint8Array): number {
   return LCW_Uncompress(source, dest, Infinity)
 }
 
-export class LCWPipe extends BlockPipe {
-  protected override Comp = LCW_Comp
-  protected override Uncomp = LCW_Uncomp
+const BLOCK_SIZE = 1024 * 8
+
+/** Compresses in blocks. Each has a header of two 16-bit numbers: its compressed and its plain size. */
+export class LCWPipe extends Pipe {
+  /** Gathers a block until it is whole. */
+  private readonly Buffer = new Uint8Array(BLOCK_SIZE)
+  private readonly Buffer2 = new Uint8Array(BLOCK_SIZE * 2 + 64)
+  private Counter = 0
+
+  private Put_Block(block: Uint8Array): number {
+    const comp = LCW_Comp(block, this.Buffer2)
+    return super.Put(Uint8Array.of(comp, comp >> 8, block.length, block.length >> 8)) + super.Put(this.Buffer2.subarray(0, comp))
+  }
+
+  override Put(source: Uint8Array): number {
+    let total = 0
+    while (source.length > 0) {
+      const part = source.subarray(0, BLOCK_SIZE - this.Counter)
+      this.Buffer.set(part, this.Counter)
+      this.Counter += part.length
+      source = source.subarray(part.length)
+      if (this.Counter === BLOCK_SIZE) {
+        total += this.Put_Block(this.Buffer)
+        this.Counter = 0
+      }
+    }
+    return total
+  }
+
+  override Flush(): number {
+    let total = 0
+    if (this.Counter > 0) total += this.Put_Block(this.Buffer.subarray(0, this.Counter))
+    this.Counter = 0
+    return total + super.Flush()
+  }
 }
 
-export class LCWStraw extends BlockStraw {
-  protected override Comp = LCW_Comp
-  protected override Uncomp = LCW_Uncomp
+/** Decompresses what LCWPipe wrote. */
+export class LCWStraw extends Straw {
+  /** A plain block, of which the last `Counter` bytes before `End` are still to be passed on. */
+  private readonly Buffer = new Uint8Array(BLOCK_SIZE * 2 + 64)
+  private End = 0
+  private Counter = 0
+
+  override Get(dest: Uint8Array): number {
+    let total = 0
+    while (total < dest.length) {
+      if (this.Counter > 0) {
+        const len = Math.min(dest.length - total, this.Counter)
+        const start = this.End - this.Counter
+        dest.set(this.Buffer.subarray(start, start + len), total)
+        this.Counter -= len
+        total += len
+      }
+      if (total === dest.length) break
+
+      const header = new Uint8Array(4)
+      if (super.Get(header) !== header.length) break
+      const block = new Uint8Array(header[0]! | (header[1]! << 8))
+      if (super.Get(block) !== block.length) break
+      LCW_Uncomp(block, this.Buffer)
+      this.End = this.Counter = header[2]! | (header[3]! << 8)
+    }
+    return total
+  }
 }

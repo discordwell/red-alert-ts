@@ -43,20 +43,11 @@ function DERDecode(input: Uint8Array): bigint {
 export class PKey {
   static readonly Fast_Exponent = 65537n
   private Modulus = 0n
-  private Exponent = 0n
   private BitPrecision = 0
 
   Decode_Modulus(buffer: Uint8Array): void {
     this.Modulus = DERDecode(buffer)
     this.BitPrecision = this.Modulus.toString(2).length - 1
-  }
-
-  Decode_Exponent(buffer: Uint8Array): void {
-    this.Exponent = DERDecode(buffer)
-  }
-
-  Set_Fast_Exponent(): void {
-    this.Exponent = PKey.Fast_Exponent
   }
 
   Plain_Block_Size(): number {
@@ -89,23 +80,18 @@ export class PKey {
   private exp_b_mod_c(base: bigint): bigint {
     let result = 1n
     if (base >= this.Modulus) return result
-    for (let exponent = this.Exponent; exponent > 0n; exponent >>= 1n) {
+    for (let exponent = PKey.Fast_Exponent; exponent > 0n; exponent >>= 1n) {
       if (exponent & 1n) result = (result * base) % this.Modulus
       base = (base * base) % this.Modulus
     }
     return result
-  }
-
-  /** The first bytes of this object in the original's memory: the modulus. A saved game is encrypted with them. */
-  Image(length: number): Uint8Array {
-    return Uint8Array.from({ length }, (_, byte) => Number((this.Modulus >> BigInt(byte * 8)) & 0xffn))
   }
 }
 
 /** Decrypts data that starts with an encrypted key for Blowfish and goes on encrypted with that key. */
 export class PKStraw extends Straw {
   private IsGettingKey = true
-  private readonly BF = new BlowStraw(BlowStraw.DECRYPT)
+  private readonly BF = new BlowStraw()
   private CipherKey: PKey | null = null
 
   constructor() {

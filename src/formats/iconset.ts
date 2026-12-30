@@ -16,7 +16,7 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: TILE.H, COMPAT.H, ICONCACH.CPP and Small_Icon of JSHELL.CPP.
+// Translated to TypeScript and changed: TILE.H, COMPAT.H and ICONCACH.CPP.
 
 /*
 **	A set of icons, 24 by 24 pixels each: a terrain template (.TEM, .SNO, .INT) or TRANS.ICN.
@@ -76,17 +76,4 @@ export function Get_Stamp(icondata: Uint8Array, icon: number): StampType | null 
     Pixels: icondata.subarray(at, at + Width * Height),
     IsTrans: icondata[Long(icondata, 28) + stamp] !== 0,
   }
-}
-
-/** Where Small_Icon takes its nine pixels from. */
-const _offsets = [
-  4 + 4 * 24, 12 + 4 * 24, 20 + 4 * 24,
-  4 + 12 * 24, 12 + 12 * 24, 20 + 12 * 24,
-  4 + 20 * 24, 12 + 20 * 24, 20 + 20 * 24,
-]
-
-/** The 3 by 3 picture of a cell that the radar shows. icon must have a stamp. */
-export function Small_Icon(iconptr: Uint8Array, iconnum: number): Uint8Array {
-  const at = Long(iconptr, 16) + Get_Icon_Set_Map(iconptr)[iconnum]! * (24 * 24)
-  return Uint8Array.from(_offsets, (offset) => iconptr[at + offset]!)
 }

@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { Decompress_Frame, Uncompress_Pieces } from '../../src/formats/aud.ts'
 import { Load_Uncompress, Read_PCX_File } from '../../src/formats/cps.ts'
-import { Get_Char } from '../../src/formats/font.ts'
 import { Get_IconSet_MapHeight, Get_IconSet_MapWidth, Get_Stamp } from '../../src/formats/iconset.ts'
 import { Build_Frame, Get_Build_Frame_Count, Get_Build_Frame_Height, Get_Build_Frame_Width } from '../../src/formats/keyframe.ts'
 import { FastKey, MixFileClass } from '../../src/formats/mixfile.ts'
@@ -57,12 +56,6 @@ const kinds: Record<string, [(file: DataView) => boolean, (file: Uint8Array, emi
       for (let icon = 0; icon < cells; icon++) emit(Get_Stamp(file, icon)?.Pixels)
     },
   ],
-  font: [
-    (file) => file.getUint16(0, true) === file.byteLength && file.getUint16(2, true) === 0x500,
-    (file, emit) => {
-      for (let chr = 32; chr < 128; chr++) emit(Get_Char(file, chr).Pixels)
-    },
-  ],
   cps: [
     (file) => file.getUint16(0, true) === file.byteLength - 2 && file.getUint16(2, true) === 4,
     (file, emit) => emit(Load_Uncompress(file)),
@@ -88,7 +81,6 @@ const expected: Record<string, [number, number, string]> = {
   shape: [503, 12305, 'e4920ebddce7c3ce'],
   animation: [31, 2108, '03b52840670fd79a'],
   icons: [653, 3264, '066abd91e49c6c21'],
-  font: [12, 1152, '6a8fd1913a3a1b2d'],
   cps: [23, 23, 'c559b7b8e6aa02aa'],
   pcx: [23, 23, 'ec74c6b1f2c2ebf7'],
   mouse: [1, 222, '5e0a2191c8bddb76'],

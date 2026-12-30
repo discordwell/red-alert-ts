@@ -41,8 +41,6 @@
    markus.oberhumer@jk.uni-linz.ac.at
  */
 
-import { BlockPipe } from './pipe.ts'
-import { BlockStraw } from './straw.ts'
 
 const M2_MAX_OFFSET = 0x0800
 const M3_MAX_OFFSET = 0x4000
@@ -207,14 +205,4 @@ export function lzo1x_decompress(source: Uint8Array, dest: Uint8Array): number {
     }
   }
   return op
-}
-
-export class LZOPipe extends BlockPipe {
-  protected override Comp = lzo1x_1_compress
-  protected override Uncomp = lzo1x_decompress
-}
-
-export class LZOStraw extends BlockStraw {
-  protected override Comp = lzo1x_1_compress
-  protected override Uncomp = lzo1x_decompress
 }

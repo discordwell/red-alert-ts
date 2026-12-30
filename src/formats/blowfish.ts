@@ -18,7 +18,6 @@
 
 // Translated to TypeScript and changed: BLOWFISH.CPP, BLOWPIPE.CPP and BLWSTRAW.CPP.
 
-import { Pipe } from './pipe.ts'
 import { Straw } from './straw.ts'
 
 const ROUNDS = 16
@@ -64,16 +63,8 @@ export class BlowfishEngine {
     this.P_Decrypt.reverse()
   }
 
-  Encrypt(plaintext: Uint8Array, cyphertext: Uint8Array): number {
-    return this.Process(plaintext, cyphertext, this.P_Encrypt)
-  }
-
-  Decrypt(cyphertext: Uint8Array, plaintext: Uint8Array): number {
-    return this.Process(cyphertext, plaintext, this.P_Decrypt)
-  }
-
   /** Returns the number of processed bytes. What does not fill a block at the end is only copied. */
-  private Process(source: Uint8Array, dest: Uint8Array, ptable: Int32Array): number {
+  Decrypt(source: Uint8Array, dest: Uint8Array): number {
     dest.set(source)
     if (!this.IsKeyed) return source.length
     const view = new DataView(dest.buffer, dest.byteOffset)
@@ -81,7 +72,7 @@ export class BlowfishEngine {
     for (let at = 0; at < processed; at += BYTES_PER_BLOCK) {
       this.Left = view.getInt32(at)
       this.Right = view.getInt32(at + 4)
-      this.Sub_Key_Encrypt(ptable)
+      this.Sub_Key_Encrypt(this.P_Decrypt)
       view.setInt32(at, this.Left)
       view.setInt32(at + 4, this.Right)
     }
@@ -104,64 +95,12 @@ export class BlowfishEngine {
   }
 }
 
-/** Encrypts or decrypts whole blocks of 8 bytes. What is left over at the end passes unchanged. */
-export class BlowPipe extends Pipe {
-  static readonly ENCRYPT = 0
-  static readonly DECRYPT = 1
-  private BF: BlowfishEngine | null = null
-  private readonly Control: number
-  private readonly Buffer = new Uint8Array(BYTES_PER_BLOCK)
-  private Counter = 0
-
-  constructor(control: number) {
-    super()
-    this.Control = control
-  }
-
-  Key(key: Uint8Array): void {
-    this.BF ??= new BlowfishEngine()
-    this.BF.Submit_Key(key)
-  }
-
-  override Put(source: Uint8Array): number {
-    if (source.length === 0 || this.BF === null) return super.Put(source)
-    let total = 0
-    while (source.length > 0) {
-      const len = Math.min(source.length, BYTES_PER_BLOCK - this.Counter)
-      this.Buffer.set(source.subarray(0, len), this.Counter)
-      this.Counter += len
-      source = source.subarray(len)
-      if (this.Counter < BYTES_PER_BLOCK) break
-      if (this.Control === BlowPipe.DECRYPT) this.BF.Decrypt(this.Buffer, this.Buffer)
-      else this.BF.Encrypt(this.Buffer, this.Buffer)
-      total += super.Put(this.Buffer)
-      this.Counter = 0
-    }
-    return total
-  }
-
-  override Flush(): number {
-    let total = 0
-    if (this.Counter > 0 && this.BF !== null) total += super.Put(this.Buffer.subarray(0, this.Counter))
-    this.Counter = 0
-    return total + super.Flush()
-  }
-}
-
-/** Encrypts or decrypts whole blocks of 8 bytes. What is left over at the end passes unchanged. */
+/** Decrypts whole blocks of 8 bytes. What is left over at the end passes unchanged. */
 export class BlowStraw extends Straw {
-  static readonly ENCRYPT = 0
-  static readonly DECRYPT = 1
   private BF: BlowfishEngine | null = null
-  private readonly Control: number
   /** The block of which the last `Counter` bytes are still to be passed on. */
   private Buffer = new Uint8Array(0)
   private Counter = 0
-
-  constructor(control: number) {
-    super()
-    this.Control = control
-  }
 
   Key(key: Uint8Array): void {
     this.BF ??= new BlowfishEngine()
@@ -184,8 +123,7 @@ export class BlowStraw extends Straw {
       const incount = super.Get(block)
       if (incount === 0) break
       this.Buffer = block.subarray(0, incount)
-      if (this.Control === BlowStraw.DECRYPT) this.BF.Decrypt(this.Buffer, this.Buffer)
-      else this.BF.Encrypt(this.Buffer, this.Buffer)
+      this.BF.Decrypt(this.Buffer, this.Buffer)
       this.Counter = incount
     }
     return total

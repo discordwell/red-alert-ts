@@ -319,7 +319,7 @@ export class MapClass extends GScreenClass {
 
   /** Reads the template and icon of every cell from the MapPack of a mission. */
   Read_Binary(straw: Straw): boolean {
-    const decomp = new LCWStraw(LCWStraw.DECOMPRESS)
+    const decomp = new LCWStraw()
     decomp.Get_From(straw)
 
     const ttype = new Uint16Array(1)

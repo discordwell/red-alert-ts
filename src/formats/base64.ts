@@ -71,24 +71,14 @@ export function Base64_Decode(source: Uint8Array, dest: Uint8Array): number {
 const PLAIN_SIZE = 3
 const CODED_SIZE = 4
 
+/** Decodes what is pushed through it. */
 export class Base64Pipe extends Pipe {
-  static readonly ENCODE = 0
-  static readonly DECODE = 1
-  private readonly Code: typeof Base64_Encode
-  private readonly From: Uint8Array
-  private readonly To: Uint8Array
+  private readonly From = new Uint8Array(CODED_SIZE)
+  private readonly To = new Uint8Array(PLAIN_SIZE)
   private Counter = 0
 
-  constructor(control: number) {
-    super()
-    const encode = control === Base64Pipe.ENCODE
-    this.Code = encode ? Base64_Encode : Base64_Decode
-    this.From = new Uint8Array(encode ? PLAIN_SIZE : CODED_SIZE)
-    this.To = new Uint8Array(encode ? CODED_SIZE : PLAIN_SIZE)
-  }
-
   private Put_Packet(packet: Uint8Array): number {
-    return super.Put(this.To.subarray(0, this.Code(packet, this.To)))
+    return super.Put(this.To.subarray(0, Base64_Decode(packet, this.To)))
   }
 
   override Put(source: Uint8Array): number {
@@ -124,22 +114,12 @@ export class Base64Pipe extends Pipe {
   }
 }
 
+/** Encodes what is drawn through it. */
 export class Base64Straw extends Straw {
-  static readonly ENCODE = 0
-  static readonly DECODE = 1
-  private readonly Code: typeof Base64_Encode
-  private readonly From: Uint8Array
-  private readonly To: Uint8Array
+  private readonly From = new Uint8Array(PLAIN_SIZE)
+  private readonly To = new Uint8Array(CODED_SIZE)
   /** The number of bytes at the end of `To` that are still to be passed on. */
   private Counter = 0
-
-  constructor(control: number) {
-    super()
-    const encode = control === Base64Straw.ENCODE
-    this.Code = encode ? Base64_Encode : Base64_Decode
-    this.From = new Uint8Array(encode ? PLAIN_SIZE : CODED_SIZE)
-    this.To = new Uint8Array(encode ? CODED_SIZE : PLAIN_SIZE)
-  }
 
   override Get(dest: Uint8Array): number {
     let total = 0
@@ -153,7 +133,7 @@ export class Base64Straw extends Straw {
       }
       if (total === dest.length) break
       const incount = super.Get(this.From)
-      this.Counter = this.Code(this.From.subarray(0, incount), this.To)
+      this.Counter = Base64_Encode(this.From.subarray(0, incount), this.To)
       if (this.Counter === 0) break
     }
     return total

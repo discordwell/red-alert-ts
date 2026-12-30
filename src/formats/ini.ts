@@ -258,15 +258,6 @@ export class INIClass {
     this.Put_String(section, entry, format === 1 ? `${hex}h` : format === 2 ? `$${hex}` : String(number))
   }
 
-  Get_Hex(section: string, entry: string, defvalue = 0): number {
-    const value = this.Find_Entry(section, entry)?.Value
-    return value === undefined ? defvalue : Scan_Hex(value, defvalue)
-  }
-
-  Put_Hex(section: string, entry: string, number: number): void {
-    this.Put_String(section, entry, (number >>> 0).toString(16).toUpperCase())
-  }
-
   /** Goes by the first letter: yes, true and 1, or no, false and 0. */
   Get_Bool(section: string, entry: string, defvalue = false): boolean {
     const value = this.Find_Entry(section, entry)?.Value ?? ''
@@ -292,24 +283,9 @@ export class INIClass {
     return buffer
   }
 
-  /** Stores a text in lines of fewer than 75 bytes. A word that is longer ends it. */
-  Put_TextBlock(section: string, text: string): void {
-    this.Clear(section)
-    for (let index = 1; text !== ''; index++) {
-      let count = Math.min(text.length, 75)
-      if (count === 75) {
-        do count--
-        while (count > 0 && !/[ \t-\r]/.test(text[count]!))
-        if (count === 0) break
-      }
-      this.Put_String(section, String(index), strtrim(text.slice(0, count)))
-      text = text.slice(count)
-    }
-  }
-
   /** Decodes the Base64 of a section into `block` and returns the number of bytes. */
   Get_UUBlock(section: string, block: Uint8Array): number {
-    const b64pipe = new Base64Pipe(Base64Pipe.DECODE)
+    const b64pipe = new Base64Pipe()
     b64pipe.Put_To(new BufferPipe(block))
     let total = 0
     const counter = this.Entry_Count(section)
@@ -324,7 +300,7 @@ export class INIClass {
   Put_UUBlock(section: string, block: Uint8Array): void {
     if (block.length === 0) return
     this.Clear(section)
-    const bstraw = new Base64Straw(Base64Straw.ENCODE)
+    const bstraw = new Base64Straw()
     bstraw.Get_From(new BufferStraw(block))
     const buffer = new Uint8Array(70)
     for (let counter = 1; ; counter++) {
@@ -334,16 +310,10 @@ export class INIClass {
     }
   }
 
-  /** The fast key has a known exponent, and the slow one its own. */
-  Get_PKey(fast: boolean): PKey {
+  /** The public key of the game. Its exponent is known. */
+  Get_PKey(): PKey {
     const key = new PKey()
     const buffer = new Uint8Array(512)
-    if (fast) {
-      key.Set_Fast_Exponent()
-    } else {
-      this.Get_UUBlock('PrivateKey', buffer)
-      key.Decode_Exponent(buffer)
-    }
     this.Get_UUBlock('PublicKey', buffer)
     key.Decode_Modulus(buffer)
     return key

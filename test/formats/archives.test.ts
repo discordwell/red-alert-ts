@@ -8,14 +8,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { Base64Straw } from '../../src/formats/base64.ts'
-import { BlowfishEngine, BlowPipe, BlowStraw } from '../../src/formats/blowfish.ts'
 import { INIClass } from '../../src/formats/ini.ts'
 import { LCWPipe, LCWStraw } from '../../src/formats/lcw.ts'
-import { LZOPipe, LZOStraw } from '../../src/formats/lzo.ts'
-import { LZW_Compress, LZW_Uncompress } from '../../src/formats/lzw.ts'
 import { FastKey, MixFileClass } from '../../src/formats/mixfile.ts'
 import { FilePipe, type Pipe } from '../../src/formats/pipe.ts'
-import { SHAPipe, SHAStraw } from '../../src/formats/sha.ts'
 import { BufferStraw, type Straw } from '../../src/formats/straw.ts'
 
 const hash = (data: Uint8Array | string) => createHash('sha1').update(data).digest('hex').slice(0, 12)
@@ -68,38 +64,10 @@ function sample(length: number): Uint8Array {
 const data = sample(50000)
 
 test('a map pack is compressed as by the original', () => {
-  const packed = push(data, new LCWPipe(LCWPipe.COMPRESS))
+  const packed = push(data, new LCWPipe())
   assert.equal(summary(packed), '21066:f32039f3fde3')
-  assert.deepEqual(draw(data, new LCWStraw(LCWStraw.COMPRESS)), Buffer.from(packed))
-  assert.equal(summary(push(packed, new LCWPipe(LCWPipe.DECOMPRESS))), summary(data))
-  assert.equal(summary(draw(packed, new LCWStraw(LCWStraw.DECOMPRESS))), summary(data))
-  assert.equal(summary(draw(data, new Base64Straw(Base64Straw.ENCODE))), '66668:eb36b742a39b')
-})
-
-test('a saved game is compressed, encrypted and hashed as by the original', () => {
-  const key = FastKey.Image(BlowfishEngine.MAX_KEY_LENGTH)
-  const bpipe = new BlowPipe(BlowPipe.ENCRYPT)
-  bpipe.Key(key)
-  const sha = new SHAPipe()
-  const file = push(data, new LZOPipe(LZOPipe.COMPRESS, 4096), bpipe, sha)
-  assert.equal(summary(file), '27341:bb81b7f56ff8')
-  assert.equal(Buffer.from(sha.Result()).toString('hex'), 'bb81b7f56ff8a3a859b92c9e9076c651caa876e7')
-
-  const bstraw = new BlowStraw(BlowStraw.DECRYPT)
-  bstraw.Key(key)
-  assert.equal(summary(draw(file, new SHAStraw(), bstraw, new LZOStraw(LZOStraw.DECOMPRESS, 4096))), summary(data))
-})
-
-test('LZW compresses as in the original', () => {
-  const blocks: Uint8Array[] = []
-  for (let at = 0; at < data.length; at += 4096) {
-    const block = data.subarray(at, at + 4096)
-    const packed = new Uint8Array(9000)
-    const plain = new Uint8Array(9000)
-    blocks.push(packed.subarray(0, LZW_Compress(block, packed)))
-    assert.equal(summary(plain.subarray(0, LZW_Uncompress(blocks.at(-1)!, plain))), summary(block))
-  }
-  assert.equal(summary(Buffer.concat(blocks)), '47442:d8ff972288b9')
+  assert.equal(summary(draw(packed, new LCWStraw())), summary(data))
+  assert.equal(summary(draw(data, new Base64Straw())), '66668:eb36b742a39b')
 })
 
 test('an INI file is read by the rules of the original', () => {
@@ -138,8 +106,8 @@ test('every file in the MIX files of the game is the one that the original finds
         const buffer = new Uint8Array(32000)
         const packed = buffer.subarray(0, ini.Get_UUBlock(section, buffer))
         if (packed.length === 0) continue
-        const plain = draw(packed, new LCWStraw(LCWStraw.DECOMPRESS))
-        assert.equal(summary(push(plain, new LCWPipe(LCWPipe.COMPRESS))), summary(packed))
+        const plain = draw(packed, new LCWStraw())
+        assert.equal(summary(push(plain, new LCWPipe())), summary(packed))
         packs++
       }
     }
