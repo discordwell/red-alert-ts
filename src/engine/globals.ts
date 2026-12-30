@@ -84,8 +84,13 @@ export const HouseTriggers: TriggerClass[][] = Array.from({ length: HOUSE_COUNT 
 export const MapTriggers: TriggerClass[] = []
 export const LogicTriggers: TriggerClass[] = []
 
-export const TeamMaxSpeed = new Int32Array(10)
-export const TeamSpeed = new Int32Array(10)
+// The original has 10 places. A formation key pressed with a unit that has no team uses place 255 and writes past the end.
+export const TeamMaxSpeed = new Int32Array(256)
+export const TeamSpeed = new Int32Array(256)
+
+/** Names that a mission gives to types, and the type each belongs to. */
+export const NameOverride: (string | null)[] = Array.from({ length: 25 }, () => null)
+export const NameIDOverride = new Int32Array(25)
 
 /** Height of an aircraft in flight, in leptons (OBJECT.H). */
 export const FLIGHT_LEVEL = 256
@@ -151,4 +156,5 @@ export const G = {
   CustomSeed: 0,
   LastTheater: THEATER_NONE as number,
   bAutoSonarPulse: false,
+  bAftermathMultiplayer: false,
 }
