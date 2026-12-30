@@ -21,7 +21,7 @@
 
 import {
   DIFF_EASY, DIFF_HARD, DIFF_NORMAL, G, HOUSE_BAD, HOUSE_GREECE, HOUSE_SPAIN, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTypes, Int_Times_Fixed, Logic,
-  Scen, Session, THEME_SCORE, TIMER_MINUTE, Theme, Untranslated, fixed,
+  Scen, Session, THEME_SCORE, TIMER_MINUTE, Theme, Untranslated, fixed, type LayerClass, type ObjectClass,
 } from './all.ts'
 
 /** What the score screen shows of a mission. */
@@ -103,9 +103,10 @@ export class ScoreClass {
     /*
     **	Determine leadership rating.
     */
+    const logic = Logic as unknown as LayerClass<ObjectClass> // Plain Logic will do once LogicClass has its base on main.
     let leadership = 0
-    for (let index = 0; index < Logic.Count(); index++) {
-      const owner = Logic.Objects[index]!.Owner()
+    for (let index = 0; index < logic.Count(); index++) {
+      const owner = logic.Objects[index]!.Owner()
       if (house && (owner === HOUSE_USSR || owner === HOUSE_BAD || owner === HOUSE_UKRAINE)) {
         leadership++
       } else {
