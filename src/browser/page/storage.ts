@@ -1,6 +1,7 @@
-// What the browser keeps for the player: the game's files, and saved games.
+// What the browser keeps for the player: the game's files, saved games, and films or the way to them.
 
-type StoreName = 'files' | 'games'
+const Stores = ['files', 'games', 'films'] as const
+type StoreName = (typeof Stores)[number]
 
 export const Finished = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -19,9 +20,9 @@ let database: IDBDatabase | null = null
 
 async function Open(): Promise<IDBDatabase> {
   if (database !== null) return database
-  const open = indexedDB.open('red-alert-ts', 2)
+  const open = indexedDB.open('red-alert-ts', 3)
   open.onupgradeneeded = () => {
-    for (const store of ['files', 'games']) if (!open.result.objectStoreNames.contains(store)) open.result.createObjectStore(store)
+    for (const store of Stores) if (!open.result.objectStoreNames.contains(store)) open.result.createObjectStore(store)
   }
   const opened = await Finished(open)
   opened.onclose = () => void (database = null)

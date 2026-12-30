@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { after, before } from 'node:test'
 import type { Browser, Page } from 'playwright'
 import { Calculate_CRC } from '../../src/formats/crc.ts'
+import { FastKey, MixFileClass } from '../../src/formats/mixfile.ts'
 import { Serve } from '../../tools/page.ts'
 import { Start_Browsers, Test } from './browsers.ts'
 
@@ -296,59 +297,157 @@ Test('the full screen shows the options, and whoever leaves it with the Escape k
   await page.close()
 })
 
-/** Writes a MIX file with these files in it. */
-function Write_Mix(file: string, parts: [name: string, data: Uint8Array][]): void {
+type Files = [name: string | number, data: Uint8Array][]
+
+/** A MIX file with these files in it, whose names may be checksums. */
+function Mix(parts: Files): Buffer {
   const header = Buffer.alloc(6 + 12 * parts.length)
   header.writeInt16LE(parts.length, 0)
   let end = 0
-  const blocks = parts.map(([name, { length }]) => ({ crc: Calculate_CRC(name), start: (end += length) - length, length }))
+  const blocks = parts.map(([name, { length }]) => ({ crc: typeof name === 'number' ? name : Calculate_CRC(name), start: (end += length) - length, length }))
   header.writeInt32LE(end, 2)
   blocks.sort((a, b) => a.crc - b.crc).forEach(({ crc, start, length }, i) => [crc, start, length].forEach((value, j) => header.writeInt32LE(value, 6 + 12 * i + 4 * j)))
-  writeFileSync(file, Buffer.concat([header, ...parts.map(([, data]) => data)]))
+  return Buffer.concat([header, ...parts.map(([, data]) => data)])
 }
 
-/** A folder like the disc of the game, with 50 MB of films in its MAIN.MIX. */
-function Make_Disc(): string {
-  const disc = mkdtempSync(join(tmpdir(), 'disc-'))
-  const Files = (names: string[]) => names.map((name): [string, Uint8Array] => [`${name}.MIX`, readFileSync(join(data!, `${name}.MIX`))])
-  const films: [string, Uint8Array] = ['MOVIES1.MIX', new Uint8Array(50e6)]
-  mkdirSync(join(disc, 'install'))
-  Write_Mix(join(disc, 'install', 'redalert.mix'), Files(['LOCAL', 'HIRES', 'SPEECH']))
-  Write_Mix(join(disc, 'main.mix'), [films, ...Files(['CONQUER', 'GENERAL', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'TEMPERAT', 'SNOW', 'INTERIOR'])])
-  return disc
+/** What stands for a film: nobody plays it here. */
+const Made_Up = (name: string, disc: number): [string, Uint8Array] => [`${name}.VQA`, Buffer.from(`The film ${name} of disc ${disc}. `.repeat(1000))]
+/** The last bytes of a film, as the page reads them. */
+const Film_End = (page: Page, name: string): Promise<string | null> =>
+  page.evaluate(`(async () => { const film = folder.Film('${name}.VQA'); return film && new TextDecoder().decode(await film.Read(film.Size - 100, film.Size)) })()`)
+
+/** A folder like the first or the second disc of the game, with 50 MB of films in its MAIN.MIX. Each lacks a mission of the other side. */
+function Make_Disc(disc: 1 | 2): string {
+  const folder = mkdtempSync(join(tmpdir(), 'disc-'))
+  const Own = (names: string[]): Files => names.map((name) => [`${name}.MIX`, readFileSync(join(data!, `${name}.MIX`))])
+  const all = new MixFileClass('GENERAL.MIX', readFileSync(join(data!, 'GENERAL.MIX')), FastKey)
+  const lacking = Calculate_CRC(disc === 1 ? 'SCU02EA.INI' : 'SCG02EA.INI')
+  const general = Mix(all.HeaderBuffer.filter(({ CRC }) => CRC !== lacking).map((block) => [block.CRC, all.Content(block)]))
+  const films = Mix([Made_Up('ALLY1', disc), ['LONG.VQA', new Uint8Array(50e6)], Made_Up(disc === 1 ? 'ALLYEND' : 'SOVFINAL', disc)])
+  mkdirSync(join(folder, 'install'))
+  writeFileSync(join(folder, 'install', 'redalert.mix'), Mix(Own(['LOCAL', 'HIRES', 'SPEECH'])))
+  writeFileSync(join(folder, 'main.mix'), Mix([[`MOVIES${disc}.MIX`, films], ['GENERAL.MIX', general], ...Own(['CONQUER', 'ALLIES', 'RUSSIAN', 'SOUNDS', 'TEMPERAT', 'SNOW', 'INTERIOR'])]))
+  return folder
 }
 
-Test('the player chooses the disc or files of a folder, and they are there the next time', skip, async (browser) => {
-  const disc = Make_Disc()
+const Choose = (page: Page, what: 'A folder' | 'Files', files: string | string[]): Promise<void> =>
+  page.locator(`dialog label:has-text("${what}") input`).setInputFiles(files)
+const Says = (page: Page, text: string) => page.waitForSelector(`dialog:has-text("${text}")`)
+
+/** Opens a page that has no files, and gives it those of the game, without films. */
+async function Give_Files(page: Page, own: typeof server): Promise<void> {
+  await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
+  await Choose(page, 'Files', readdirSync(data!).filter((name) => /^(?!MOVIES).*\.MIX$/i.test(name)).map((name) => join(data!, name)))
+  await page.click('text=Use these')
+  await page.waitForSelector('#mission')
+}
+
+Test('the player chooses files of a folder, and they are there the next time', skip, async (browser) => {
   const own = await Serve(0, null)
+  const page = await browser.newPage()
   try {
-    for (const chosen of [disc, readdirSync(data!).filter((name) => name.endsWith('.MIX')).map((name) => join(data!, name))]) {
-      const page = await browser.newPage()
-      await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
-      await page.locator(`dialog label:has-text("${chosen === disc ? 'A folder' : 'Files'}") input`).setInputFiles(chosen)
-      await page.click('text=Use these')
-      await page.waitForSelector('#mission')
-      await page.reload()
-      await page.waitForSelector('dialog')
-      assert.match((await page.textContent('dialog'))!, /Choose a mission/)
-      assert.equal(await page.evaluate('Engine.Load_Alloc_Data("MOVIES1.MIX")'), null)
-      await page.close()
-    }
+    await Give_Files(page, own)
+    await page.reload()
+    await Says(page, 'Choose a mission')
+    await page.click('button:text-is("Files")')
+    await Says(page, 'Films: none')
   } finally {
+    await page.close()
     own.close()
-    rmSync(disc, { recursive: true })
   }
 })
 
-Test('the folder of a server may be the disc, whose films stay where they are', skip, async (browser) => {
-  const disc = Make_Disc()
+Test('the player gives one disc after the other, and has the films and missions of both', skip, async (browser, name) => {
+  const discs = [Make_Disc(1), Make_Disc(2)] as const
+  const own = await Serve(0, null)
+  const page = await browser.newPage()
+  const Missions = () => page.locator('#mission option').evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value).filter((file) => /SC[GU]02EA/.test(file)))
+  const End = (film: string, disc: number) => `The film ${film} of disc ${disc}. `.repeat(10).slice(-100)
+  try {
+    await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
+    await Choose(page, 'A folder', discs[0])
+    await Says(page, 'those of the Allied disc')
+    await page.click('text=Use these')
+    await page.waitForSelector('#mission')
+    assert.deepEqual(await Missions(), ['SCG02EA.INI'])
+
+    await page.click('button:text-is("Files")')
+    await Choose(page, 'Files', join(discs[1], 'main.mix'))
+    await Says(page, 'those of both discs')
+    await Says(page, 'until you close this page')
+    await page.click('dialog >> text=Back')
+    await page.waitForSelector('#mission')
+    assert.deepEqual(await Missions(), ['SCG02EA.INI', 'SCU02EA.INI'])
+    assert.equal(await Film_End(page, 'ALLYEND'), End('ALLYEND', 1))
+    assert.equal(await Film_End(page, 'SOVFINAL'), End('SOVFINAL', 2))
+    assert.equal(await Film_End(page, 'ALLY2'), null)
+
+    // The films are gone with the page, unless the browser has a copy of them.
+    await page.reload()
+    await page.waitForSelector('#mission')
+    assert.deepEqual(await Missions(), ['SCG02EA.INI', 'SCU02EA.INI'])
+    await page.click('button:text-is("Files")')
+    await Says(page, 'Films: none')
+    await Choose(page, 'Files', discs.map((disc) => join(disc, 'main.mix')))
+    await Says(page, 'those of both discs')
+    await page.click('dialog >> text=/Keep a copy .*10. MB/')
+    // These pages are in a private window, in which Safari keeps no large files.
+    if (name === 'webkit') return void (await Says(page, 'There is no copy'))
+    await Says(page, 'It has a copy of the films')
+    await page.reload()
+    await page.waitForSelector('#mission')
+    assert.equal(await Film_End(page, 'SOVFINAL'), End('SOVFINAL', 2))
+  } finally {
+    await page.close()
+    own.close()
+    for (const disc of discs) rmSync(disc, { recursive: true })
+  }
+})
+
+Test('the browser finds the films again, if the player lets it', skip, async (browser, name, context) => {
+  if (name !== 'chromium') return context.skip('Only Chromium can')
+  const own = await Serve(0, null)
+  const page = await browser.newPage()
+  // The box in which the player chooses a file belongs to the browser, and so does its question the next time. A file of the page itself stands for his.
+  await page.addInitScript(() => {
+    window.showOpenFilePicker = async () => [await (await navigator.storage.getDirectory()).getFileHandle('MOVIES2.MIX')]
+    let may: PermissionState = 'prompt'
+    Object.assign(FileSystemHandle.prototype, { queryPermission: async () => may, requestPermission: async () => (may = 'granted') })
+  })
+  try {
+    await Give_Files(page, own)
+    await page.evaluate(async (bytes) => {
+      const file = await (await (await navigator.storage.getDirectory()).getFileHandle('MOVIES2.MIX', { create: true })).createWritable()
+      await file.write(new Uint8Array(bytes))
+      await file.close()
+    }, [...Mix([Made_Up('SOVFINAL', 2)])])
+    await page.click('button:text-is("Files")')
+    await page.click('dialog label:has-text("Files") input')
+    await Says(page, 'At the next start the browser asks')
+    await page.reload()
+    await page.click('button:text-is("Files")')
+    await page.click('text=Read the films again')
+    await Says(page, 'those of the Soviet disc')
+    assert.match((await Film_End(page, 'SOVFINAL'))!, /The film SOVFINAL of disc 2/)
+  } finally {
+    await page.close()
+    own.close()
+  }
+})
+
+Test('the folder of a server may be the disc, whose films are read only when they play', skip, async (browser) => {
+  const disc = Make_Disc(1)
+  writeFileSync(join(disc, 'Sizzle.vqa'), Made_Up('SIZZLE', 1)[1])
   const own = await Serve(0, disc)
   const page = await browser.newPage()
   try {
     let bytes = 0
-    page.on('response', (response) => void (response.url().includes('/data/') && (bytes += Number(response.headers()['content-length'] ?? 0))))
+    page.on('response', (response) => {
+      if (response.url().includes('/data/') && response.request().method() === 'GET') bytes += Number(response.headers()['content-length'] ?? 0)
+    })
     await page.goto(`http://localhost:${(own.address() as AddressInfo).port}/`)
     await page.selectOption('#mission', 'SCG01EA.INI')
+    for (const film of ['ALLYEND', 'SIZZLE']) assert.match((await Film_End(page, film))!, new RegExp(`The film ${film} of disc 1`))
     assert.ok(bytes > 20e6 && bytes < 50e6, `${bytes} bytes`)
   } finally {
     await page.close()
@@ -370,7 +469,7 @@ Test('music that is turned up in a skirmish plays, with the song that was chosen
   header.writeInt32LE(4096 * 650, 6)
   header.set([2, 99], 10)
   const song = Buffer.concat([header, ...Array<Buffer>(650).fill(block)])
-  Write_Mix(join(folder, 'SCORES.MIX'), [['BIGF226M.AUD', song], ['HELL226M.AUD', song], ['SMSH226M.AUD', song]])
+  writeFileSync(join(folder, 'SCORES.MIX'), Mix([['BIGF226M.AUD', song], ['HELL226M.AUD', song], ['SMSH226M.AUD', song]]))
 
   const own = await Serve(0, folder)
   const page = await browser.newPage()

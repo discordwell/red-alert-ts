@@ -74,12 +74,15 @@ const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTM
   return { Row: Labelled(name, Input), Input }
 }
 
-let missions: HTMLSelectElement | null = null
-let difficulty: HTMLSelectElement | null = null
+let missions: HTMLSelectElement
+let difficulty: HTMLSelectElement
+/** Once the engine has read the files. */
+export function List_Missions(): void {
+  missions = Mission_Choice()
+  difficulty = Difficulty_Choice()
+}
 
 export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load' | 'credits'> {
-  missions ??= Mission_Choice()
-  difficulty ??= Difficulty_Choice()
   for (;;) {
     const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty), Full_Screen_Control()], [
       { Value: 'mission', Label: 'Play' },

@@ -6,20 +6,22 @@ import type { FilmSource } from '../../formats/vqa.ts'
 
 /** The header of a MIX file has 12 bytes for each file in it, and the largest has a hundred films. */
 const HEADER = 1 << 16
-/** So long a server may think about the size of a film before it counts as missing. */
-const PATIENCE = 10000
 
-export const Of_Bytes = (data: Uint8Array): FilmSource => ({ Size: data.length, Read: async (start, end) => data.slice(start, end) })
+export interface Source extends FilmSource {
+  /** Set when it lies on the player's disk, or in what the browser keeps. No part of it is in memory. */
+  readonly Blob?: Blob
+}
 
-export const Of_Blob = (blob: Blob): FilmSource => ({
-  Size: blob.size, Read: async (start, end) => new Uint8Array(await blob.slice(start, end).arrayBuffer()),
+export const Of_Blob = (Blob: Blob): Source => ({
+  Size: Blob.size, Blob, Read: async (start, end) => new Uint8Array(await Blob.slice(start, end).arrayBuffer()),
 })
 
-const Part = (whole: FilmSource, start: number, size: number): FilmSource => ({
-  Size: size, Read: (from, to) => whole.Read(start + from, start + Math.min(to, size)),
-})
+export const Of_Bytes = (data: Uint8Array): Source => ({ Size: data.length, Read: async (start, end) => data.slice(start, end) })
 
-export const Read_Whole = (source: FilmSource): Promise<Uint8Array> => source.Read(0, source.Size)
+const Part = (whole: Source, start: number, size: number): Source =>
+  whole.Blob !== undefined ? Of_Blob(whole.Blob.slice(start, start + size)) : { Size: size, Read: (from, to) => whole.Read(start + from, start + Math.min(to, size)) }
+
+export const Read_Whole = (source: Source): Promise<Uint8Array> => source.Read(0, source.Size)
 
 export async function Get(url: URL, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(url, init)
@@ -27,59 +29,99 @@ export async function Get(url: URL, init: RequestInit = {}): Promise<Response> {
   return response
 }
 
-/** A film that lies open at an address, for each time that it plays. */
-export async function Of_Address(url: URL): Promise<() => FilmSource> {
+const Get_Part = (url: URL, start: number, end: number): Promise<Response> => Get(url, { headers: { range: `bytes=${start}-${end - 1}` } })
+
+/** The film of a server that hands out no parts. One plays at a time, so one is enough. */
+let whole: { readonly Url: URL; readonly Blob: Promise<Blob> } | null = null
+
+/** A film that lies open at an address. */
+export async function Of_Address(url: URL): Promise<Source> {
   // Asked for a part, a server does not name the size of the packed file.
-  const { headers } = await Get(url, { method: 'HEAD', headers: { range: 'bytes=0-' }, signal: AbortSignal.timeout(PATIENCE) })
+  const { headers } = await Get(url, { method: 'HEAD', headers: { range: 'bytes=0-' } })
   const size = headers.get('content-length')
   if (size === null) throw new Error(`${url} does not say how large it is`)
-  return () => {
-    // A server that hands out no parts gives the whole film at the first request, and that answers the others.
-    let whole: Promise<Blob> | null = null
-    return {
-      Size: Number(size),
-      async Read(start, end) {
-        if (whole === null) {
-          const response = await Get_Part(url, start, end)
-          if (response.status === 206) return new Uint8Array(await response.arrayBuffer())
-          if (whole === null) whole = response.blob()
-          else void response.body?.cancel()
+  return {
+    Size: Number(size),
+    async Read(start, end) {
+      if (whole?.Url !== url) {
+        const response = await Get_Part(url, start, end)
+        if (response.status === 206) return new Uint8Array(await response.arrayBuffer())
+        // Another piece may have been asked for at the same time.
+        if ((whole as { Url: URL } | null)?.Url === url) void response.body?.cancel()
+        else {
+          whole = { Url: url, Blob: response.blob() }
+          whole.Blob.catch(() => (whole = null))
         }
-        return Of_Blob(await whole).Read(start, end)
-      },
-    }
+      }
+      return Of_Blob(await whole!.Blob).Read(start, end)
+    },
   }
 }
 
-/** A MIX file at an address, of which only parts are wanted. Its size is not known. */
-export const Of_Address_In_Parts = (url: URL): FilmSource => ({
+/** Any other file at an address, of which nobody has to know the size. It comes as a whole, or in parts if the server hands them out. */
+export const Of_Address_In_Parts = (url: URL): Source => ({
   Size: Infinity,
   async Read(start, end) {
-    const response = await Get_Part(url, start, end)
-    if (response.status === 206) return new Uint8Array(await response.arrayBuffer())
+    const response = await (end === Infinity ? Get(url) : Get_Part(url, start, end))
+    if (response.status === 206 || end === Infinity) return new Uint8Array(await response.arrayBuffer())
     await response.body?.cancel()
     throw new Error(`${url} comes only as a whole`)
   },
 })
 
-const Get_Part = (url: URL, start: number, end: number): Promise<Response> => Get(url, { headers: { range: `bytes=${start}-${end - 1}` } })
-
 /** What a MIX file holds. Only its header has been read. */
 export interface MixSource {
   /** Tells it from others of the same name. */
-  readonly Header: string
-  Find(name: string): FilmSource | null
+  readonly Mark: string
+  Find(name: string): Source | null
 }
 
-export async function Open_Mix(name: string, source: FilmSource): Promise<MixSource> {
+export async function Open_Mix(name: string, source: Source): Promise<MixSource> {
   const mix = new MixFileClass(name, await source.Read(0, Math.min(HEADER, source.Size)), FastKey)
   mix.Unlink()
   return {
-    Header: JSON.stringify(mix.HeaderBuffer),
+    Mark: `${name} ${Calculate_CRC(JSON.stringify(mix.HeaderBuffer))}`,
     Find(name) {
       const crc = Calculate_CRC(name.toUpperCase())
       const block = mix.HeaderBuffer.find(({ CRC }) => CRC === crc)
       return block === undefined ? null : Part(source, mix.DataStart + block.Offset, block.Size)
     },
   }
+}
+
+/** Whether both hold the same bytes. */
+export function Is_Same(one: Uint8Array, other: Uint8Array): boolean {
+  if (one.length !== other.length) return false
+  for (let index = 0; index < one.length; index++) if (one[index] !== other[index]) return false
+  return true
+}
+
+/**
+ * Two discs have MIX files of the same name, and each may hold what the other lacks, such as the missions of its side. Gives one with the files of both, and
+ * where both have a file that of the first. `second` itself comes back when it lacks nothing.
+ */
+export function Merge_Mix(name: string, first: Uint8Array, second: Uint8Array): Uint8Array {
+  const Files = (data: Uint8Array): Map<number, Uint8Array> => {
+    const mix = new MixFileClass(name, data, FastKey)
+    mix.Unlink()
+    return new Map(mix.HeaderBuffer.map((block) => [block.CRC, mix.Content(block)]))
+  }
+  const before = Files(second)
+  const files = new Map([...before, ...Files(first)])
+  if (files.size === before.size && [...files].every(([crc, file]) => Is_Same(file, before.get(crc)!))) return second
+
+  const sorted = [...files].sort(([a], [b]) => a - b)
+  const size = sorted.reduce((sum, [, file]) => sum + file.length, 0)
+  const start = 6 + 12 * sorted.length
+  const merged = new Uint8Array(start + size)
+  const view = new DataView(merged.buffer)
+  view.setInt16(0, sorted.length, true)
+  view.setInt32(2, size, true)
+  let end = 0
+  sorted.forEach(([crc, file], index) => {
+    ;[crc, end, file.length].forEach((value, field) => view.setInt32(6 + 12 * index + 4 * field, value, true))
+    merged.set(file, start + end)
+    end += file.length
+  })
+  return merged
 }

@@ -11,11 +11,12 @@ import { Announce, FADE_PALETTE_FAST, FADE_PALETTE_MEDIUM, Fade_To, Multi_Score_
 import { GamePalette } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
+import { Change_Files, Choose_Files } from './choose.ts'
 import { PlayerFolder } from './files.ts'
 import { Go_Back, Keep_By_Itself, Keep_From_Now_On, Keep_In_Play, Kept_Times, Load_Dialog, Remember_Unplayed, Take_In_Left } from './games.ts'
 import { LoopClass } from './loop.ts'
 import { Map_Selection } from './mapsel.ts'
-import { Main_Menu, type GameChoice } from './menu.ts'
+import { List_Missions, Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
 import { PageSound } from './sound.ts'
@@ -45,12 +46,10 @@ const FAME = 'red-alert-ts fame'
 async function Main(): Promise<void> {
   await folder.Load().catch(() => {}) // A browser that keeps nothing asks for the files each time.
   if (FILES_ADDRESS !== '') await folder.Fetch(FILES_ADDRESS).catch(console.error)
-  for (let missing = folder.Missing(); missing.length > 0; missing = folder.Missing()) await Choose_Files(missing)
-  if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
-  Remember_Unplayed()
+  await Choose_Files(folder)
+  Read_Files()
   void Take_In_Left()
   void Keep_For_Good()
-  sound.Start_Music()
   document.querySelector('#loading')!.remove()
 
   const view = new ViewClass(canvas)
@@ -90,7 +89,9 @@ async function Main(): Promise<void> {
     document.body.classList.remove('in-game')
     const choice = await Main_Menu(folder)
     if (choice === 'files') {
-      if (await Change_Files()) return location.reload()
+      const change = await Change_Files(folder)
+      if (change === 'none') return location.reload()
+      if (change === 'new') Read_Files()
       continue
     }
     document.body.classList.add('in-game')
@@ -103,26 +104,12 @@ async function Main(): Promise<void> {
   }
 }
 
-async function Choose_Files(missing: string[]): Promise<void> {
-  const kept = folder.Names
-  const some = Make('input', { type: 'file', multiple: true })
-  const all = Make('input', { type: 'file', webkitdirectory: true })
-  await Ask('The game’s files', [
-    Make('p', {}, 'This page plays with your own copy of the game. Choose its folder, or its MIX files. They stay in this browser and are sent nowhere.'),
-    Make('p', {}, kept.length > 0 ? `Still missing: ${missing.join(', ')}` : 'It needs REDALERT.MIX and MAIN.MIX, or the files that these contain.'),
-    Make('label', { className: 'setting' }, Make('span', {}, 'A folder'), all),
-    Make('label', { className: 'setting' }, Make('span', {}, 'Files'), some),
-  ], [{ Value: 'ok', Label: 'Use these' }])
-  await folder.Add([...Array.from(all.files!), ...Array.from(some.files!)])
-}
-
-/** Returns whether the page has to start again. */
-async function Change_Files(): Promise<boolean> {
-  const answer = await Ask('The game’s files', [Make('p', {}, folder.Names.sort().join(', '))], [
-    { Value: 'back', Label: 'Back', IsEscape: true }, { Value: 'forget', Label: 'Remove them all' },
-  ])
-  if (answer === 'forget') await folder.Forget()
-  return answer === 'forget'
+/** At the start, and again when the player adds files. The page does not start again for that, or it would lose the films that no browser keeps. */
+function Read_Files(): void {
+  if (!Init_Game(folder)) throw new Error('A MIX file is damaged.')
+  Remember_Unplayed()
+  sound.Start_Music()
+  List_Missions()
 }
 
 /** Returns whether the game is there. */

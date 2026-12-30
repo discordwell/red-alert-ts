@@ -61,6 +61,7 @@ export class PageSound {
    * allowed. RULES.INI allows this one to every side from the first mission on. (MAP and INTRO are always there, but they are for other places.)
    */
   Start_Music(): void {
+    this.Samples.clear() // The player may have added files.
     const { Sound } = this
     const player: ThemePlayer = {
       File_Stream_Sample_Vol: (filename, volume) => {
