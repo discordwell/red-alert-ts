@@ -89,7 +89,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::In_Which_Layer')
   }
 
-  override Turret_Facing(): unknown {
+  override Turret_Facing(): number {
     throw new Untranslated('AircraftClass::Turret_Facing')
   }
 
@@ -113,7 +113,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::What_Action')
   }
 
-  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): unknown {
+  override Desired_Load_Dir(_passenger: ObjectClass | null, _moveto: Ref<number>): number {
     throw new Untranslated('AircraftClass::Desired_Load_Dir')
   }
 
@@ -129,7 +129,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::Cell_Seems_Ok')
   }
 
-  Pose_Dir(): unknown {
+  Pose_Dir(): number {
     throw new Untranslated('AircraftClass::Pose_Dir')
   }
 
@@ -137,7 +137,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::Good_LZ')
   }
 
-  override Fire_Direction(): unknown {
+  override Fire_Direction(): number {
     throw new Untranslated('AircraftClass::Fire_Direction')
   }
 
@@ -161,7 +161,7 @@ export class AircraftClass extends FootClass {
     throw new Untranslated('AircraftClass::Sort_Y')
   }
 
-  override Unlimbo(_arg0: number, _facing?: unknown): boolean {
+  override Unlimbo(_arg0: number, _facing?: number): boolean {
     throw new Untranslated('AircraftClass::Unlimbo')
   }
 

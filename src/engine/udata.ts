@@ -82,7 +82,7 @@ export class UnitTypeClass extends TechnoTypeClass {
     throw new Untranslated('UnitTypeClass::Max_Pips')
   }
 
-  Turret_Adjust(_dir: unknown, _x: Ref<number>, _y: Ref<number>): void {
+  Turret_Adjust(_dir: number, _x: Ref<number>, _y: Ref<number>): void {
     throw new Untranslated('UnitTypeClass::Turret_Adjust')
   }
 }

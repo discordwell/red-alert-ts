@@ -55,7 +55,7 @@ export class DriveClass extends FootClass {
     throw new Untranslated('DriveClass::Limbo')
   }
 
-  Do_Turn(_dir: unknown): void {
+  Do_Turn(_dir: number): void {
     throw new Untranslated('DriveClass::Do_Turn')
   }
 
@@ -71,7 +71,7 @@ export class DriveClass extends FootClass {
     throw new Untranslated('DriveClass::Per_Cell_Process')
   }
 
-  Ok_To_Move(_arg0: unknown): boolean {
+  Ok_To_Move(_arg0: number): boolean {
     throw new Untranslated('DriveClass::Ok_To_Move')
   }
 
@@ -107,7 +107,7 @@ export class DriveClass extends FootClass {
     throw new Untranslated('DriveClass::Lay_Track')
   }
 
-  Smooth_Turn(_adj: number, _dir: Ref<unknown>): number {
+  Smooth_Turn(_adj: number, _dir: Ref<number>): number {
     throw new Untranslated('DriveClass::Smooth_Turn')
   }
 }

@@ -59,7 +59,7 @@ export class InfantryClass extends FootClass {
     throw new Untranslated('InfantryClass::Full_Name')
   }
 
-  override Unlimbo(_coord: number, _facing: unknown): boolean {
+  override Unlimbo(_coord: number, _facing: number): boolean {
     throw new Untranslated('InfantryClass::Unlimbo')
   }
 

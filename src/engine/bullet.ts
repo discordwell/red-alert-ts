@@ -61,7 +61,7 @@ export class BulletClass extends ObjectClass {
     throw new Untranslated('BulletClass::Assign_Target')
   }
 
-  override Unlimbo(_arg0: number, _facing?: unknown): boolean {
+  override Unlimbo(_arg0: number, _facing?: number): boolean {
     throw new Untranslated('BulletClass::Unlimbo')
   }
 

@@ -54,7 +54,7 @@ export class TerrainClass extends ObjectClass {
     throw new Untranslated('TerrainClass::Target_Coord')
   }
 
-  override Unlimbo(_coord: number, _dir?: unknown): boolean {
+  override Unlimbo(_coord: number, _dir?: number): boolean {
     throw new Untranslated('TerrainClass::Unlimbo')
   }
 

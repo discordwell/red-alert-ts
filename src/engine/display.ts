@@ -110,7 +110,7 @@ export class DisplayClass extends MapClass {
     throw new Untranslated('DisplayClass::Get_Mouse_Shape')
   }
 
-  Scroll_Map(_facing: unknown, _distance: Ref<number>, _really: boolean): boolean {
+  Scroll_Map(_facing: number, _distance: Ref<number>, _really: boolean): boolean {
     throw new Untranslated('DisplayClass::Scroll_Map')
   }
 

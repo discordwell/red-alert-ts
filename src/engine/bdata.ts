@@ -36,7 +36,7 @@ export class BuildingTypeClass extends TechnoTypeClass {
   ExitCoordinate: number = 0
   ExitList: Int16Array | null = null
   Type: number = 0
-  StartFace: unknown = null // DirType
+  StartFace: number = 0
   Capacity: number = 0
   Power: number = 0
   Drain: number = 0

@@ -47,7 +47,7 @@ export class HelpClass extends TabClass {
     throw new Untranslated('HelpClass::AI')
   }
 
-  override Scroll_Map(_facing: unknown, _distance: Ref<number>, _really: boolean): boolean {
+  override Scroll_Map(_facing: number, _distance: Ref<number>, _really: boolean): boolean {
     throw new Untranslated('HelpClass::Scroll_Map')
   }
 
