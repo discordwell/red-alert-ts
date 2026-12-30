@@ -22,6 +22,7 @@
 import { KN_ESC, Keyboard, Load_Alloc_Data, THEME_NONE, TIMER_SECOND, Theme, VQName, VQ_NONE } from '../../engine/all.ts'
 import { VQAClass, type VQAFrame } from '../../formats/vqa.ts'
 import { Create_Palette_Interpolation_Table, Interpolate_2X_Scale, Load_Interpolated_Palettes } from '../blit.ts'
+import { Comfort } from '../comfort.ts'
 import type { Screen } from '../draw/score.ts'
 import { GraphicBufferClass, PaletteClass, SeenBuff } from '../draw/shared.ts'
 import type { PlayerFolder } from './files.ts'
@@ -68,7 +69,8 @@ class MovieClass {
   private readonly Name: string
   private Volume: GainNode
 
-  private Film: VQAClass | null = null
+  /** Null until it is open, and for good when it is none that could play. */
+  Film: VQAClass | null = null
   private Tables: Uint8Array[] = []
   /** What is unpacked and not yet shown. */
   private readonly Pictures: Picture[] = []
@@ -175,8 +177,8 @@ class MovieClass {
     const { FPS, SampleRate, Channels } = this.Film!.Header
     let colors: Colors | null = null
     if (Palette !== null) {
-      const palette = Brighter(Palette)
-      colors = { Palette: palette, Table: this.Tables[this.Palettes++] ?? Create_Palette_Interpolation_Table(palette.Data) }
+      // Without tables the original would show what it left in the last one. Those of the discs are nearest to one made from the palette before it gets brighter.
+      colors = { Palette: Brighter(Palette), Table: this.Tables[this.Palettes++] ?? Create_Palette_Interpolation_Table(Palette) }
     }
     this.Pictures.push({ Time: this.Frames++ / FPS, Image: Image.slice(), Colors: colors })
     if (SampleRate === 0) return
@@ -262,7 +264,7 @@ class MovieClass {
     if (ImageWidth > WIDTH || ImageHeight > HEIGHT) return Center(SeenBuff)
     const page = new GraphicBufferClass(WIDTH, HEIGHT)
     Center(page)
-    Interpolate_2X_Scale(page, SeenBuff, this.Table, false)
+    Interpolate_2X_Scale(page, SeenBuff, this.Table, Comfort.IsFilmFilled)
   }
 }
 
@@ -284,14 +286,15 @@ export class MoviesClass {
     return name !== VQ_NONE && this.Folder.Film(`${VQName[name]}.VQA`) !== null
   }
 
-  /** Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. */
-  async Play(name: number): Promise<void> {
-    if (!this.Has(name)) return
+  /** Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. Returns whether there was a film. */
+  async Play(name: number): Promise<boolean> {
+    if (!this.Has(name)) return false
     Theme.Queue_Song(THEME_NONE)
     SeenBuff.Clear()
     this.Sound.InMovie = true
+    const movie = new MovieClass(this.Folder, this.Sound.Context, VQName[name]!)
     try {
-      await this.Show(new MovieClass(this.Folder, this.Sound.Context, VQName[name]!).Play())
+      await this.Show(movie.Play())
     } catch (error) {
       console.warn(`The film ${VQName[name]} does not play:`, error)
     } finally {
@@ -299,5 +302,6 @@ export class MoviesClass {
       SeenBuff.Clear()
       new PaletteClass().Set()
     }
+    return movie.Film !== null
   }
 }

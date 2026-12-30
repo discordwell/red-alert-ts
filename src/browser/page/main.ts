@@ -120,16 +120,17 @@ function Read_Files(): void {
 /** The film at the start, each time the page is opened. The Windows version has it in 640 by 400, the DOS version in 320 by 200. */
 async function Title(): Promise<void> {
   const { Films } = folder
-  const Name = (): number | undefined => [VQ_REDINTRO, VQ_TITLE].find((name) => movies.Has(name))
-  if (Films.IsWaiting || (Name() !== undefined && !(await sound.Is_Allowed()))) {
+  const names = [VQ_REDINTRO, VQ_TITLE] as const
+  const Is_There = (): boolean => names.some((name) => movies.Has(name))
+  if (Films.IsWaiting || (Is_There() && !(await sound.Is_Allowed()))) {
     await Tell('The game is ready', [
       Films.IsWaiting ? 'The films are on your disk, and your browser asks you whether this page may read them again.' : 'It begins with a film, and browsers let no page make a sound before the first click.',
     ], 'Start')
     // Whoever closes the box with the Escape key has not clicked, and goes on to the menu.
     if (Films.IsWaiting) await Films.Ask_Browser().catch(console.warn)
   }
-  const name = Name()
-  if (name !== undefined && (await sound.Is_Allowed())) await movies.Play(name)
+  if (!Is_There() || !(await sound.Is_Allowed())) return
+  for (const name of names) if (await movies.Play(name)) return
 }
 
 /** Returns whether the game is there. */

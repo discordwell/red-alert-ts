@@ -62,8 +62,9 @@ const Menu = 'dialog:has-text("Choose a mission")'
 const Hurry = (page: Page): Promise<unknown> => page.evaluate('for (let i = 0; i < 250; i++) loop.Step()')
 
 Test('films play at the start, before and after a mission, and again from the options', skip, async (browser) => {
-  await Open(browser, Films('REDINTRO', 'PROLOG', 'SIZZLE2', 'ALLY1', 'LANDING', 'BMAP', 'SNOWBOMB', 'BRDGTILT'), async (page, Seen) => {
-    await page.waitForSelector(Menu)
+  const films = { ...Films('REDINTRO', 'PROLOG', 'SIZZLE2', 'ALLY1', 'LANDING', 'BMAP', 'SNOWBOMB', 'BRDGTILT'), ENGLISH: new Uint8Array(1000) }
+  await Open(browser, films, async (page, Seen) => {
+    await page.waitForSelector(Menu) // The better one of the two title films is damaged.
     assert.deepEqual(await Seen(), ['REDINTRO'])
     await page.click('text=Introduction')
     await page.waitForSelector(Menu)
