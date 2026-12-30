@@ -101,6 +101,22 @@ Test('the first mission is won with the mouse, and the second one follows', skip
   await page.close()
 })
 
+Test('behind the last mission come the names of the makers, until the Escape key ends them', skip, async (browser) => {
+  const page = await Start(browser, 'SCG14EA')
+  await page.evaluate('Engine.G.PlayerWins = true; window.since = loop.TickCount')
+  await Pass(page, 'loop.TickCount > since + 2000')
+  await page.keyboard.press('Enter')
+  const Canvas = () => page.evaluate('document.querySelector("canvas").toDataURL()')
+  await Pass(page, 'loop.TickCount > since + 2600')
+  const before = await Canvas()
+  await Pass(page, 'loop.TickCount > since + 2700')
+  assert.notEqual(await Canvas(), before) // They move.
+  assert.equal(await page.locator('dialog').count(), 0)
+  await page.keyboard.press('Escape')
+  await Pass(page, Dialog('Choose a mission'))
+  await page.close()
+})
+
 Test('the first mission is lost with the mouse, and starts again', skip, async (browser) => {
   const page = await Start(browser, 'SCG01EA')
   assert.equal((await Play(page, 'SCG01EA-lost')).end, 'lost 747')
