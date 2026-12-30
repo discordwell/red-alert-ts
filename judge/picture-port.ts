@@ -10,6 +10,7 @@
 
 import { openSync, readFileSync, writeSync } from 'node:fs'
 import '../src/browser/draw/all.ts'
+import { Manage_Messages } from '../src/browser/draw/msglist.ts'
 import { GamePalette, SeenBuff } from '../src/browser/draw/shared.ts'
 import { ColorCycle, CurrentPalette } from '../src/browser/remap-palette.ts'
 import { FrameTimer, GScreenClass, KN_LMOUSE, KN_RMOUSE, KN_RLSE_BIT, Keyboard } from '../src/engine/all.ts'
@@ -81,6 +82,7 @@ export class Shown {
 
   /** Behind the game's logic. The page is the one that Render left before it. */
   write(tick: number): void {
+    Manage_Messages(this.clock)
     if (this.file === null || tick % this.every !== 0) return
     this.record.writeInt32LE(tick)
     const [at, x, y] = this.pixel
