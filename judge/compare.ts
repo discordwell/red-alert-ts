@@ -62,9 +62,14 @@ export function compare(originalText: string, portText: string): Comparison {
     }
   }
 
+  const last = `end ${result.of - 1}`
+  if (originalText === portText && originalText.endsWith(`\n${last}\n`)) return { ...result, agrees: result.of }
+
   for (;;) {
     const [more, moreToo] = [original.next(), port.next()]
-    if (!more || !moreToo) break
+    if (!more && original.ended !== last) return fail(`the original's run broke off after tick ${result.agrees - 1}`)
+    if (!moreToo && port.ended !== last) return fail(`the port's run broke off after tick ${result.agrees - 1}`)
+    if (!more || !moreToo) return result.agrees === result.of ? result : fail(`only ${result.agrees} ticks are recorded`)
     if (original.tick !== port.tick) return fail(`tick ${original.tick} of the original stands beside tick ${port.tick}`)
     result.differences = differences(original, port, shared)
     if (result.differences.length > 0) {
@@ -73,10 +78,6 @@ export function compare(originalText: string, portText: string): Comparison {
     }
     result.agrees = original.tick + 1
   }
-  const last = `end ${result.of - 1}`
-  if (original.ended !== last) return fail(`the original's run broke off after tick ${original.tick}`)
-  if (port.ended !== last) return fail(`the port's run broke off after tick ${port.tick}`)
-  return result
 }
 
 function differences(original: RecordReader, port: RecordReader, shared: Map<string, string[]>): Difference[] {
@@ -86,20 +87,16 @@ function differences(original: RecordReader, port: RecordReader, shared: Map<str
 
   for (const [kind, fields] of shared) {
     const [ours, theirs] = [original.orders.get(kind) ?? [], port.orders.get(kind) ?? []]
-    if ((original.touched.has(kind) || port.touched.has(kind)) && ours.join() !== theirs.join()) {
+    if ((original.reordered.has(kind) || port.reordered.has(kind)) && ours.join() !== theirs.join()) {
       const at = ours.findIndex((id, i) => id !== theirs[i])
       const from = Math.max(0, (at < 0 ? ours.length : at) - 2)
       const list = (ids: number[]) => `${ids.length} objects, from place ${from}: ${ids.slice(from, from + 8).join(' ')}`
       add(kind, (at < 0 ? theirs[ours.length] : ours[at])!, 'order', list(ours), list(theirs))
     }
-    const single = kind === 'GAME' || kind === 'CELL'
-    const both = single ? null : new Set(ours.filter((id) => theirs.includes(id)))
-    const ids = new Set<number>()
-    for (const touched of [...original.touched, ...port.touched]) {
-      const [name, id] = touched.split(' ')
-      if (name === kind && id !== undefined && (!both || both.has(Number(id)))) ids.add(Number(id))
-    }
+    const alone = kind === 'GAME' || kind === 'CELL'
+    const ids = new Set([...(original.touched.get(kind) ?? []), ...(port.touched.get(kind) ?? [])])
     for (const id of [...ids].sort((a, b) => a - b)) {
+      if (!alone && !(ours.includes(id) && theirs.includes(id))) continue
       for (const field of fields) {
         const [a, b] = [original.rows.get(kind)?.get(id)?.get(field), port.rows.get(kind)?.get(id)?.get(field)]
         if (a !== b) add(kind, id, field, a === undefined ? 'nothing' : show(kind, field, a), b === undefined ? 'nothing' : show(kind, field, b))

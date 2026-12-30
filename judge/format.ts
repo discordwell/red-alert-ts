@@ -177,8 +177,9 @@ export class RecordReader {
   events: string[] = []
   readonly orders = new Map<string, number[]>()
   readonly rows = new Map<string, Map<number, Map<string, number>>>()
-  /** What this tick changed: the kinds with a new order, and the rows as `KIND id`. */
-  readonly touched = new Set<string>()
+  /** What this tick changed: the kinds with a new order, and for each kind the ids of its changed rows. */
+  readonly reordered = new Set<string>()
+  readonly touched = new Map<string, Set<number>>()
   /** The line that ends the record, or null as long as none was read. */
   ended: string | null = null
   private readonly lines: string[]
@@ -194,42 +195,45 @@ export class RecordReader {
     }
   }
 
-  /** Reads the next tick. False at the end, or where the record breaks off. */
+  /** Reads the next tick. False at the end, or where the record breaks off: a tick counts only when the next one or the end follows. */
   next(): boolean {
     const line = this.lines[this.at] ?? ''
     if (line.startsWith('end ')) this.ended = line
-    // The last tick may be cut off in the middle. It counts only when another line follows its own.
     if (!line.startsWith('tick ')) return false
     const [, tick, seed, draws] = line.split(' ').map(Number)
     this.tick = tick!
     this.seed = seed!
     this.draws = draws!
     this.events = []
+    this.reordered.clear()
     this.touched.clear()
     for (this.at++; this.at < this.lines.length; this.at++) {
       const words = this.lines[this.at]!.split(' ')
       const kind = words[0]!
-      if (kind === 'tick' || kind === 'end' || kind === '') break
+      if (kind === 'tick' || kind === 'end') return true
       if (kind === 'event') this.events.push(words.slice(1).join(' '))
       else if (words[1] === 'order') {
-        const order = this.orders.get(kind) ?? []
-        order.splice(Number(words[2]), Number(words[3]), ...words.slice(4).map(Number))
-        this.orders.set(kind, order)
-        this.touched.add(kind)
+        inside(this.orders, kind, () => []).splice(Number(words[2]), Number(words[3]), ...words.slice(4).map(Number))
+        this.reordered.add(kind)
       } else {
-        let rows = this.rows.get(kind)
-        if (!rows) this.rows.set(kind, (rows = new Map()))
-        let row = rows.get(Number(words[1]))
-        if (!row) rows.set(Number(words[1]), (row = new Map()))
+        const id = Number(words[1])
+        const row = inside(inside(this.rows, kind, () => new Map()), id, () => new Map())
         for (const word of words.slice(2)) {
           const equals = word.indexOf('=')
           row.set(word.slice(0, equals), Number(word.slice(equals + 1)))
         }
-        this.touched.add(`${kind} ${words[1]}`)
+        inside(this.touched, kind, () => new Set()).add(id)
       }
     }
-    return true
+    return false
   }
+}
+
+/** What the map holds for a key, made first if there is nothing. */
+function inside<K, V>(map: Map<K, V>, key: K, make: () => V): V {
+  let value = map.get(key)
+  if (value === undefined) map.set(key, (value = make()))
+  return value
 }
 
 const PREFIX: Record<string, string> = {
