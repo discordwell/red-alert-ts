@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { test } from 'node:test'
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import ts from 'typescript'
 import { parseOrders } from '../../judge/format.ts'
-import { Load_Game, Save_Game, Scen } from '../../src/engine/all.ts'
-import { Give_Order, Main_Loop, Start_Mission } from '../../src/engine/index.ts'
+import { Init_Game, Load_Game, Map as TheMap, Save_Game, Scen } from '../../src/engine/all.ts'
+import { Give_Order, Main_Loop, Open_Folder, Start_Mission } from '../../src/engine/index.ts'
 import { LEFT_OUT, VARIABLES } from '../../src/engine/saveload.ts'
 
 /** Variables that Save_Game cannot see and need not: they are no state of a game. */
@@ -75,7 +77,7 @@ function Is_Mutable(type: ts.Type, checker: ts.TypeChecker): boolean {
   return type.getProperties().some((property) => (ts.getCombinedModifierFlags(property.valueDeclaration!) & ts.ModifierFlags.Readonly) === 0)
 }
 
-test('no file of the engine keeps from Save_Game what may be state of a game', () => {
+test('no file of the engine keeps from Save_Game what may be state of a game', { skip: !isMainThread }, () => {
   const names = readdirSync(folder).filter((name) => !['all.ts', 'index.ts', 'saveload.ts'].includes(name))
   const all = readFileSync(join(folder, 'all.ts'), 'utf8')
   assert.deepEqual(names.filter((name) => !all.includes(`export * from './${name}'`)), [])
@@ -89,25 +91,40 @@ test('no file of the engine keeps from Save_Game what may be state of a game', (
 
 const data = process.env.RA_DATA ?? 'data'
 
-test('a loaded game goes on like the one that was saved', { skip: !existsSync(data) && 'no data' }, () => {
+function Play(from: number, to: number): void {
   const orders = parseOrders(readFileSync(join(import.meta.dirname, '../../judge/orders/SCU02EA-build.txt'), 'utf8'))
-  const Play = (from: number, to: number): void => {
-    for (let tick = from; tick < to; tick++) {
-      Main_Loop(() => orders.filter((order) => order.tick === tick).forEach(({ type, values }) => Give_Order(type, values)), () => {})
-    }
+  for (let tick = from; tick < to; tick++) {
+    Main_Loop(() => orders.filter((order) => order.tick === tick).forEach(({ type, values }) => Give_Order(type, values)), () => {})
   }
+}
+
+/** Loads a game and plays on. Returns the whole state 1000 ticks later. */
+function Go_On(game: string): string {
+  Load_Game(game)
+  Play(1500, 2500)
+  return Save_Game()
+}
+
+// The second test starts this file again as a program that has not played yet.
+if (!isMainThread) {
+  Init_Game(Open_Folder(data))
+  parentPort!.postMessage(Go_On(workerData as string))
+}
+
+test('a loaded game goes on like the one that was saved', { skip: !isMainThread || (!existsSync(data) && 'no data') }, async () => {
   Start_Mission('SCU02EA', 1, 1, data)
   Play(0, 1500)
   const game = Save_Game()
-  Load_Game(game)
+  TheMap.Flag_To_Redraw(true) // As Load_Game does
   Play(1500, 2500)
   const end = Save_Game()
 
+  assert.ok(Go_On(game) === end, 'at once')
   Start_Mission('SCG05EA', 2, 2, data)
   Play(0, 100)
-  Load_Game(game)
-  Play(1500, 2500)
-  assert.ok(Save_Game() === end, 'the whole state is the same 1000 ticks later')
+  assert.ok(Go_On(game) === end, 'after another mission')
+  const [fresh] = await once(new Worker(new URL(import.meta.url), { workerData: game }), 'message')
+  assert.ok(fresh === end, 'in a program that has just started')
 
   assert.throws(() => Load_Game(game.replace('"ArchiveTarget"', '"Archive"')), /Class differs in ArchiveTarget, Archive/)
   Object.assign(Scen, { Fresh: () => {} })

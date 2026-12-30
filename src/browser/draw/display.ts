@@ -185,6 +185,8 @@ DisplayClass.prototype.Draw_It = function (this: DisplayClass, forced = false): 
 
   const width = Lepton_To_Pixel(this.TacLeptonWidth)
   const height = Lepton_To_Pixel(this.TacLeptonHeight)
+  // The window is the drawing's own, and a loaded game brings only the numbers that it follows from.
+  if (forced) Set_Window(WINDOW_TACTICAL, this.TacPixelX, this.TacPixelY, width, height)
 
   /*
   **	If the multiplayer message system is displaying one or more messages,
