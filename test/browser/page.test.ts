@@ -181,7 +181,7 @@ test('a closed tab has saved its game by itself', options, async () => {
 
   const other = await context.newPage()
   await other.goto(Address())
-  await other.click('text=Load')
+  await other.click('button:text-is("Load")')
   assert.match((await other.textContent('dialog:has-text("Load a game") option'))!, /Allied 1.*saved by itself/)
   await other.evaluate('loop.Advance = () => true')
   await other.click('dialog:has-text("Load a game") >> button:text-is("Load")')

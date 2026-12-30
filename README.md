@@ -16,6 +16,8 @@ node tools/page.ts --serve 8000    # then open http://localhost:8000/ and choose
 The files stay in your browser. With `--data FOLDER` the page takes them from a folder of this machine, such as the disc itself, and leaves its films there. `node tools/page.ts` writes the page into `dist/`, for any web server. `--files ADDRESS` lets it take the game's files from an address; for `MAIN.MIX` that server has to answer requests for a part of a file.
 There are no films. Music needs `SCORES.MIX`, which `MAIN.MIX` contains.
 
+Games are saved in the browser or to a file, from the options. A game of an older version of the page goes on in a newer one. The page also saves by itself, without a pause: when a mission begins, when the options are open, and when the tab is hidden or closed.
+
 The mouse and the keys do what they did in 1996, and `REDALERT.INI` of an installed game brings its own keys along:
 
 | Key | What it does |
