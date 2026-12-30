@@ -309,6 +309,23 @@ function* spare(g: General): Script {
   g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'PDOX'
 }
 
+/**
+ * The enemy sits behind the water, and his cruisers shell the base from far away. So the money goes into submarines first, and into tanks when they have
+ * cleared the crossing. The enemy digs for no ore: who holds out that long has won.
+ */
+function* crossing(g: General): Script {
+  const { dice, plan } = g
+  const [few, submarines, many] = [dice.pick([5, 8, 12]), dice.pick([6, 9, 12]), dice.pick([26, 36])]
+  Object.assign(plan, {
+    ships: true, escort: dice.pick([5, 8]), craft: dice.pick([4, 5]), landed: dice.pick([6, 9]), wave: dice.pick([10, 14, 20]),
+    refineries: 4, harvesters: dice.pick([6, 8]), infantry: dice.pick([4, 8]), guns: dice.pick([2, 4]),
+  })
+  for (;;) {
+    plan.army = g.men.filter((o) => nameOf(o) === 'SS').length < submarines ? few : many
+    yield
+  }
+}
+
 /** Two lorries have to get through to the far corner. They wait at home until the way is free. */
 function* lorries(g: General, x: number, y: number): Script {
   const cars = g.take(/^TRUK$/)
@@ -388,6 +405,8 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   },
   SCU06EA: (g) => lorries(g, 84, 9),
   SCU06EB: (g) => lorries(g, 86, 11),
+  SCU11EA: crossing,
+  SCU11EB: crossing,
   SCU13EA: spare,
   SCU13EB: spare,
   SCG05EA: (g) => prison(g),

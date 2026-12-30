@@ -43,9 +43,8 @@ export interface Ways {
   to(cell: number): number[]
 }
 
-/** All ways of an object from where it stands. One point of danger counts as `fear` cells. */
-export function ways(who: Mine, dangers: Float32Array | null = null, fear = 0.2): Ways {
-  const start = ra.Coord_Cell(who.Center_Coord())
+/** All ways of an object from where it stands, or from another cell. One point of danger counts as `fear` cells. */
+export function ways(who: Mine, dangers: Float32Array | null = null, fear = 0.2, start = ra.Coord_Cell(who.Center_Coord())): Ways {
   const flies = who.What_Am_I() === ra.RTTI_AIRCRAFT
   const zone = who.Techno_Type_Class().MZone
   const zoneAt = (cell: number) => map.Array[cell]!.Zones[zone]!
@@ -106,14 +105,14 @@ export function ways(who: Mine, dangers: Float32Array | null = null, fear = 0.2)
   }
 }
 
-/** The cell nearest to the way's beginning from which `cell` is no further than `far`. -1 when no way leads there. */
-export function beside(found: Ways, cell: number, far: number): number {
+/** The cell nearest to the way's beginning from which `cell` is no further than `far`, and that is `good`. -1 when no way leads there. */
+export function beside(found: Ways, cell: number, far: number, good: (at: number) => boolean = () => true): number {
   let best = -1
   const [cx, cy] = [cell % SIDE, cell >> 7]
   for (let y = Math.max(0, cy - far); y <= Math.min(SIDE - 1, cy + far); y++) {
     for (let x = Math.max(0, cx - far); x <= Math.min(SIDE - 1, cx + far); x++) {
       const at = y * SIDE + x
-      if (found.cost[at]! < (best < 0 ? Infinity : found.cost[best]!)) best = at
+      if (found.cost[at]! < (best < 0 ? Infinity : found.cost[best]!) && good(at)) best = at
     }
   }
   return best

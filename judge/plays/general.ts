@@ -26,6 +26,16 @@ const TANKS = ['4TNK', '3TNK', '2TNK', '1TNK', 'JEEP', 'APC']
 const PLANTS = [ra.STRUCT_ADVANCED_POWER, ra.STRUCT_POWER]
 const GUNS = [ra.STRUCT_TESLA, ra.STRUCT_FLAME_TURRET, ra.STRUCT_TURRET, ra.STRUCT_PILLBOX, ra.STRUCT_CAMOPILLBOX]
 
+const torpedoes = (who: Foot): boolean => who.Techno_Type_Class().PrimaryWeapon?.Bullet?.IsSubSurface ?? false
+
+/** Whether a torpedo gets from one cell to the other: it bursts on land. */
+function clear(from: number, to: number): boolean {
+  const far = apart(from, to)
+  const [dx, dy] = [(ra.Cell_X(to) - ra.Cell_X(from)) / far, (ra.Cell_Y(to) - ra.Cell_Y(from)) / far]
+  for (let i = 1; i < far; i++) if (map.Array[ra.XY_Cell(Math.round(ra.Cell_X(from) + i * dx), Math.round(ra.Cell_Y(from) + i * dy))]!.Land_Type() !== ra.LAND_WATER) return false
+  return true
+}
+
 export class General extends Player {
   /** Whom a script leads. The general leaves them alone. */
   readonly led = new Set<Mine>()
@@ -52,6 +62,9 @@ export class General extends Player {
     ships: false,
     /** Warships before the first landing craft. */
     escort: 3,
+    /** How many warships he keeps, and after how many vehicles the money goes into ships. */
+    fleet: 12,
+    army: 16,
     /** How many landing craft he makes for an army that is cut off from the enemy, and how many land before they go on. */
     craft: 3,
     landed: 13,
@@ -67,6 +80,8 @@ export class General extends Player {
   private readonly script: Script | null
   private wave = new Set<Mine>()
   private readonly told = new Map<Mine, number>()
+  /** Whom each one was sent against last, and when. */
+  private readonly shown = new Map<Mine, readonly [number, number]>()
   private readonly landing = new Landing(this)
   private readonly resting = new Set<Foot>()
   private home = -1
@@ -394,7 +409,7 @@ export class General extends Player {
     const refineries = this.count(ra.STRUCT_REFINERY)
     const harvesters = men.filter((o) => nameOf(o) === 'HARV').length
     if (refineries > 0 && harvesters < Math.min(this.plan.harvesters, refineries + 1) && named('HARV') !== undefined) start(ra.RTTI_UNITTYPE, named('HARV'))
-    else if (money > 500 && !(fleet && army >= 16)) {
+    else if (money > 500 && !(fleet && army >= this.plan.army)) {
       const guns = men.filter((o) => /^(V2RL|ARTY)$/.test(nameOf(o))).length
       const tank = TANKS.map(named).find((type) => type !== undefined)
       start(ra.RTTI_UNITTYPE, guns < this.plan.artillery * (men.length - 8) ? (named('V2RL') ?? named('ARTY') ?? tank) : tank)
@@ -404,11 +419,11 @@ export class General extends Player {
       const offers = this.offers(ra.RTTI_INFANTRYTYPE).filter((type) => /^E[123]$/.test(ra.InfantryTypes.Raw_Ptr(type).IniName))
       if (offers.length > 0) start(ra.RTTI_INFANTRYTYPE, this.dice.pick(offers))
     }
-    if (fleet && money > (army >= 16 ? 200 : 1000)) {
+    if (fleet && money > (army >= this.plan.army ? 200 : 1000)) {
       const offers = this.offers(ra.RTTI_VESSELTYPE)
       const ships = offers.filter((type) => type !== ra.VESSEL_TRANSPORT)
       if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (warships >= this.plan.escort || ships.length === 0 || money > 4000)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
-      else if (ships.length > 0 && warships < 12) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
+      else if (ships.length > 0 && warships < this.plan.fleet) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
     }
   }
 
@@ -446,7 +461,8 @@ export class General extends Player {
     const foes = this.foes
     if (this.plan.heal) this.heal()
     const fighters = this.men.filter((o) => o.Is_Weapon_Equipped() && !this.led.has(o) && !this.resting.has(o as Foot) && !/^(HARV|MEDI|SPY|THF|E6|E7|MNLY)$/.test(nameOf(o)))
-    const goals = foes.filter((foe) => this.plan.goal(foe))
+    // Nobody runs after an aircraft
+    const goals = foes.filter((foe) => foe.What_Am_I() !== ra.RTTI_AIRCRAFT && this.plan.goal(foe))
     const own = this.buildings.map(cellOf)
     const { base } = this
     const threats = foes.filter((foe) => !isBuilding(foe) && !HARMLESS.test(nameOf(foe)) && own.some((cell) => apart(cell, cellOf(foe)) < 9))
@@ -464,7 +480,7 @@ export class General extends Player {
       if (kind !== 'sea') this.fight(home, threats, 40)
       if (kind === 'land') this.campaign(out, foes, goals)
       else if (out.length > 0) this.march(out, foes, goals)
-      if (kind === 'sea') this.anchor(this.men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL && !this.led.has(o) && o.Cargo.How_Many() === 0) as Foot[])
+      if (kind === 'sea') this.anchor(this.men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL && !this.led.has(o) && o.Cargo.How_Many() === 0 && !this.landing.leads(o as Foot)) as Foot[])
     }
   }
 
@@ -495,7 +511,7 @@ export class General extends Player {
     for (const [zone, people] of zones) {
       const abroad = base.length > 0 && !base.includes(zone)
       if (abroad && people.length < this.plan.landed && this.men.some((o) => nameOf(o) === 'LST')) {
-        this.fight(people, foes, 9)
+        this.sweep(this.fight(people, foes, 9), foes)
       } else if (!this.march(people, foes, goals)) {
         if (people.length >= 6) this.plan.ships = true
         if (people.length > stuck.length) stuck = people
@@ -518,13 +534,32 @@ export class General extends Player {
       }
       const worth = (foe: Mine) => man.Distance_Abstract(foe) / 256 + (foe.Is_Weapon_Equipped() ? 0 : 5) + (foe.As_Target() === man.TarCom ? -2 : 0)
       const foe = near.reduce((best, other) => (worth(other) < worth(best) ? other : best))
-      if (man.TarCom !== foe.As_Target()) this.hands.click([man], foe)
+      const target = foe.As_Target()
+      const [last, when] = this.shown.get(man) ?? [0, 0]
+      if (man.TarCom === target || (last === target && ra.Frame - when < 120)) continue
+      this.shown.set(man, [target, ra.Frame])
+      this.hands.click([man], foe)
     }
     return idle
   }
 
+  /** Lets tanks shoot at the ground where mines lie before they drive there. Says who has none in reach. */
+  private sweep(group: readonly Foot[], foes: readonly Mine[]): Foot[] {
+    const mines = foes.filter((foe) => nameOf(foe) === 'MINV' && map.Array[cellOf(foe)]!.IsMapped)
+    if (mines.length === 0) return [...group]
+    return group.filter((man) => {
+      if (man.What_Am_I() !== ra.RTTI_UNIT || this.hands.room < 10) return true
+      const near = mines.filter((mine) => man.In_Range_Object_Int(mine, 0)).sort((a, b) => man.Distance_Abstract(a) - man.Distance_Abstract(b))[0]
+      if (near === undefined) return true
+      const cell = ra.As_Target_Cell(cellOf(near))
+      if (man.TarCom !== cell) this.hands.click([man], cellOf(near), { ctrl: true })
+      return false
+    })
+  }
+
   private reaches(man: Foot, foe: Mine): boolean {
     const type = man.Techno_Type_Class()
+    if (torpedoes(man) && !clear(cellOf(man), cellOf(foe))) return false
     const zone = map.Array[cellOf(man)]!.Zones[type.MZone]!
     if (zone === 0 || man.What_Am_I() === ra.RTTI_AIRCRAFT) return true
     const far = Math.max(1, Math.floor((type.PrimaryWeapon?.Range ?? 256) / 256) - 1)
@@ -535,7 +570,7 @@ export class General extends Player {
 
   /** Leads a group together to the nearest goal, and lets it fight whatever comes near. False when there is nothing that it can get at. */
   private march(group: Foot[], foes: readonly Mine[], goals: readonly Mine[]): boolean {
-    const idle = this.fight(group, foes, 8)
+    const idle = this.sweep(this.fight(group, foes, 8), foes)
     if (idle.length === 0) return true
     // The one with the most others around him is the middle
     const around = (man: Foot) => group.filter((other) => apart(cellOf(man), cellOf(other)) < 7).length
@@ -561,7 +596,7 @@ export class General extends Player {
     const far = Math.max(1, Math.min(4, Math.floor((who.Techno_Type_Class().PrimaryWeapon?.Range ?? 256) / 256) - 1))
     let best = -1
     for (const goal of goals) {
-      const cell = beside(found, cellOf(goal), far)
+      const cell = beside(found, cellOf(goal), far, torpedoes(who) ? (from) => clear(from, cellOf(goal)) : undefined)
       if (cell >= 0 && (best < 0 || found.cost[cell]! < found.cost[best]!)) best = cell
     }
     return best
