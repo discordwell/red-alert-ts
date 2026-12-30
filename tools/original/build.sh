@@ -36,7 +36,7 @@ native="$flags -no-pie -fno-pie -msse2 -mfpmath=sse"
 cmake=cmake
 case $variant in
 	native)   compiler=clang; flags="$native -m32" ;;
-	detail)   compiler=clang; flags="$native -m32 -finstrument-functions" ;;
+	detail)   compiler=clang; flags="$native -m32 -finline-hint-functions -finstrument-functions-after-inlining" ;;
 	native64) compiler=clang; flags="$native" ;;
 	gcc)      compiler=gcc; flags="$native -m32" ;;
 	wasm)     compiler=; flags=${flags/-g1 /}; cmake="emcmake cmake" ;;
@@ -51,5 +51,5 @@ else
 fi
 $cmake "${args[@]}" -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" > "$out/$variant.log" 2>&1 || { tail -20 "$out/$variant.log"; exit 1; }
 cmake --build "$out/$variant" --target rasdl >> "$out/$variant.log" 2>&1 || { grep -m 20 -E "error|undefined" "$out/$variant.log" || tail -20 "$out/$variant.log"; exit 1; }
-if [ "$variant" = wasm ]; then cp "$out/wasm/RA/rasdl.js" "$out/wasm/ra.js"; cp "$out/wasm/RA/rasdl.wasm" "$out/wasm/"; else cp "$out/$variant/RA/rasdl" "$out/$variant/ra"; fi
+if [ "$variant" = wasm ]; then cp "$out/wasm/RA/rasdl.js" "$out/wasm/ra.js"; cp "$out/wasm/RA/rasdl.wasm" "$out/wasm/"; else cp --remove-destination "$out/$variant/RA/rasdl" "$out/$variant/ra"; fi
 echo "$out/$variant built"

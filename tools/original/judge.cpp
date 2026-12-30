@@ -402,31 +402,42 @@ static void Write_Stack(void)
 	fputc('\n', Detail);
 }
 
+static void Look_At(KindType &kind, int id, bool write)
+{
+	int const count = kind.Field.size();
+	int value[MAX_FIELDS];
+	int *last = &kind.Last[id * count];
+	kind.Read(Slot(kind, id), value);
+	if (memcmp(value, last, count * sizeof(int)) == 0) return;
+	for (int i = 0; i < count; i++) {
+		if (value[i] == last[i]) continue;
+		if (write) { fprintf(Detail, "write %s %d %s %d %d", kind.Name, id, kind.Field[i].c_str(), last[i], value[i]); Write_Stack(); }
+		last[i] = value[i];
+	}
+}
+
+// The objects that are in a list and not in the other one
+static void Tell_Missing(char const *what, KindType const &kind, std::vector<int> const &list, std::vector<int> const &other)
+{
+	for (int id : list) {
+		if (std::find(other.begin(), other.end(), id) == other.end()) { fprintf(Detail, "%s %s %d", what, kind.Name, id); Write_Stack(); }
+	}
+}
+
 static void Look(bool write)
 {
+	static std::vector<int> _now;
 	for (KindType &kind : Kinds) {
-		int const count = kind.Field.size();
-		std::vector<int> now;
-		In_Use(kind, now);
-		if (now != kind.Order) {
-			if (write) {
-				for (int id : now) if (std::find(kind.Order.begin(), kind.Order.end(), id) == kind.Order.end()) { fprintf(Detail, "new %s %d", kind.Name, id); Write_Stack(); }
-				for (int id : kind.Order) if (std::find(now.begin(), now.end(), id) == now.end()) { fprintf(Detail, "gone %s %d", kind.Name, id); Write_Stack(); }
+		if (kind.Heap) {
+			In_Use(kind, _now);
+			if (_now != kind.Order) {
+				if (write) Tell_Missing("new", kind, _now, kind.Order);
+				if (write) Tell_Missing("gone", kind, kind.Order, _now);
+				kind.Order = _now;
 			}
-			kind.Order = now;
-		}
-		if (&kind == &Kinds[KIND_CELL]) { if (DetailCell >= 0) now.push_back(DetailCell); }
-		else if (!kind.Heap) now.push_back(0);
-		for (int id : now) {
-			int value[MAX_FIELDS];
-			int *last = &kind.Last[id * count];
-			kind.Read(Slot(kind, id), value);
-			for (int i = 0; i < count; i++) {
-				if (value[i] == last[i]) continue;
-				if (write) { fprintf(Detail, "write %s %d %s %d %d", kind.Name, id, kind.Field[i].c_str(), last[i], value[i]); Write_Stack(); }
-				last[i] = value[i];
-			}
-		}
+			for (int id : _now) Look_At(kind, id, write);
+		} else if (&kind != &Kinds[KIND_CELL]) Look_At(kind, 0, write);
+		else if (DetailCell >= 0) Look_At(kind, DetailCell, write);
 	}
 }
 
