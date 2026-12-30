@@ -64,7 +64,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `compare.ts` | Holds two records against each other |
 | `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `look.ts` shows the map as text. `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is. The order `NEXT` in the tick that wins a mission goes on to the next one with what is left: the second ant mission has nothing without the first |
-| `clicks/` | Whole plays with mouse and keyboard, made in a browser, with the same first line |
+| `clicks/` | Plays with mouse and keyboard, made in a browser, with the same first line. Those named won or lost are whole, the others drop the bomb and move a tank with the chronosphere |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |
 | `original.ts` | Starts the programs and reads the original's log of a tick |
