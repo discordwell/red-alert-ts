@@ -1,5 +1,5 @@
 // Plays missions in the original and in the port, side by side, and holds what both show against each other: the page of 640 by 400 pixels and its
-// palette, tick for tick. It says for each part of the screen where the port first differs.
+// palette, tick for tick. It says for each part of the screen where the port first differs, and whether the game itself differs too.
 //
 //   node judge/picture.ts                      every mission in the data
 //   node judge/picture.ts SCG01EA SCU03EA      these
@@ -17,11 +17,12 @@
 // It needs RA_DATA and RA_ORIGINAL as run.ts does, and the original's variant `picture`.
 
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { crc32, deflateSync } from 'node:zlib'
+import { compare as compareRecords, report } from './compare.ts'
 import { DATA, missions, program } from './original.ts'
 
 const WIDTH = 640
@@ -167,8 +168,9 @@ function savePages(mission: string, ours: Page, theirs: Page): void {
 }
 
 async function judge(mission: string): Promise<boolean> {
-  const original = new Player(program('picture'), [mission, ...options])
-  const port = new Player(program(values.port), [mission, ...options, ...(values.pixel ? ['-pixel', values.pixel] : [])])
+  const records = ['original', 'port'].map((side) => join(folder, `${mission}.${side}`)) as [string, string]
+  const original = new Player(program('picture'), [mission, ...options, '-record', records[0]])
+  const port = new Player(program(values.port), [mission, ...options, '-record', records[1], ...(values.pixel ? ['-pixel', values.pixel] : [])])
   const pages = port.pages()
   const firsts: string[] = []
   const ticks = new Map<string, number>()
@@ -196,17 +198,22 @@ async function judge(mission: string): Promise<boolean> {
   }
   // To the end of both, so that neither waits for a reader and both say how they ended
   for await (const _ of pages);
-  const failure = original.error ? `the original: ${original.error}` : port.error ? `the port: ${port.error}` : compared < expected ? 'one of the two wrote too few pages' : ''
+  let failure = original.error ? `the original: ${original.error}` : port.error ? `the port: ${port.error}` : compared < expected ? 'one of the two wrote too few pages' : ''
+  const game = failure ? null : compareRecords(readFileSync(records[0], 'utf8'), readFileSync(records[1], 'utf8'))
+  if (game?.failure) failure = game.failure
   const lines: string[] = []
   if (failure) lines.push(`${mission}: FAILED after ${compared} of ${expected} pages: ${failure}`)
   else if (firsts.length === 0) lines.push(`${mission}: all ${compared} pages are the same`)
   else lines.push(`${mission}: the first ${same} of ${compared} pages are the same`)
   lines.push(...firsts)
   if (firsts.length > 0) lines.push(`  pages that differ: ${[...ticks].map(([part, count]) => `${part} ${count}`).join(', ')}`)
+  // What is shown wrongly may be played wrongly
+  if (game && game.tick !== null) lines.push(`  the game differs too. ${report(mission, game)}`)
   console.log(lines.join('\n'))
-  return !failure && firsts.length === 0
+  return !failure && firsts.length === 0 && game?.tick === null
 }
 
+const folder = mkdtempSync(join(tmpdir(), 'judge-'))
 const names = positionals.length > 0 ? [...new Set(positionals)] : missions()
 const started = performance.now()
 const waiting = [...names]
@@ -214,6 +221,10 @@ let whole = 0
 const work = async () => {
   for (let mission = waiting.shift(); mission; mission = waiting.shift()) if (await judge(mission)) whole++
 }
-await Promise.all(Array.from({ length: Number(values.jobs) }, work))
+try {
+  await Promise.all(Array.from({ length: Number(values.jobs) }, work))
+} finally {
+  rmSync(folder, { recursive: true })
+}
 console.log(`${whole} of ${names.length} missions look the same for ${values.ticks} ticks, ${((performance.now() - started) / 1000).toFixed(0)} s`)
 process.exitCode = names.length > 0 && whole === names.length ? 0 : 1
