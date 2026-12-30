@@ -21,7 +21,7 @@
 import { Untranslated } from './all.ts'
 
 export class SpecialClass {
-  /** If the shroud should regenerated, then this flag will be true. */
+  /** If the shroud should regenerate, then this flag will be true. */
   IsShadowGrow = false
 
   /** Controls the speedy build option -- used for testing. */
