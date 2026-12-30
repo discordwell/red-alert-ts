@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs'
 import { parseOrders, type Run } from './format.ts'
+import { Dice } from './plays/dice.ts'
 
 /** Reads it, with the options in `more` as they are. */
 export function parseRun(args: readonly string[], ...more: string[]): { run: Run; data: string; rest: Record<string, string> } {
@@ -25,4 +26,12 @@ export function parseRun(args: readonly string[], ...more: string[]): { run: Run
     }
   }
   return { run, data, rest }
+}
+
+/** Settings of a skirmish for this map: every house, colour, number of computers and so on comes up in some seed. */
+export function randomSettings(map: string, seed: string): string {
+  const dice = new Dice(Number(seed) * 1000 + Number(map.slice(3, 5)))
+  const credits = dice.pick([2500, 5000, 10000, 20000])
+  // house colour credits bases units computers crates ore level shroud
+  return [2 + dice.below(5), dice.below(8), credits, Number(dice.chance(80)), dice.below(11), 1 + dice.below(7), dice.below(2), Number(dice.chance(80)), dice.pick([10, 10, 5, 3]), dice.below(2)].join(' ')
 }

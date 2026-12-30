@@ -26,7 +26,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compare, report, writtenBy, type Difference } from './compare.ts'
-import { Dice } from './plays/dice.ts'
+import { randomSettings } from './options.ts'
 import { log, missions, program, run, type Entry } from './original.ts'
 
 const { values, positionals } = parseArgs({
@@ -70,14 +70,6 @@ export interface Results {
   missions: Record<string, MissionResult>
 }
 
-/** Settings of a skirmish for this map: every house, colour, number of computers and so on comes up in some seed. */
-function settings(map: string): string {
-  const dice = new Dice(Number(values.seed) * 1000 + Number(map.slice(3, 5)))
-  const credits = dice.pick([2500, 5000, 10000, 20000])
-  // house colour credits bases units computers crates ore level shroud
-  return [2 + dice.below(5), dice.below(8), credits, Number(dice.chance(80)), dice.below(11), 1 + dice.below(7), dice.below(2), Number(dice.chance(80)), dice.pick([10, 10, 5, 3]), dice.below(2)].join(' ')
-}
-
 const always = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
 const [original, port] = [program('native'), program(values.port)]
 const names = positionals.length > 0 ? [...new Set(positionals)] : missions(values.skirmish ? 'map' : 'mission')
@@ -97,7 +89,7 @@ function apart(files: readonly [string, string]): string | null {
 
 async function judge(mission: string): Promise<void> {
   const options = [...always]
-  const skirmish = values.skirmish === 'random' ? settings(mission) : values.skirmish
+  const skirmish = values.skirmish === 'random' ? randomSettings(mission, values.seed) : values.skirmish
   if (skirmish) options.push('-skirmish', skirmish)
   let trouble = ''
   const seed = values.player ?? values.clicker

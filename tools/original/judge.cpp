@@ -843,7 +843,7 @@ static void Set_Skirmish(char const *file)
 	strcpy(Scen.ScenarioName, Session.Scenarios[map]->Get_Filename());
 	NodeNameType *who = new NodeNameType;
 	memset((void *)who, 0, sizeof(*who));
-	strcpy(who->Name, "Judge");
+	strcpy(who->Name, Session.Handle);
 	who->Player.House = Session.House;
 	who->Player.Color = Session.ColorIdx;
 	who->Player.ProcessTime = -1;

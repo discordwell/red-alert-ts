@@ -5,7 +5,7 @@
 //   node judge/picture.ts SCG01EA SCU03EA      these
 //     --ticks 1000 --seed 1 --difficulty 1     as in run.ts
 //     --every 1                                only each so many ticks
-//     --skirmish "ten numbers"                 a skirmish, with the settings that Run in format.ts lists
+//     --skirmish random                        skirmishes in place of missions, as in run.ts
 //     --orders file --clicks file              the player's orders, his mouse and keys, for one mission, as in run.ts
 //     --player 7 --clicker 7                   the same by chance. Orders and clicks can go together
 //     --save folder                            writes the page of the original, that of the port and the difference as PNG, for the first tick in which
@@ -24,6 +24,7 @@ import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { crc32, deflateSync } from 'node:zlib'
 import { compare as compareRecords, report } from './compare.ts'
+import { randomSettings } from './options.ts'
 import { DATA, missions, program, run } from './original.ts'
 
 const WIDTH = 640
@@ -54,7 +55,6 @@ const save = values.save && resolve(values.save)
 if (save && !relative(resolve(import.meta.dirname, '..'), save).startsWith('..')) throw new Error(`${save} lies in the repository, and the pictures hold the game's art`)
 const at = new Set(values.at?.split(',').map(Number))
 const game = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
-if (values.skirmish) game.push('-skirmish', values.skirmish)
 const expected = Math.ceil(Number(values.ticks) / Number(values.every))
 if (!(expected >= 1)) throw new Error('there is no tick to compare')
 
@@ -170,20 +170,22 @@ function savePages(mission: string, ours: Page, theirs: Page): void {
 
 /** What the player does in a mission: the options for both sides. */
 async function played(mission: string): Promise<string[]> {
+  const skirmish = values.skirmish === 'random' ? randomSettings(mission, values.seed) : values.skirmish
+  const options = [mission, ...game, ...(skirmish ? ['-skirmish', skirmish] : [])]
   const byChance = async (player: string, seed: string) => {
     const file = join(folder, `${mission}.${player}`)
-    const { error } = await run(program(player), [mission, ...game, '-player', seed, '-out', file])
+    const { error } = await run(program(player), [...options, '-player', seed, '-out', file])
     if (error) console.log(`${mission}: the port under a player: ${error}`)
     return file
   }
   const orders = values.player ? await byChance('player', values.player) : values.orders && resolve(values.orders)
   // Somebody always sits there, since his hand on the mouse makes the clock of the original's build go by the sixtieth of a second
   const clicks = values.clicker ? await byChance('clicker', values.clicker) : values.clicks ? resolve(values.clicks) : join(folder, 'idle')
-  return ['-clicks', clicks, ...(orders ? ['-orders', orders] : [])]
+  return [...options, '-clicks', clicks, ...(orders ? ['-orders', orders] : [])]
 }
 
 async function judge(mission: string): Promise<boolean> {
-  const options = [mission, ...game, ...(await played(mission)), '-every', values.every, '-data', DATA]
+  const options = [...(await played(mission)), '-every', values.every, '-data', DATA]
   const records = ['original', 'port'].map((side) => join(folder, `${mission}.${side}`)) as [string, string]
   const original = new Player(program('picture'), [...options, '-record', records[0]])
   const port = new Player(program(values.port), [...options, '-record', records[1], ...(values.pixel ? ['-pixel', values.pixel] : [])])
@@ -231,7 +233,7 @@ async function judge(mission: string): Promise<boolean> {
 
 const folder = mkdtempSync(join(tmpdir(), 'judge-'))
 writeFileSync(join(folder, 'idle'), '0 move 240 200\n')
-const names = positionals.length > 0 ? [...new Set(positionals)] : missions()
+const names = positionals.length > 0 ? [...new Set(positionals)] : missions(values.skirmish ? 'map' : 'mission')
 const started = performance.now()
 const waiting = [...names]
 let whole = 0
