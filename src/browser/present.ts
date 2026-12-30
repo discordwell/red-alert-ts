@@ -47,6 +47,7 @@ export class ScreenClass {
   private readonly image: ImageData
   private readonly bits: Uint32Array
   private readonly colors = new Uint32Array(COLOR_COUNT)
+  private Ratio = 0
 
   /** The canvas takes the size of the page. It is shown in the middle of its parent, as large as there is room for. The parent needs a position of its own. */
   constructor(canvas: HTMLCanvasElement, width: number, height: number) {
@@ -67,18 +68,21 @@ export class ScreenClass {
    */
   Fit(): void {
     const { width, height, parentElement, style } = this.canvas
-    const ratio = devicePixelRatio
+    const ratio = (this.Ratio = devicePixelRatio)
     const room_width = parentElement!.clientWidth * ratio
     const room_height = parentElement!.clientHeight * ratio
     const step = Scale(width, height, room_width, room_height)
     const x = Math.max(0, Math.floor((room_width - width * step) / 2))
     const y = Math.max(0, Math.floor((room_height - height * step) / 2))
-    style.imageRendering = Number.isInteger(step) ? 'pixelated' : 'auto'
+    // Where some pixels come out larger than others, that shows less than a blur if all are large.
+    style.imageRendering = Number.isInteger(step) || step > 3 ? 'pixelated' : 'auto'
     style.transform = `translate(${x / ratio}px, ${y / ratio}px) scale(${step / ratio})`
   }
 
   /** Shows a page, in the colors of the palette that is set. */
   Present(page: GraphicViewPortClass): void {
+    // On a second screen the pixels may have another size. The window that is dragged there keeps its own, so no event tells.
+    if (devicePixelRatio !== this.Ratio) this.Fit()
     const colors = Palette_Pixels(CurrentPalette, this.colors)
     const { bits } = this
     const { width, height } = this.canvas

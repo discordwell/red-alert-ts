@@ -60,10 +60,14 @@ async function Main(): Promise<void> {
   if (DEVELOPMENT) Object.assign(window, { Engine: await import('../../engine/all.ts'), loop })
 
   for (;;) {
+    document.body.classList.remove('in-game')
     const choice = await Main_Menu(folder)
     if (choice === 'files') {
       if (await Change_Files()) return location.reload()
-    } else if (choice === 'load') {
+      continue
+    }
+    document.body.classList.add('in-game')
+    if (choice === 'load') {
       if ((await Load_Dialog()) === 'loaded') await Play()
     } else if (await Start(choice)) await Play()
   }
