@@ -8,6 +8,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
+    "page": "node tools/page.ts",
     "test": "node --test 'test/**/*.test.ts'"
   },
   "devDependencies": {

@@ -1,0 +1,134 @@
+// The choice of a mission or a skirmish.
+
+import {
+  CCINIClass, G, HOUSE_FRANCE, HOUSE_USSR, HouseTypeClass, Is_Available, Load_Alloc_Data, Rule, Session, Special, Text_String,
+} from '../../engine/all.ts'
+import { Ask, Choice, Labelled, Make, Slider } from './panel.ts'
+
+/** What Select_Game of the engine takes. A skirmish has no name; its settings are in Session. */
+export interface GameChoice {
+  readonly Name: string | null
+  readonly Difficulty: number
+}
+
+const Sides = [['G', 'Allied'], ['U', 'Soviet'], ['A', 'Ants']] as const
+/** By PlayerColorType. */
+const Colours = ['Gold', 'Light blue', 'Red', 'Green', 'Orange', 'Grey', 'Blue', 'Brown']
+/** From session.cpp: how many units a player may start with, without and with a base. */
+const CountMin = [1, 0]
+const CountMax = [50, 12]
+const MPLAYER_BUILD_LEVEL_MAX = 10
+
+/** The missions in the player's files, by side. */
+function Mission_Choice(): HTMLSelectElement {
+  const groups = Sides.map(([letter, side]) => {
+    const group = Make('optgroup', { label: side })
+    for (let number = 1; number < 100; number++) {
+      for (const direction of 'EW') {
+        for (const variation of 'ABCD') {
+          const file = `SC${letter}${String(number).padStart(2, '0')}${direction}${variation}.INI`
+          if (!Is_Available(file)) continue
+          const ini = new CCINIClass()
+          ini.Load(Load_Alloc_Data(file)!)
+          const name = ini.Get_String('Basic', 'Name', '')
+          const known = name !== '' && name !== '<none>' ? `: ${name}` : ''
+          group.append(Make('option', { value: file }, `${side} ${number}${variation === 'A' ? '' : variation.toLowerCase()}${known}`))
+        }
+      }
+    }
+    return group
+  })
+  return Make('select', { id: 'mission' }, ...groups.filter((group) => group.childElementCount > 0))
+}
+
+/** The slider of the original has 3 steps, or 5 if the rules ask for it. */
+function Difficulty_Choice(): HTMLSelectElement {
+  const steps = Rule.IsFineDifficulty ? ['Easy', 'Rather easy', 'Normal', 'Rather hard', 'Hard'] : ['Easy', 'Normal', 'Hard']
+  const each = Rule.IsFineDifficulty ? 1 : 2
+  return Choice(steps.map((name, index) => [String(index * each), name]), '2')
+}
+
+/** A slider with its number beside it. */
+function Counted(name: string, value: number, min: number, max: number, step = 1): { Row: HTMLElement; Input: HTMLInputElement } {
+  const shown = Make('output', {}, String(value))
+  const Input = Slider(value, max, (now) => void (shown.value = String(now)), min, step)
+  return { Row: Labelled(name, Input, shown), Input }
+}
+
+const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTMLInputElement } => {
+  const Input = Make('input', { type: 'checkbox', checked })
+  return { Row: Labelled(name, Input), Input }
+}
+
+let missions: HTMLSelectElement | null = null
+
+export async function Main_Menu(): Promise<GameChoice | 'files'> {
+  missions ??= Mission_Choice()
+  const difficulty = Difficulty_Choice()
+  for (;;) {
+    const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty)], [
+      { Value: 'mission', Label: 'Play' },
+      ...(Session.Scenarios.length > 0 ? [{ Value: 'skirmish', Label: 'Skirmish' }] : []),
+      { Value: 'files', Label: 'Files' },
+    ])
+    if (answer === 'files') return 'files'
+    if (answer === 'mission') return { Name: missions.value, Difficulty: Number(difficulty.value) }
+    const chosen = await Skirmish_Menu()
+    if (chosen !== null) return { Name: null, Difficulty: chosen }
+  }
+}
+
+/** Com_Scenario_Dialog of the original for a skirmish. Gives the difficulty, or null if the player went back. */
+async function Skirmish_Menu(): Promise<number | null> {
+  const { Options } = Session
+  if (Options.AIPlayers === 0) {
+    Options.Credits = Rule.MPDefaultMoney
+    Options.Bases = Number(Rule.IsMPBasesOn)
+    Options.Tiberium = Number(Rule.IsMPTiberiumGrow)
+    Options.Goodies = Number(Rule.IsMPCrates)
+    Options.AIPlayers = 1
+    Options.UnitCount = Math.trunc((CountMax[Options.Bases]! + CountMin[Options.Bases]!) / 2)
+    Special.IsShadowGrow = Rule.IsMPShadowGrow
+    G.BuildLevel = MPLAYER_BUILD_LEVEL_MAX
+    Session.ColorIdx = Session.PrefColor
+  }
+
+  const map = Choice(Session.Scenarios.map((scenario, index) => [String(index), scenario.ScenarioDescription]), String(Options.ScenarioIndex))
+  const houses: [string, string][] = []
+  for (let house = HOUSE_USSR; house <= HOUSE_FRANCE; house++) houses.push([String(house), Text_String(HouseTypeClass.As_Reference(house).Full_Name())])
+  const country = Choice(houses, String(Session.House))
+  const colour = Choice(Colours.map((name, index) => [String(index), name]), String(Session.ColorIdx))
+  const players = Counted('Computer players', Options.AIPlayers, 1, Rule.MaxPlayers - 1)
+  const credits = Counted('Credits', Options.Credits, 0, Rule.MPMaxMoney, 500)
+  const level = Counted('Tech level', G.BuildLevel, 1, MPLAYER_BUILD_LEVEL_MAX)
+  const units = Counted('Units', Options.UnitCount, CountMin[Options.Bases]!, CountMax[Options.Bases]!)
+  const bases = Checked('Bases', Options.Bases !== 0)
+  const ore = Checked('Ore grows', Options.Tiberium !== 0)
+  const crates = Checked('Crates', Options.Goodies !== 0)
+  const shroud = Checked('Shroud grows back', Special.IsShadowGrow)
+  const difficulty = Difficulty_Choice()
+  bases.Input.addEventListener('change', () => {
+    const now = Number(bases.Input.checked)
+    units.Input.min = String(CountMin[now]!)
+    units.Input.max = String(CountMax[now]!)
+    units.Input.dispatchEvent(new Event('input'))
+  })
+
+  const answer = await Ask('Skirmish', [
+    Labelled('Map', map), Labelled('Country', country), Labelled('Colour', colour), players.Row, Labelled('Difficulty', difficulty), credits.Row,
+    units.Row, level.Row, bases.Row, ore.Row, crates.Row, shroud.Row,
+  ], [{ Value: 'play', Label: 'Play' }, { Value: 'back', Label: 'Back', IsEscape: true }])
+
+  Options.ScenarioIndex = Number(map.value)
+  Session.House = Number(country.value)
+  Session.ColorIdx = Session.PrefColor = Number(colour.value)
+  Options.AIPlayers = players.Input.valueAsNumber
+  Options.Credits = credits.Input.valueAsNumber
+  G.BuildLevel = level.Input.valueAsNumber
+  Options.UnitCount = units.Input.valueAsNumber
+  Options.Bases = Number(bases.Input.checked)
+  Options.Tiberium = Number(ore.Input.checked)
+  Options.Goodies = Number(crates.Input.checked)
+  Special.IsShadowGrow = shroud.Input.checked
+  return answer === 'play' ? Number(difficulty.value) : null
+}

@@ -1,0 +1,90 @@
+// The time of the game. The engine never sees the clock: it is told when a sixtieth of a second has gone by.
+
+import { FrameTimer, G, Process_Input, SDLG_NONE, Scen, Tick } from '../../engine/all.ts'
+
+/** Why the game stands still: the original waits here for the player, inside Main_Game, Do_Win, Do_Lose and Do_Restart. */
+export type StopType = 'dialog' | 'won' | 'lost' | 'restarted' | 'over'
+
+/** Later than this the game does not catch up, but goes on from now, as the original does on a slow machine. */
+const MOST_AT_ONCE = 6
+
+export class LoopClass {
+  /** Counts sixtieths of a second, also while the game stands still. */
+  TickCount = 0
+  /** How a skirmish ended, or that the player left it. A mission says so by itself, with Scen.Waits. */
+  IsWon = false
+  IsLeft = false
+
+  private readonly After: () => void
+  private Stopped: ((why: StopType) => void) | null = null
+  private readonly Waiting: { Until: number; Done: () => void }[] = []
+  /** How many sixtieths the tick is still to be shown. */
+  private Left = 0
+  private Last: number | null = null
+
+  /** `after` runs behind each sixtieth of a second: sound, and colours that move. */
+  constructor(after: () => void) {
+    this.After = after
+  }
+
+  get IsRunning(): boolean {
+    return this.Stopped !== null
+  }
+
+  /** Lets the game go on, until it has to wait for the player. */
+  Run(): Promise<StopType> {
+    this.Left = 0
+    return new Promise((resolve) => (this.Stopped = resolve))
+  }
+
+  /** Waits so many sixtieths of a second. */
+  Wait(ticks: number): Promise<void> {
+    return new Promise((resolve) => this.Waiting.push({ Until: this.TickCount + ticks, Done: resolve }))
+  }
+
+  /** Comes with each picture of the browser. Returns whether any time has gone by. */
+  Advance(now: number): boolean {
+    this.Last ??= now
+    let due = Math.floor(((now - this.Last) * 60) / 1000)
+    if (due <= 0) return false
+    this.Last += (due * 1000) / 60
+    for (due = Math.min(due, MOST_AT_ONCE); due > 0; due--) this.Step()
+    return true
+  }
+
+  /**
+   * One sixtieth of a second. The first one of a tick is Main_Loop itself. In the others the original waits in Sync_Delay, where it goes on asking for keys and
+   * clicks and scrolls the view. At the highest speed it waits for nothing, and here a tick then takes a single sixtieth.
+   */
+  Step(): void {
+    this.TickCount++
+    if (this.IsRunning) {
+      if (--this.Left > 0) Process_Input()
+      else this.Play()
+    }
+    this.After()
+    for (const waiting of this.Waiting.splice(0)) {
+      if (waiting.Until <= this.TickCount) waiting.Done()
+      else this.Waiting.push(waiting)
+    }
+  }
+
+  private Play(): void {
+    let restarted = false
+    const over = Tick(undefined, () => {
+      this.IsWon = G.PlayerWins
+      this.IsLeft = !G.PlayerWins && !G.PlayerLoses
+      restarted = !G.PlayerWins && !G.PlayerLoses && G.PlayerRestarts
+    })
+    this.Left = FrameTimer
+    if (Scen.Waits !== '') this.Stop(Scen.Waits)
+    else if (over) this.Stop('over')
+    else if (restarted) this.Stop('restarted')
+    else if (G.SpecialDialog !== SDLG_NONE) this.Stop('dialog')
+  }
+
+  private Stop(why: StopType): void {
+    this.Stopped?.(why)
+    this.Stopped = null
+  }
+}

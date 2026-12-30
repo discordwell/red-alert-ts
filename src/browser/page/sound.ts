@@ -1,7 +1,7 @@
 // Plays what the engine asks for: effects and speech from its SoundQueue, and songs for its ThemeClass.
 
 import {
-  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, THEME_COUNT, THEME_FIRST, Theme, type ThemePlayer,
+  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, Theme, type ThemePlayer,
 } from '../../engine/all.ts'
 import { Uncompress_Sample } from '../../formats/aud.ts'
 import { Audio_Init } from '../sound-output.ts'
@@ -55,7 +55,10 @@ export class PageSound {
     return sample
   }
 
-  /** The songs lie in SCORES.MIX, and not every player has it. Without them ThemeClass must not have a player. */
+  /**
+   * The songs lie in SCORES.MIX, and not every player has it. Without them ThemeClass must not have a player, since it searches until it finds a song that is
+   * allowed. RULES.INI allows this one to every side from the first mission on. (MAP and INTRO are always there, but they are for other places.)
+   */
   Start_Music(): void {
     const { Sound } = this
     const player: ThemePlayer = {
@@ -70,9 +73,7 @@ export class PageSound {
       Set_Score_Vol: (volume) => void Sound.Set_Score_Vol(volume),
       Sound_Callback: () => Sound.Sound_Callback(),
     }
-    for (let theme = THEME_FIRST; theme < THEME_COUNT; theme++) {
-      if (Is_Available(`${Theme.Base_Name(theme)}.AUD`)) Theme.Player = player
-    }
+    if (Is_Available('HELL226M.AUD')) Theme.Player = player
     Options.One_Time()
   }
 

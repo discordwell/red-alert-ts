@@ -65,6 +65,12 @@ export class PlayerFolder implements FolderType {
     await this.Keep([...chosen.keys()])
   }
 
+  /** For tests: takes the files of a folder that the local server hands out, and keeps none. */
+  async Fetch(address: string): Promise<void> {
+    const names = (await (await fetch(address)).json()) as string[]
+    await Promise.all(names.map(async (name) => this.Files.set(name.toUpperCase(), new Uint8Array(await (await fetch(`${address}${name}`)).arrayBuffer()))))
+  }
+
   /** Writes a file, such as REDALERT.INI with the player's settings. */
   async Write(name: string, data: Uint8Array): Promise<void> {
     this.Files.set(name, data)

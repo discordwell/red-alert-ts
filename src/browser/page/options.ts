@@ -1,0 +1,103 @@
+// The dialog behind the button at the top left and the Escape key: what GOPTIONS.CPP, GAMEDLG.CPP and SOUNDDLG.CPP of the original offer.
+
+import {
+  CCINIClass, EventClass_DESTRUCT, EventClass_GAMESPEED, EventClass_Int, EventClass_Type, G, GAME_NORMAL, Int_Times_Fixed, Load_Alloc_Data, MOUSE_NORMAL, Map, Options,
+  OptionsClass, OutList, Queue_Exit, SDLG_NONE, SDLG_SURRENDER, Scen, Session, THEME_COUNT, TXT_NONE, Theme, fixed,
+} from '../../engine/all.ts'
+import { FilePipe } from '../../formats/pipe.ts'
+import type { PlayerFolder } from './files.ts'
+import { Ask, Choice, Labelled, Make, Slider, Tell, type AnswerType } from './panel.ts'
+
+const SPEEDS = OptionsClass.MAX_SPEED_SETTING - 1
+const SCROLLS = OptionsClass.MAX_SCROLL_SETTING - 1
+
+/** The original shows the briefing once more when there is no film of it. */
+export async function Restate_Mission(): Promise<void> {
+  if (Scen.BriefingText !== '') await Tell('Briefing', [Scen.BriefingText])
+}
+
+/** What the player hears changes at once. */
+function Sound_Controls(): HTMLElement[] {
+  const controls = [Labelled('Sound', Slider(Int_Times_Fixed(256, Options.Volume), 256, (value) => Options.Set_Sound_Volume(fixed(value, 256), true)))]
+  if (Theme.Player === null) return controls
+
+  const songs = Choice([['', ''], ...Array.from({ length: THEME_COUNT }, (_, theme) => theme)
+    .filter((theme) => Theme.Is_Allowed(theme)).map((theme) => [String(theme), Theme.Full_Name(theme)!] as const)])
+  songs.addEventListener('change', () => void (songs.value !== '' && Theme.Queue_Song(Number(songs.value))))
+  const shuffle = Make('input', { type: 'checkbox', checked: Options.IsScoreShuffle, onchange: () => Options.Set_Shuffle(shuffle.checked) })
+  const repeat = Make('input', { type: 'checkbox', checked: Options.IsScoreRepeat, onchange: () => Options.Set_Repeat(repeat.checked) })
+  return [
+    ...controls,
+    Labelled('Music', Slider(Int_Times_Fixed(256, Options.ScoreVolume), 256, (value) => {
+      Options.Set_Score_Volume(fixed(value, 256), true)
+      if (Session.Type !== GAME_NORMAL) Options.MultiScoreVolume = Options.ScoreVolume
+    })),
+    Labelled('Play a song', songs), Labelled('In any order', shuffle), Labelled('Repeat the song', repeat),
+  ]
+}
+
+/** The speed is a rule of the game, so it changes by an order. In a skirmish only the file gets the new one at once, as in the original. */
+async function Set_Speed(speed: number, folder: PlayerFolder): Promise<void> {
+  const old = Options.GameSpeed
+  if (speed !== old) OutList.Add(EventClass_Int(EventClass_GAMESPEED, speed))
+  Options.GameSpeed = speed
+  await Save_Settings(folder)
+  if (Session.Type !== GAME_NORMAL) Options.GameSpeed = old
+}
+
+/** Writes REDALERT.INI, with what the file held before. */
+function Save_Settings(folder: PlayerFolder): Promise<void> {
+  const ini = new CCINIClass()
+  const file = Load_Alloc_Data('REDALERT.INI')
+  if (file !== null) ini.Load(file)
+  Options.Save_Settings(ini)
+  const pipe = new FilePipe()
+  ini.Save(pipe)
+  return folder.Write('REDALERT.INI', pipe.Result())
+}
+
+const Sure = async (question: string, yes: string): Promise<boolean> =>
+  (await Ask(question, [], [{ Value: 'yes', Label: yes }, { Value: 'no', Label: 'Cancel', IsEscape: true }])) === 'yes'
+
+/** Shows the dialog that the game asked for, while it stands still. */
+export async function Special_Dialog(folder: PlayerFolder): Promise<void> {
+  Map.Help_Text(TXT_NONE)
+  Map.Override_Mouse_Shape(MOUSE_NORMAL, false)
+
+  if (G.SpecialDialog === SDLG_SURRENDER) {
+    if (await Sure('Give up?', 'Give up')) OutList.Add(EventClass_Type(EventClass_DESTRUCT))
+  } else await Options_Dialog(folder)
+
+  Map.Revert_Mouse_Shape()
+  G.SpecialDialog = SDLG_NONE
+}
+
+async function Options_Dialog(folder: PlayerFolder): Promise<void> {
+  const mission = Session.Type === GAME_NORMAL
+  const answers: AnswerType<'resume' | 'briefing' | 'restart' | 'resign' | 'quit'>[] = [
+    { Value: 'resume', Label: 'Resume', IsEscape: true },
+    ...(mission ? [{ Value: 'briefing', Label: 'Briefing' }, { Value: 'restart', Label: 'Restart' }] as const : [{ Value: 'resign', Label: 'Give up' }] as const),
+    { Value: 'quit', Label: 'Leave' },
+  ]
+  for (;;) {
+    const speed = Slider(SPEEDS - Options.GameSpeed, SPEEDS)
+    const scrolling = Slider(SCROLLS - Options.ScrollRate, SCROLLS)
+    const answer = await Ask('Options', [Labelled('Speed', speed), Labelled('Scrolling', scrolling), ...Sound_Controls()], answers)
+    Options.ScrollRate = SCROLLS - scrolling.valueAsNumber
+    await Set_Speed(SPEEDS - speed.valueAsNumber, folder)
+    if (answer === 'resume') return
+    if (answer === 'briefing') return Restate_Mission()
+    if (answer === 'restart' && (await Sure('Start this mission again?', 'Restart'))) {
+      G.PlayerRestarts = true
+      return
+    }
+    if (answer === 'resign' && (await Sure('Give up?', 'Give up'))) {
+      OutList.Add(EventClass_Type(EventClass_DESTRUCT))
+      return
+    }
+    if (answer === 'quit' && (await Sure('Leave the game?', 'Leave'))) {
+      Queue_Exit()
+      return
+    }
+  }
+}
