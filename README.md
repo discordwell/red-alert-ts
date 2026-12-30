@@ -37,6 +37,9 @@ The options also offer what the game of 1996 had not. All of it is off until you
 
 ## How far it is
 
+Both campaigns and the ant missions are also won in one go, from the first mission to the names of the makers, with what each mission leaves to the next: 425,392 ticks for
+the Allies, 301,531 for the Soviets, 85,991 against the ants. The original agrees in every one of them. What it shows between two missions is the same too, pixel by pixel.
+
 <!-- judge/table.ts writes from here -->
 
 How many ticks each mission runs exactly like the original, of 5000, without orders from the player (seed 1, difficulty 1). Behind it stand the first field that differs and the C++ function that writes it.
