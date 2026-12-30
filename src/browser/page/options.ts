@@ -37,7 +37,7 @@ function Sound_Controls(): HTMLElement[] {
   if (Theme.Player === null) return controls
 
   const songs = Choice([['', ''], ...Array.from({ length: THEME_COUNT }, (_, theme) => theme)
-    .filter((theme) => Theme.Is_Allowed(theme)).map((theme) => [String(theme), Theme.Full_Name(theme)!] as const)])
+    .filter((theme) => Theme.Is_Allowed(theme)).map((theme) => [String(theme), Theme.Full_Name(theme)!] as const)], String(Theme.What_Is_Playing()))
   songs.addEventListener('change', () => void (songs.value !== '' && Theme.Queue_Song(Number(songs.value))))
   const shuffle = Make('input', { type: 'checkbox', checked: Options.IsScoreShuffle, onchange: () => Options.Set_Shuffle(shuffle.checked) })
   const repeat = Make('input', { type: 'checkbox', checked: Options.IsScoreRepeat, onchange: () => Options.Set_Repeat(repeat.checked) })

@@ -67,10 +67,11 @@ const Checked = (name: string, checked: boolean): { Row: HTMLElement; Input: HTM
 }
 
 let missions: HTMLSelectElement | null = null
+let difficulty: HTMLSelectElement | null = null
 
 export async function Main_Menu(folder: PlayerFolder): Promise<GameChoice | 'files' | 'load'> {
   missions ??= Mission_Choice()
-  const difficulty = Difficulty_Choice()
+  difficulty ??= Difficulty_Choice()
   for (;;) {
     const answer = await Ask('Choose a mission', [Labelled('Mission', missions), Labelled('Difficulty', difficulty), Full_Screen_Control()], [
       { Value: 'mission', Label: 'Play' },
