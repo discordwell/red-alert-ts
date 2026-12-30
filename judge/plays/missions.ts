@@ -300,10 +300,23 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     g.plan.wave = 1
     g.plan.goal = (foe) => !/^(BARL|BRL3)$/.test(nameOf(foe))
   },
-  // The spy runs from hut to hut
+  // The spy waits in front of a hut until somebody comes through the gate, and then he is gone. Dogs run twice as fast when they have somebody to bite:
+  // two go for the spy, and the others clear the gate of its guards first
   *SCU03EA(g) {
-    g.plan.wave = 1
-    g.plan.goal = (foe) => nameOf(foe) === 'SPY' || (infantry(foe) && !g.foes.some((o) => nameOf(o) === 'SPY'))
+    g.plan.attack = false
+    yield* g.meet(/^DOG$/)
+    const dogs = g.take(/^DOG$/)
+    const spy = g.foes.find((foe) => nameOf(foe) === 'SPY')!
+    const guards = g.foes.filter((foe) => nameOf(foe) === 'E3' && ra.Cell_X(cellOf(foe)) < 82 && apart(cellOf(foe), at(76, 41)) < 9)
+    yield* g.wait(g.dice.below(20))
+    while (alive(spy)) {
+      for (const [i, dog] of dogs.entries()) {
+        const near = guards.filter((guard) => alive(guard) && (ra.Frame < 480 || apart(cellOf(guard), cellOf(dog)) < 7))
+        const target = (i < 2 ? undefined : near[i % near.length]) ?? spy
+        if (alive(dog) && dog.TarCom !== target.As_Target() && map.Array[cellOf(target)]!.IsMapped && g.dice.chance(30)) g.hands.click([dog], target)
+      }
+      yield
+    }
   },
   SCU06EA: (g) => lorries(g, 84, 9),
   SCU06EB: (g) => lorries(g, 86, 11),
