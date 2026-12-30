@@ -31,7 +31,7 @@ import {
   Adjacent_Cell, Cell_Coord, Coord_Add, Coord_Cell, Coord_Move, Direction, Distance, Facing_Dir, Int_Over_Fixed, Int_Times_Fixed, Percent_Chance, Pixel_To_Lepton,
   Random_Pick, Sim_Random_Pick, fixed,
   As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Target_Coordinate, As_Techno, As_Vessel, Is_Target_Building, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel,
-  Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Voctype_Coordinate_Int_Housestype, Sound_Effect_Voctype_Fixed_Int_Short_Housestype, Target_Legal,
+  Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Coordinate, Sound_Effect, Target_Legal,
   AircraftTypeClass, AnimClass, BuildingClass, BulletClass, CCINIClass, CDTimerClass, FacingClass, FlyClass, FootClass, HouseTypeClass, InfantryClass, ObjectClass,
   ObjectTypeClass, RadioClass, TechnoClass, Untranslated, VesselClass,
   Aircraft, AircraftTypes, Buildings, BuildingTypes, BulletTypes, G, Houses, HouseTypes, InfantryTypes, Map, MissionControl, Rule, Scen, Session, Teams, TeamTypes, Vessels,
@@ -756,7 +756,7 @@ export class AircraftClass extends FootClass {
         this.Cargo.Attach(passenger)
       } else {
         // Play a sound effect of the parachute opening.
-        Sound_Effect_Voctype_Coordinate_Int_Housestype(VOC_CHUTE1, this.Coord)
+        Sound_Effect_Coordinate(VOC_CHUTE1, this.Coord)
 
         if (this.Team !== -1) {
           Teams.Raw_Ptr(this.Team).Remove(passenger)
@@ -2200,21 +2200,21 @@ export class AircraftClass extends FootClass {
   override Response_Attack(): void {
     const response = _response_attack[Sim_Random_Pick(0, _response_attack.length - 1)]!
     if (G.AllowVoice) {
-      Sound_Effect_Voctype_Fixed_Int_Short_Housestype(response, fixed(1), -(this.ID + 1))
+      Sound_Effect(response, fixed(1), -(this.ID + 1))
     }
   }
 
   override Response_Move(): void {
     const response = _response_move[Sim_Random_Pick(0, _response_move.length - 1)]!
     if (G.AllowVoice) {
-      Sound_Effect_Voctype_Fixed_Int_Short_Housestype(response, fixed(1), -(this.ID + 1))
+      Sound_Effect(response, fixed(1), -(this.ID + 1))
     }
   }
 
   override Response_Select(): void {
     const response = _response_select[Sim_Random_Pick(0, _response_select.length - 1)]!
     if (G.AllowVoice) {
-      Sound_Effect_Voctype_Fixed_Int_Short_Housestype(response, fixed(1), -(this.ID + 1))
+      Sound_Effect(response, fixed(1), -(this.ID + 1))
     }
   }
 
