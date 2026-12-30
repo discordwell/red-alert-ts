@@ -99,10 +99,10 @@ Test('films play at the start, before and after a mission, and again from the op
 })
 
 Test('a film comes before the names at the end of a campaign', skip, async (browser) => {
-  await Open(browser, Films('ALLYEND', 'SOVFINAL'), async (page, Seen) => {
+  await Open(browser, { ...Films('ALLYEND', 'SOVFINAL'), SOVIET14: new Uint8Array(1000) }, async (page, Seen) => {
     await page.selectOption('#mission', 'SCU14EA.INI')
     await page.click('text=Play')
-    await page.click('dialog:has-text("Briefing") >> text=OK')
+    await page.click('dialog:has-text("Briefing") >> text=OK') // The film of it is damaged.
     await page.waitForFunction('loop.IsRunning')
     await page.evaluate('Engine.Scen.IsSkipScore = Engine.G.PlayerWins = true')
     await page.waitForFunction(() => {

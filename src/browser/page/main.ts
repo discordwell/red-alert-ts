@@ -209,28 +209,26 @@ function Report(error: unknown): HTMLElement {
 }
 
 /**
- * A mission is loaded. Its films come, but not when it is played `again`, and where there is none of the briefing, that as text. Then its map appears. For
+ * A mission is loaded. Its films come, but not when it is played `again`, and the briefing as text where no film of it plays. Then its map appears. For
  * a player without these films the map comes first, and the briefing on top of it. The maps of skirmishes hold films and briefings of other missions, which
  * nobody is to see.
  */
 async function Begin(again: boolean, time: number): Promise<void> {
   Keep_From_Now_On()
   const mission = Session.Type === GAME_NORMAL
-  const Brief = async (): Promise<void> => void (mission && !movies.Has(Scen.BriefMovie) && (await Restate_Mission(false)))
   const films = mission && !again && [Scen.IntroMovie, Scen.BriefMovie, Scen.ActionMovie].some((name) => movies.Has(name))
   if (films) {
     Theme.Queue_Song(THEME_NONE)
     SeenBuff.Clear()
     await movies.Play(Scen.IntroMovie)
-    await movies.Play(Scen.BriefMovie)
-    await Brief()
+    if (!(await movies.Play(Scen.BriefMovie))) await Restate_Mission(false)
     await movies.Play(Scen.ActionMovie)
     Queue_First_Song(true)
     Map.Flag_To_Redraw(true)
     Map.Render()
   }
   await loop.Show(Fade_To(GamePalette, time))
-  if (!films) await Brief()
+  if (!films && mission && !movies.Has(Scen.BriefMovie)) await Restate_Mission(false)
 }
 
 /** The keys and the mouse belong to the game while it runs, and not to the page. */

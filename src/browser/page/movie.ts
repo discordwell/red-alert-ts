@@ -69,8 +69,10 @@ class MovieClass {
   private readonly Name: string
   private Volume: GainNode
 
-  /** Null until it is open, and for good when it is none that could play. */
-  Film: VQAClass | null = null
+  /** Null until it is open. */
+  private Film: VQAClass | null = null
+  /** The file is damaged or cannot be read, so not a single picture came. */
+  IsNone = false
   private Tables: Uint8Array[] = []
   /** What is unpacked and not yet shown. */
   private readonly Pictures: Picture[] = []
@@ -112,17 +114,18 @@ class MovieClass {
 
   /** A step comes in each sixtieth of a second. */
   *Play(): Screen {
-    try {
-      while (!this.Is_Broken_Out() && !this.Is_Over()) {
-        if (!this.IsLoading && !this.IsLoaded && this.Loaded() - this.Position < AHEAD) void this.Load()
-        this.Keep_Time()
-        this.Show()
-        yield
-      }
-    } finally {
-      this.IsLoaded = true
-      this.Volume.disconnect()
+    while (!this.Is_Broken_Out() && !this.Is_Over()) {
+      if (!this.IsLoading && !this.IsLoaded && this.Loaded() - this.Position < AHEAD) void this.Load()
+      this.Keep_Time()
+      this.Show()
+      yield
     }
+  }
+
+  /** Nothing more is loaded or heard. */
+  Close(): void {
+    this.IsLoaded = true
+    this.Volume.disconnect()
   }
 
   /** Escape ends a film. All else that was pressed is forgotten, so it does nothing in the game either. */
@@ -154,6 +157,7 @@ class MovieClass {
     } catch (error) {
       // What is there still plays.
       console.warn(`The film ${this.Name} breaks off:`, error)
+      this.IsNone = this.Film === null
       this.IsLoaded = true
     }
     this.IsLoading = false
@@ -293,7 +297,10 @@ export class MoviesClass {
     return name !== VQ_NONE && this.Folder.Film(`${VQName[name]}.VQA`) !== null
   }
 
-  /** Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. Returns whether there was a film. */
+  /**
+   * Play_Movie. The song that plays fades under the film. Behind it the screen is black, and no other song begins by itself. Returns whether there was a film,
+   * also when Escape ended it before its first picture.
+   */
   async Play(name: number): Promise<boolean> {
     if (!this.Has(name)) return false
     Theme.Queue_Song(THEME_NONE)
@@ -305,10 +312,11 @@ export class MoviesClass {
     } catch (error) {
       console.warn(`The film ${VQName[name]} does not play:`, error)
     } finally {
+      movie.Close()
       this.Sound.InMovie = false
       SeenBuff.Clear()
       new PaletteClass().Set()
     }
-    return movie.Film !== null
+    return !movie.IsNone
   }
 }
