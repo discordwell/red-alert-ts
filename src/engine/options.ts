@@ -27,7 +27,7 @@ import {
   KN_X, KN_Y,
 } from './all.ts'
 
-/** A code of a key that stands for a place on the board and not for a character. Settings of old versions still hold it. */
+/** Marks the code of a virtual key. Keyboard_Process compares keys without it. */
 const WWKEY_VK_BIT = 0x1000
 
 const OPTIONS = 'Options'
