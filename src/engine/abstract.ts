@@ -16,87 +16,111 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Translated to TypeScript and changed: ABSTRACT.CPP and its header.
+// Translated to TypeScript and changed: ABSTRACT.CPP and its header. AbstractTypeClass of ABSTRACT.CPP is in type.ts.
 
-import { Untranslated } from './all.ts'
+import {
+  As_Building, As_Coord, Build_Target, BuildingTypes, Coord_Cell, Direction, Direction_Cell, Distance, FACING_NONE, HOUSE_NONE, MOVE_OK,
+} from './all.ts'
 
+/** The base class of all game objects that exist on the battlefield. */
 export class AbstractClass {
+  /** The kind of object, and its place in the heap of that kind. */
   RTTI: number = 0
   ID: number = 0
+  /** For vehicles the center, for buildings the upper left corner. */
   Coord: number = 0
+  /** Above the ground, in leptons. */
   Height: number = 0
   IsActive: boolean = false
 
   Name(): string {
-    throw new Untranslated('AbstractClass::Name')
+    return ''
   }
 
   Owner(): number {
-    throw new Untranslated('AbstractClass::Owner')
+    return HOUSE_NONE
   }
 
   As_Target(): number {
-    throw new Untranslated('AbstractClass::As_Target')
+    return Build_Target(this.RTTI, this.ID)
   }
 
   What_Am_I(): number {
-    throw new Untranslated('AbstractClass::What_Am_I')
+    return this.RTTI
   }
 
   Center_Coord(): number {
-    throw new Untranslated('AbstractClass::Center_Coord')
+    return this.Coord
   }
 
   Target_Coord(): number {
-    throw new Untranslated('AbstractClass::Target_Coord')
+    return this.Coord
   }
 
-  Direction_Abstract(_object: AbstractClass | null): number {
-    throw new Untranslated('AbstractClass::Direction')
+  Direction_Abstract(object: AbstractClass | null): number {
+    return Direction(this.Center_Coord(), object!.Target_Coord())
   }
 
-  Direction_Coordinate(_coord: number): number {
-    throw new Untranslated('AbstractClass::Direction')
+  Direction_Coordinate(coord: number): number {
+    return Direction(this.Center_Coord(), coord)
   }
 
-  Direction_Target(_target: number): number {
-    throw new Untranslated('AbstractClass::Direction')
+  Direction_Target(target: number): number {
+    return Direction(this.Center_Coord(), As_Coord(target))
   }
 
-  Direction_Cell(_cell: number): number {
-    throw new Untranslated('AbstractClass::Direction')
+  Direction_Cell(cell: number): number {
+    return Direction_Cell(Coord_Cell(this.Center_Coord()), cell)
   }
 
-  Distance_Target(_target: number): number {
-    throw new Untranslated('AbstractClass::Distance')
+  Distance_Target(target: number): number {
+    /*
+    **	Should subtract a fudge-factor distance for building targets.
+    */
+    const obj = As_Building(target)
+    let dist = this.Distance_Coordinate(As_Coord(target))
+
+    /*
+    ** If the object is a building the adjust it by the average radius
+    ** of the object.
+    */
+    if (obj) {
+      const type = BuildingTypes.Deref(obj.Class)!
+      dist -= (type.Width() + type.Height()) * (0x100 / 4)
+      if (dist < 0) dist = 0
+    }
+
+    /*
+    ** Return the distance to the target
+    */
+    return dist
   }
 
-  Distance_Coordinate(_coord: number): number {
-    throw new Untranslated('AbstractClass::Distance')
+  Distance_Coordinate(coord: number): number {
+    return Distance(this.Center_Coord(), coord)
   }
 
-  Distance_Abstract(_object: AbstractClass | null): number {
-    throw new Untranslated('AbstractClass::Distance')
+  Distance_Abstract(object: AbstractClass | null): number {
+    return Distance(this.Center_Coord(), object!.Target_Coord())
   }
 
-  Can_Enter_Cell(_arg0: number, _arg1?: number): number {
-    throw new Untranslated('AbstractClass::Can_Enter_Cell')
+  Can_Enter_Cell(_cell: number, _facing: number = FACING_NONE): number {
+    return MOVE_OK
   }
 
-  AI(): void {
-    throw new Untranslated('AbstractClass::AI')
-  }
+  AI(): void {}
 
-  /** C++ delete, through a pointer to any class. */
+  /** C++ delete, through a pointer to any class. Each class with a heap has its own. */
   Delete(): void {
-    throw new Untranslated('AbstractClass::operator delete')
+    throw new Error('AbstractClass::Delete: this class has no heap')
   }
 
-  Construct_Abstract(_rtti: number, _id: number): void {
-    throw new Untranslated('AbstractClass::AbstractClass')
+  Construct_Abstract(rtti: number, id: number): void {
+    this.RTTI = rtti
+    this.ID = id
+    this.Coord = 0xFFFFFFFF | 0
+    this.Height = 0
   }
 
-  Destruct_Abstract(): void {
-    throw new Untranslated('AbstractClass::~AbstractClass')
-  }
+  Destruct_Abstract(): void {}
 }
