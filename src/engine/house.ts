@@ -1744,7 +1744,9 @@ export class HouseClass {
       return PROD_OK
     }
 
-    fptr.Delete() // As in the original, the house still holds the number of this factory.
+    // The original keeps the number of the factory that it deletes here, and crashes at the next order of this kind.
+    this.Set_Factory(type, null)
+    fptr.Delete()
     return PROD_CANT
   }
 

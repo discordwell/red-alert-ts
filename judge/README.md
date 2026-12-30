@@ -91,6 +91,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   goes home.
 - A vehicle that dies on a crate as it starts to drive was asked for one thing more, through a table of functions that its destructor had already changed. The original
   crashes there. The patch leaves that out.
+- When there was no room for what a house ordered (500 soldiers stand on the map, say), it kept the number of a factory that was deleted at once, and the
+  original crashed at the next order of this kind. The patch forgets the number, as the original does when an order is called off. So does the port.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.
 
 All builds of the patched source agree on every mission: 32 and 64 bits, clang and gcc, native and WASM.
