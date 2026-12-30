@@ -41,9 +41,9 @@ export class Player {
   get buildings(): ra.BuildingClass[] {
     return all(ra.Buildings).filter((b) => this.mine(b))
   }
-  /** Everything of his that moves. */
+  /** Everything of his that moves. Who comes over the edge of the map cannot be clicked on yet. */
   get men(): Mine[] {
-    return ([...all(ra.Infantry), ...all(ra.Units), ...all(ra.Vessels), ...all(ra.Aircraft)] as Mine[]).filter((o) => this.mine(o))
+    return ([...all(ra.Infantry), ...all(ra.Units), ...all(ra.Vessels), ...all(ra.Aircraft)] as Mine[]).filter((o) => this.mine(o) && map.In_Radar(cellOf(o)))
   }
   get foes(): Mine[] {
     const others = [...all(ra.Buildings), ...all(ra.Units), ...all(ra.Infantry), ...all(ra.Vessels), ...all(ra.Aircraft)] as Mine[]

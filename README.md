@@ -26,7 +26,7 @@ Whole missions: 0 in the older port, 42 of 42 in this one (2026-12-30).
 
 With orders: 42 of 42 missions run 12000 ticks like the original while a player builds, moves, attacks and sells by chance.
 
-Whole plays: 11 missions are won and 38 lost by orders kept in `judge/orders`; 49 of these 49 plays agree with the original from the first tick to the last. The table says how many ticks each has.
+Whole plays: 17 missions are won and 39 lost by orders kept in `judge/orders`; 56 of these 56 plays agree with the original from the first tick to the last. The table says how many ticks each has.
 
 Not compared in the older port, because its record does not hold it: AIRCRAFT.head, AIRCRAFT.path, AIRCRAFT.speed, AIRCRAFT.status, ANIM, BUILDING.cargo, BUILDING.cloak, BUILDING.limbo, BUILDING.stage, BUILDING.state, BUILDING.status, BULLET.limbo, BULLET.type, FACTORY.special, GAME.speed, HOUSE.aircraft, HOUSE.buildings, HOUSE.center, HOUSE.infantry, HOUSE.timer, HOUSE.units, HOUSE.vessels, INFANTRY.speed, INFANTRY.status, INFANTRY.turn, TERRAIN.limbo, TERRAIN.stage, UNIT.status, VESSEL.status.
 
@@ -37,12 +37,12 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCG03EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1266** |
 | SCG03EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1163** |
 | SCG04EA | differs at loading: TERRAIN.strength | 352 | **all 5000** | **all 12000** | **all 28826** | **all 2269** |
-| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 1980** |
-| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** | **all 12000** | - | **all 765** |
-| SCG05EC | does not run | - | **all 5000** | **all 12000** | - | **all 646** |
+| SCG05EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 43331** | **all 1980** |
+| SCG05EB | differs at loading: TERRAIN.strength | 2341 | **all 5000** | **all 12000** | **all 38490** | **all 765** |
+| SCG05EC | does not run | - | **all 5000** | **all 12000** | **all 37302** | **all 646** |
 | SCG06EA | differs at loading: TERRAIN.strength | 3333 | **all 5000** | **all 12000** | - | **all 1413** |
 | SCG06EB | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 10782** |
-| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** | **all 12000** | - | - |
+| SCG07EA | differs at loading: TERRAIN.strength | 310 | **all 5000** | **all 12000** | - | **all 3084** |
 | SCG08EA | differs at loading: TERRAIN.strength | 739 | **all 5000** | **all 12000** | **all 40526** | **all 72** |
 | SCG08EB | differs at loading: TERRAIN.strength | 806 | **all 5000** | **all 12000** | **all 40616** | **all 72** |
 | SCG09EA | differs at loading: TERRAIN.strength | 1953 | **all 5000** | **all 12000** | - | - |
@@ -61,12 +61,12 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCU04EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 29435** | **all 2588** |
 | SCU04EB | differs at loading: TERRAIN.strength | 1348 | **all 5000** | **all 12000** | **all 28703** | **all 2461** |
 | SCU05EA | differs at loading: TERRAIN.strength | 2568 | **all 5000** | **all 12000** | - | **all 1861** |
-| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | - | **all 735** |
+| SCU06EA | differs at loading: TERRAIN.strength | all 5000 | **all 5000** | **all 12000** | **all 30731** | **all 735** |
 | SCU06EB | differs at loading: TERRAIN.strength | 522 | **all 5000** | **all 12000** | - | **all 498** |
 | SCU07EA | differs at loading: CELL.visible | 63 | **all 5000** | **all 12000** | - | **all 179** |
-| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** | **all 12000** | - | **all 18233** |
+| SCU08EA | differs at loading: TERRAIN.strength | 2840 | **all 5000** | **all 12000** | **all 49718** | **all 18233** |
 | SCU08EB | differs at loading: TERRAIN.strength | 1310 | **all 5000** | **all 12000** | **all 25482** | **all 9925** |
-| SCU09EA | differs at loading: TERRAIN.strength | 521 | **all 5000** | **all 12000** | - | **all 7482** |
+| SCU09EA | differs at loading: TERRAIN.strength | 521 | **all 5000** | **all 12000** | **all 670** | **all 7482** |
 | SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** | **all 12000** | - | **all 1673** |
 | SCU11EA | differs at loading: TERRAIN.order | 2590 | **all 5000** | **all 12000** | - | **all 6709** |
 | SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** | **all 12000** | - | **all 2744** |

@@ -60,7 +60,7 @@ A run that crashes, stops early or cannot load is reported as `FAILED`, never as
 | `format.ts` | The record that both sides write once per tick, and the file of orders |
 | `port.ts` | Plays the port. Its `Engine` says what the engine has to export |
 | `compare.ts` | Holds two records against each other |
-| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `generate.ts` starts them |
+| `plays/` | Players who watch the port play and give orders. `hands.ts` is their mouse and keyboard, `player.ts` and `paths.ts` what they see. `random.ts` does things by chance, `clicker.ts` clicks on the screen by chance, `loser.ts` wants to lose, `general.ts` to win, with a script for each mission that asks for more than beating everybody (`missions.ts`). `generate.ts` starts them |
 | `orders/` | Whole plays: for each mission orders that win it and orders that lose it. The first line says which run it is |
 | `clicks-port.ts` | What `port.ts` loads for `--clicks` and `--clicker` |
 | `options.ts` | The command line that the original, the port and the players share |

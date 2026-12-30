@@ -66,8 +66,11 @@ function* ferry(g: General, who: Foot, to: number): Script {
 /** A man of this kind from the barracks. */
 function* train(g: General, type: number, name: RegExp): Generator<void, Foot, void> {
   for (;;) {
-    const [man] = g.take(name)
-    if (man !== undefined) return man
+    const man = g.men.find((o) => name.test(nameOf(o)) && !g.led.has(o)) as Foot | undefined
+    if (man !== undefined) {
+      g.led.add(man)
+      return man
+    }
     if (g.offers(ra.RTTI_INFANTRYTYPE).includes(type) && g.house.Fetch_Factory(ra.RTTI_INFANTRYTYPE) === null) g.hands.give('PRODUCE', ra.RTTI_INFANTRYTYPE, type)
     yield
   }
@@ -88,6 +91,44 @@ function* defector(g: General): Script {
   yield* enter(g, spy, post)
   const general = yield* g.meet(/^GNRL$/)
   yield* ferry(g, general, home)
+}
+
+/** The enemy sits on the other shore, and a spy has to see one of his laboratories before the last of them falls. */
+function* espionage(g: General): Script {
+  Object.assign(g.plan, { shore: true, ships: true, guns: 2, escort: g.dice.pick([1, 3, 5]) })
+  const SEEN = 24
+  g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && (Scen.GlobalFlags[SEEN]! || nameOf(foe) !== 'STEK')
+  yield* g.wait(g.dice.pick([5000, 15000, 25000]))
+  while (!Scen.GlobalFlags[SEEN]) {
+    const spy = yield* train(g, ra.INFANTRY_SPY, /^SPY$/)
+    const laboratory = g.dice.pick(g.foes.filter((foe) => nameOf(foe) === 'STEK'))
+    yield* ferry(g, spy, cellOf(laboratory) + 256)
+    if (alive(spy)) yield* enter(g, spy, laboratory)
+    yield* g.wait(30)
+  }
+}
+
+/** Several scripts side by side, until each of them has ended. */
+function* together(scripts: readonly Script[]): Script {
+  while (scripts.filter((script) => script.next().done !== true).length > 0) yield
+}
+
+/** Engineers have to step on some cells, each on those that are nearest to him, behind soldiers who clear the way for a while. */
+function* switches(g: General, cells: readonly number[]): Script {
+  g.plan.wave = 1
+  g.plan.goal = infantry
+  const engineers = g.take(/^E6$/)
+  yield* g.wait(g.dice.pick([0, 1000, 3000, 6000, 10000, 15000]))
+  const left = new Set(cells)
+  const fear = g.dice.pick([0.3, 1, 3, 10])
+  yield* together(engineers.map(function* (man) {
+    while (alive(man) && left.size > 0) {
+      const cell = g.closest(man, [...left], fear)
+      if (cell < 0) return
+      left.delete(cell)
+      if (!(yield* g.walk([man], cell, { near: 0, fear, shoot: false }))) left.add(cell)
+    }
+  }))
 }
 
 /** Takes a building with engineers. Each one hurts it, and the one who finds it nearly ruined has it. */
@@ -190,13 +231,8 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   *SCU02EA(g) {
     Object.assign(g.plan, { guns: 0, refineries: 1, barracks: 2, wave: 13 })
   },
-  // The enemy sits on the other shore
-  *SCG06EA(g) {
-    Object.assign(g.plan, { shore: true, ships: true, guns: 2 })
-  },
-  *SCG06EB(g) {
-    Object.assign(g.plan, { shore: true, ships: true, guns: 2 })
-  },
+  SCG06EA: espionage,
+  SCG06EB: espionage,
   // It is the village itself that has to go
   *SCU01EA(g) {
     g.plan.wave = 1
@@ -242,4 +278,17 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   },
   SCG09EA: defector,
   SCG09EB: defector,
+  SCG10EB: (g) => switches(g, [at(48, 94), at(81, 72), at(75, 41), at(49, 39)]),
+  SCG13EA: (g) => switches(g, [at(45, 35), at(23, 78), at(45, 68), at(39, 78), at(60, 68), at(70, 58), at(88, 54), at(95, 75)]),
+  // Three laboratories around a chronosphere that nobody may touch, all within five minutes: so the base falls first, and three engineers go at once
+  *SCU12EA(g) {
+    const laboratories = g.foes.filter((foe) => nameOf(foe) === 'ATEK' && ra.Cell_X(cellOf(foe)) > 86 && ra.Cell_Y(cellOf(foe)) < 62)
+    const spared = (foe: Mine) => laboratories.includes(foe) || nameOf(foe) === 'PDOX'
+    g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && !spared(foe)
+    const guarded = () => g.foes.some((foe) => foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && laboratories.some((o) => apart(cellOf(foe), cellOf(o)) < 9))
+    while (ra.Frame < 10000 || guarded()) yield
+    const engineers: Foot[] = []
+    while (engineers.length < laboratories.length) engineers.push(yield* train(g, ra.INFANTRY_RENOVATOR, /^E6$/))
+    yield* together(engineers.map((man, i) => enter(g, man, laboratories[i]!)))
+  },
 }

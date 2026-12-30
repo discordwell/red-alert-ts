@@ -40,6 +40,8 @@ export class General extends Player {
     /** Which part of the army shoots from afar. */
     artillery: 0.2,
     build: true,
+    /** Whether damaged tanks go back to the workshop. */
+    heal: true,
     attack: true,
     /** Whether he makes ships. He finds out by himself when nothing is left to do on land. */
     ships: false,
@@ -48,6 +50,8 @@ export class General extends Player {
     /** How many landing craft he makes for an army that is cut off from the enemy, and how many land before they go on. */
     craft: 3,
     landed: 13,
+    /** How much he keeps his base away from the enemy's ships. */
+    inland: 2,
     /** Whether the yard has to stand near the water. */
     shore: false,
     /** Which enemies are worth going for. */
@@ -57,6 +61,7 @@ export class General extends Player {
   private wave = new Set<Mine>()
   private readonly told = new Map<Mine, number>()
   private readonly landing = new Landing(this)
+  private readonly resting = new Set<Foot>()
   private home = -1
   private tries = 0
 
@@ -68,7 +73,7 @@ export class General extends Player {
       const { dice } = this
       Object.assign(this.plan, {
         wave: dice.pick([6, 10, 14, 20, 28]), guns: dice.pick([1, 2, 4, 6, 9]), infantry: dice.pick([4, 12, 20]), refineries: dice.pick([1, 2, 3, 3]),
-        harvesters: dice.pick([2, 4, 6]), artillery: dice.pick([0, 0.1, 0.2, 0.4]),
+        harvesters: dice.pick([2, 4, 6]), artillery: dice.pick([0, 0.1, 0.2, 0.4]), heal: dice.chance(70), inland: dice.pick([0, 0.5, 2]), escort: dice.pick([1, 3, 5]), craft: dice.pick([3, 3, 5]),
       })
     }
     this.script = SCRIPTS[mission]?.(this) ?? null
@@ -208,7 +213,8 @@ export class General extends Player {
       const yard = ra.BuildingTypeClass.As_Reference(ra.STRUCT_CONST)
       const found = ways(mcv, danger(this.foes, mcv), 1)
       const ore = this.ore(true).filter((_, i) => i % 7 === 0)
-      const water = this.plan.shore ? this.sea : []
+      const guns = this.foes.some((foe) => foe.What_Am_I() === ra.RTTI_VESSEL)
+      const water = this.plan.shore || guns ? this.sea.filter((_, i) => i % 5 === 0) : []
       let least = Infinity
       for (let cell = 129; cell < 128 * 128; cell++) {
         const cost = found.cost[cell]!
@@ -216,8 +222,11 @@ export class General extends Player {
         // Room for the rest of the base
         let room = 0
         for (let y = -6; y <= 6; y += 2) for (let x = -6; x <= 6; x += 2) if (zoneAt(cell + 128 * y + x) !== 0) room++
-        const away = 49 - room + ore.reduce((min, other) => Math.min(min, apart(cell, other)), 40) + water.reduce((min, other) => Math.min(min, 4 * apart(cell, other)), 100)
-        if (cost + away < least) [least, this.home] = [cost + away, cell]
+        const away = (49 - room) / 3 + ore.reduce((min, other) => Math.min(min, apart(cell, other)), 40)
+        // Near the water, or out of reach of the ships
+        const wet = water.reduce((min, other) => Math.min(min, apart(cell, other)), 25)
+        const price = cost + away + (this.plan.shore ? 4 * wet : guns ? this.plan.inland * (25 - wet) : 0)
+        if (price < least) [least, this.home] = [price, cell]
       }
       if (this.home >= 0) this.hands.click([mcv], this.home)
     }
@@ -341,12 +350,17 @@ export class General extends Player {
     const start = (rtti: number, type: number | undefined) => {
       if (type !== undefined && this.house.Fetch_Factory(rtti) === null) this.hands.give('PRODUCE', rtti, type)
     }
+    const army = men.filter((o) => o.What_Am_I() === ra.RTTI_UNIT && o.Is_Weapon_Equipped()).length
+    const craft = men.filter((o) => nameOf(o) === 'LST').length
+    const warships = men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL).length - craft
+    // An army that is large enough waits for its ships
+    const fleet = this.plan.ships && this.offers(ra.RTTI_VESSELTYPE).length > 0
     const units = this.offers(ra.RTTI_UNITTYPE)
     const named = (name: string) => units.find((type) => ra.UnitTypes.Raw_Ptr(type).IniName === name)
     const refineries = this.count(ra.STRUCT_REFINERY)
     const harvesters = men.filter((o) => nameOf(o) === 'HARV').length
     if (refineries > 0 && harvesters < Math.min(this.plan.harvesters, refineries + 1) && named('HARV') !== undefined) start(ra.RTTI_UNITTYPE, named('HARV'))
-    else if (money > 500 && !(this.plan.ships && men.filter((o) => TANKS.includes(nameOf(o))).length >= 18)) {
+    else if (money > 500 && !(fleet && army >= 16)) {
       const guns = men.filter((o) => /^(V2RL|ARTY)$/.test(nameOf(o))).length
       const tank = TANKS.map(named).find((type) => type !== undefined)
       start(ra.RTTI_UNITTYPE, guns < this.plan.artillery * (men.length - 8) ? (named('V2RL') ?? named('ARTY') ?? tank) : tank)
@@ -356,12 +370,11 @@ export class General extends Player {
       const offers = this.offers(ra.RTTI_INFANTRYTYPE).filter((type) => /^E[123]$/.test(ra.InfantryTypes.Raw_Ptr(type).IniName))
       if (offers.length > 0) start(ra.RTTI_INFANTRYTYPE, this.dice.pick(offers))
     }
-    if (this.plan.ships && money > 1000) {
+    if (fleet && money > (army >= 16 ? 200 : 1000)) {
       const offers = this.offers(ra.RTTI_VESSELTYPE)
       const ships = offers.filter((type) => type !== ra.VESSEL_TRANSPORT)
-      const [craft, guns] = [men.filter((o) => nameOf(o) === 'LST').length, men.filter((o) => o.What_Am_I() === ra.RTTI_VESSEL).length]
-      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (guns - craft >= this.plan.escort || ships.length === 0)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
-      else if (ships.length > 0) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
+      if (offers.includes(ra.VESSEL_TRANSPORT) && craft < this.plan.craft && (warships >= this.plan.escort || ships.length === 0)) start(ra.RTTI_VESSELTYPE, ra.VESSEL_TRANSPORT)
+      else if (ships.length > 0 && warships < 12) start(ra.RTTI_VESSELTYPE, this.dice.pick(ships))
     }
   }
 
@@ -379,9 +392,26 @@ export class General extends Player {
     return ra.Raw(weapon.WarheadPtr!.Modifier[foe.Class_Of().Armor]!) > 0x10
   }
 
+  /** Sends a few damaged tanks to the workshop, and leaves them alone until they are whole. */
+  private heal(): void {
+    const shop = this.buildings.find((b) => typeOf(b).Type === ra.STRUCT_REPAIR)
+    const health = (man: Foot) => man.Strength / man.Class_Of().MaxStrength
+    for (const man of this.resting) if (shop === undefined || !alive(man) || health(man) > 0.9) this.resting.delete(man)
+    if (shop === undefined) return
+    const zone = zoneAt(cellOf(shop) + 256)
+    for (const man of this.men as Foot[]) {
+      if (this.resting.size >= 4) break
+      if (man.What_Am_I() === ra.RTTI_UNIT && man.Is_Weapon_Equipped() && !this.led.has(man) && health(man) < 0.45 && zoneAt(cellOf(man)) === zone) this.resting.add(man)
+    }
+    for (const man of this.resting) {
+      if (this.hands.room > 10 && !ra.Target_Legal(man.NavCom) && !man.In_Radio_Contact()) this.hands.click([man], shop)
+    }
+  }
+
   private lead(): void {
     const foes = this.foes
-    const fighters = this.men.filter((o) => o.Is_Weapon_Equipped() && !this.led.has(o) && !/^(HARV|MEDI|SPY|THF|E6|E7|MNLY)$/.test(nameOf(o)))
+    if (this.plan.heal) this.heal()
+    const fighters = this.men.filter((o) => o.Is_Weapon_Equipped() && !this.led.has(o) && !this.resting.has(o as Foot) && !/^(HARV|MEDI|SPY|THF|E6|E7|MNLY)$/.test(nameOf(o)))
     const goals = foes.filter((foe) => this.plan.goal(foe))
     const own = this.buildings.map(cellOf)
     const { base } = this
