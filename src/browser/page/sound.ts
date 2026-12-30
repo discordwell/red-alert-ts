@@ -1,7 +1,7 @@
 // Plays what the engine asks for: effects and speech from its SoundQueue, and songs for its ThemeClass.
 
 import {
-  G, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, SoundQueue, THEME_CRUS, THEME_NONE, Theme, type SoundRequest, type ThemePlayer,
+  G, GAME_NORMAL, HOUSE_GOOD, Is_Available, Load_Alloc_Data, Map as GameMap, Options, Session, SoundQueue, THEME_CRUS, THEME_NONE, Theme, type SoundRequest, type ThemePlayer,
 } from '../../engine/all.ts'
 import { Uncompress_Pieces } from '../../formats/aud.ts'
 import { Audio_Init } from '../sound-output.ts'
@@ -86,8 +86,20 @@ export class PageSound {
     Options.One_Time()
   }
 
+  /** The music's volume outside of skirmishes, which have one of their own. The original forgets this one there, and is silent in all missions behind a skirmish. */
+  private Volume = Options.ScoreVolume
+  private IsSkirmish = false
+
+  private Change_Volume(): void {
+    const is_skirmish = G.GameActive && Session.Type !== GAME_NORMAL
+    if (is_skirmish !== this.IsSkirmish) Options.Set_Score_Volume(is_skirmish ? Options.MultiScoreVolume : this.Volume, false)
+    this.IsSkirmish = is_skirmish
+    if (!is_skirmish) this.Volume = Options.ScoreVolume
+  }
+
   /** Comes after each tick and each look at the mouse and the keys. */
   Call_Back(): void {
+    this.Change_Volume()
     const film = SoundQueue.findIndex(({ What }) => What === 'Play_Movie')
     if (!this.InMovie) for (const request of SoundQueue.splice(0, film === -1 ? Infinity : film)) this.Start(request)
     this.Sound.Sound_Callback()

@@ -529,6 +529,18 @@ Test('music that is turned up in a skirmish plays, with the song that was chosen
   assert.equal(await page.evaluate('String(Engine.Theme.What_Is_Playing())'), await songs.inputValue())
 }))
 
+Test('behind a skirmish without music the menu and the missions have theirs again', skip, (browser) => With_Songs(browser, async (page) => {
+  await page.waitForSelector('#mission')
+  await page.click('text=Skirmish')
+  await page.click('button[value=play]')
+  await page.waitForSelector('.playing')
+  assert.equal(await page.evaluate('Engine.Options.ScoreVolume'), 0)
+  await page.keyboard.press('Escape')
+  await page.click('dialog >> text=Leave')
+  await page.click('dialog:has-text("Leave the game?") >> text=/^Leave$/')
+  await page.waitForFunction('Engine.Theme.Still_Playing() && Engine.Theme.What_Is_Playing() === Engine.THEME_CRUS', undefined, { timeout: 5000 })
+}))
+
 Test('the menu has its song, a mission another one, and a mission that is won none', skip, (browser) => With_Songs(browser, async (page) => {
   const Plays = (song: string) => page.waitForFunction(`Engine.Theme.Still_Playing() && Engine.Theme.What_Is_Playing() === Engine.THEME_${song}`, undefined, { timeout: 5000 })
   const Begin = async () => {
