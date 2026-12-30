@@ -79,7 +79,7 @@ const ORDER_VALUES: Record<string, string> = {
   SUSPEND: 'rtti',
   ABANDON: 'rtti',
   PLACE: 'rtti cell',
-  SPECIAL_PLACE: 'weapon cell',
+  SPECIAL_PLACE: 'weapon cell x y', // and the pixel of the map's view that was clicked: two weapons look for their target there
   ANIMATION: 'anim house coord',
   DESTRUCT: '',
 }

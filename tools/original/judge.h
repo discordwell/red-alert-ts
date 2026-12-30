@@ -14,4 +14,14 @@ void Judge_Draw(RandomClass const *generator);		// RandomClass::operator(): each
 void Judge_Pick(RandomClass const *generator, int minval, int maxval, int result);
 void Judge_Spring(TriggerClass const *trigger);		// TriggerClass::Spring(): before its actions
 
+// C++ leaves open which argument of a call is evaluated first. The compiler of the original took the last one first, as gcc does, but clang and
+// Emscripten take the first one. It shows where two arguments of one call draw a random number. In those 16 calls the order is spelled out here,
+// so that every compiler builds the same game. As with a plain "new", no argument is evaluated when the heap is full.
+#define New_Anim(type, coord, delay, loop) \
+	(Anims.Avail() ? ({ int _loop = loop; int _delay = delay; COORDINATE _coord = coord; new AnimClass(type, _coord, _delay, _loop); }) : (AnimClass *)NULL)
+#define New_Smudge(type, coord) \
+	(Smudges.Avail() ? ({ COORDINATE _coord = coord; SmudgeType _type = type; new SmudgeClass(_type, _coord); }) : (SmudgeClass *)NULL)
+#define Coord_Move_Last_First(coord, dir, distance) ({ int _distance = distance; DirType _dir = dir; Coord_Move(coord, _dir, _distance); })
+#define XY_Cell_Last_First(x, y) ({ int _y = y; int _x = x; XY_Cell(_x, _y); })
+
 #endif

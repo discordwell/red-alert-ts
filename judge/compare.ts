@@ -63,7 +63,10 @@ export function compare(originalText: string, portText: string): Comparison {
   }
 
   const last = `end ${result.of - 1}`
-  if (originalText === portText && originalText.endsWith(`\n${last}\n`)) return { ...result, agrees: result.of }
+  const lastTick = originalText.lastIndexOf('\ntick ')
+  if (originalText === portText && originalText.startsWith(`${result.of - 1} `, lastTick + 6) && originalText.endsWith(`\n${last}\n`)) {
+    return { ...result, agrees: result.of }
+  }
 
   for (;;) {
     const [more, moreToo] = [original.next(), port.next()]
