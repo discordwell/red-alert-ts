@@ -32,6 +32,10 @@ function cell(results: Results | null | undefined, mission: string): string {
 const names = [...new Set([...Object.keys(older?.missions ?? {}), ...Object.keys(port?.missions ?? {})])].sort()
 const whole = (results: Results | null | undefined) =>
   Object.values(results?.missions ?? {}).filter((result) => result.failure === null && result.field === null).length
+const missing = (name: string, results: Results | null | undefined) => {
+  const fields = new Set(Object.values(results?.missions ?? {}).flatMap((result) => result.uncompared))
+  return fields.size > 0 ? [`Not compared in ${name}, because its record does not hold it: ${[...fields].sort().join(', ')}.`, ''] : []
+}
 const run = port ?? older
 const lines = run
   ? [
@@ -40,6 +44,8 @@ const lines = run
       '',
       `Whole missions: ${older ? `${whole(older)} in the older port, ` : ''}${whole(port)} of ${names.length} in this one${port ? ` (${port.date})` : ''}.`,
       '',
+      ...missing('the older port', older),
+      ...missing('this port', port),
       '| Mission | Older port | This port |',
       '|---|---|---|',
       ...names.map((name) => `| ${name} | ${cell(older, name)} | ${cell(port, name)} |`),

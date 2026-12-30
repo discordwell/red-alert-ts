@@ -14,6 +14,9 @@ tools/original/build.sh ../original-source build/original detail
 export RA_DATA=/folder/with/the/mix/files
 ```
 
+The game writes a few small files into that folder, so it has to be writable. It also reads `REDALERT.INI` there: with another `GameSpeed` than the
+usual 3 the run is another one.
+
 `build.sh` lists the other variants. `RA_ORIGINAL` names the folder with the builds, if it is not `build/original`. `native` is the reference.
 
 ## Use

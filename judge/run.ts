@@ -42,6 +42,8 @@ export interface MissionResult {
   /** The first field that differs, as `UNIT.mission`. */
   field: string | null
   function: string | null
+  /** `KIND` or `KIND.field` that was not compared, since only one of the two records holds it. */
+  uncompared: string[]
 }
 
 /** The file that --out writes. */
@@ -56,7 +58,9 @@ export interface Results {
 const options = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
 if (values.orders) options.push('-orders', resolve(values.orders))
 const [original, port] = [program('native'), program(values.port)]
-const names = positionals.length > 0 ? positionals : missions()
+const names = positionals.length > 0 ? [...new Set(positionals)] : missions()
+const jobs = Number(values.jobs)
+if (!(jobs >= 1)) throw new Error(`--jobs ${values.jobs} is no number of jobs`)
 const folder = mkdtempSync(join(tmpdir(), 'judge-'))
 const results: Record<string, MissionResult> = {}
 const started = performance.now()
@@ -97,6 +101,7 @@ async function judge(mission: string): Promise<void> {
     failure: result.failure,
     field: first ? `${first.kind}.${first.field}` : null,
     function: first ? (writer ?? writtenBy(first)[0] ?? null) : null,
+    uncompared: result.uncompared,
   }
 }
 
@@ -122,15 +127,16 @@ try {
     for (let mission = waiting.shift(); mission; mission = waiting.shift()) await judge(mission)
   }
   // Each mission runs the original and the port at once, so half as many missions as threads
-  await Promise.all(Array.from({ length: Math.max(1, Math.ceil(Number(values.jobs) / 2)) }, work))
+  await Promise.all(Array.from({ length: Math.ceil(jobs / 2) }, work))
 } finally {
   rmSync(folder, { recursive: true })
 }
 
 const all = Object.values(results)
+// Held against the list that was asked for, so that a mission that was not judged is no agreement
 const whole = all.filter((result) => result.field === null && result.failure === null).length
 console.log(
-  `${whole} of ${all.length} missions agree for all ${values.ticks} ticks, ${all.filter((result) => result.failure).length} failed, ` +
+  `${whole} of ${names.length} missions agree for all ${values.ticks} ticks, ${all.filter((result) => result.failure).length} failed, ` +
     `${((performance.now() - started) / 1000).toFixed(0)} s`,
 )
 if (values.out) {
@@ -140,4 +146,4 @@ if (values.out) {
   const file: Results = { date: new Date().toISOString().slice(0, 10), ticks, seed, difficulty, missions: sorted }
   writeFileSync(values.out, `${JSON.stringify(file, null, 1)}\n`)
 }
-process.exitCode = whole === all.length ? 0 : 1
+process.exitCode = names.length > 0 && whole === names.length ? 0 : 1

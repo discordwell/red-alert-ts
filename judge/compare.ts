@@ -62,6 +62,8 @@ export function compare(originalText: string, portText: string): Comparison {
     }
   }
 
+  if (shared.size === 0) return fail('the two records share no field')
+
   const last = `end ${result.of - 1}`
   const lastTick = originalText.lastIndexOf('\ntick ')
   if (originalText === portText && originalText.startsWith(`${result.of - 1} `, lastTick + 6) && originalText.endsWith(`\n${last}\n`)) {
