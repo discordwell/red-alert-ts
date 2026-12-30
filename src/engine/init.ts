@@ -29,7 +29,7 @@ import {
   Houses, INFANTRY_COUNT, Infantry, InfantryTypeClass, InfantryTypes, Is_Aftermath_Installed, Is_Available, Is_Mission_Counterstrike, Language_Name,
   Load_Alloc_Data, MAX_MULTI_GAMES, MOUSE_NORMAL, Map, New_MFCD, OVERLAY_COUNT, ObjectTypeClass, Options, OutList, OverlayTypeClass, OverlayTypes,
   Overlays, RandomNumber, Remember_Start, Rule, RuleINI, SMUDGE_COUNT, STRUCT_COUNT, Scen, Session, Set_Folder, Set_Frame, SmudgeTypeClass, SmudgeTypes,
-  Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, TeamTypes, Teams, TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass,
+  Smudges, Special, Start_Scenario, TEMPLATE_COUNT, TERRAIN_COUNT, THEATER_NONE, TeamTypes, Teams, TemplateTypeClass, TemplateTypes, Templates, TerrainTypeClass,
   TerrainTypes, Terrains, Theme, ThemeClass, TriggerTypes, Triggers, UNIT_COUNT, UnitTypeClass, UnitTypes, Units, VESSEL_COUNT, VesselTypeClass,
   VesselTypes, Vessels, type FolderType,
 } from './all.ts'
@@ -52,6 +52,7 @@ export function Init_Game(folder: FolderType): boolean {
   G.Debug_Unshroud = false
 
   Set_Folder(folder)
+  G.LastTheater = THEATER_NONE // With the MIX files of the last folder, that of its theater is closed too.
   if (!Bootstrap()) return false
 
   Map.Set_Default_Mouse(MOUSE_NORMAL, false)

@@ -41,3 +41,22 @@ test('a full queue of moves that ends with the same building twice does not stop
   assert.ok(!building.IsActive)
   assert.ok(!man.NavQueue.includes(building.As_Target()))
 })
+
+test('a tank that shoots a grenadier on a bridge and falls with it does not stop the game', { skip: !existsSync(data) && 'no data' }, () => {
+  Start_Mission('SCU06EA', 1, 1, data)
+  const put = <T extends ra.TechnoClass>(object: T | null, x: number, y: number): T => {
+    ra.G.ScenarioInit++
+    assert.ok(object!.Unlimbo(ra.Cell_Coord(ra.XY_Cell(x, y)), ra.DIR_N))
+    ra.G.ScenarioInit--
+    return object!
+  }
+  ra.Rule.BridgeStrength = 1
+  const tank = put(ra.UnitClass.New(ra.UNIT_MTANK, ra.HOUSE_USSR), 84, 21)
+  const grenadier = put(ra.InfantryClass.New(ra.INFANTRY_E2, ra.HOUSE_GREECE), 85, 21)
+  const ashore = put(ra.InfantryClass.New(ra.INFANTRY_E1, ra.HOUSE_GREECE), 86, 20)
+  ashore.Strength = 1000
+  // Here the original crashes: the soldier ashore strikes back at the tank, which is gone.
+  grenadier.Take_Damage_Int_Int_Warheadtype_Techno_Bool({ Value: 1000 }, 0, ra.WARHEAD_AP, tank)
+  assert.ok(!tank.IsActive)
+  assert.ok(ashore.Strength < 1000)
+})

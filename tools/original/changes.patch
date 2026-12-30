@@ -179,6 +179,18 @@ index 77fdcda..6c786e4 100644
  		}
  
  		/*
+diff --git a/RA/combat.cpp b/RA/combat.cpp
+index 1e25864..477673b 100644
+--- a/RA/combat.cpp
++++ b/RA/combat.cpp
+@@ -223,6 +223,7 @@ void Explosion_Damage(COORDINATE coord, int strength, TechnoClass * source, Warh
+ 		object = objects[index];
+ 
+ 		object->IsToDamage = false;
++		if (source != NULL && !source->IsActive) source = NULL;	// a grenadier who blew up here can bring down the bridge under it
+ 		if (object->IsActive) {
+ 			if (object->What_Am_I() == RTTI_BUILDING && impacto == object) {
+ 				distance = 0;
 diff --git a/RA/conquer.cpp b/RA/conquer.cpp
 index b830874..61be69b 100644
 --- a/RA/conquer.cpp
@@ -284,10 +296,18 @@ index 58b7c9d..00b6968 100644
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
 diff --git a/RA/foot.cpp b/RA/foot.cpp
-index 69b1376..c89c71f 100644
+index 69b1376..90b1e82 100644
 --- a/RA/foot.cpp
 +++ b/RA/foot.cpp
-@@ -1995,6 +1995,7 @@ void FootClass::Detach(TARGET target, bool all)
+@@ -1091,6 +1091,7 @@ ResultType FootClass::Take_Damage(int & damage, int distance, WarheadType warhea
+ 	assert(IsActive);
+ 
+ 	ResultType result = TechnoClass::Take_Damage(damage, distance, warhead, source, forced);
++	if (source != NULL && !source->IsActive) source = NULL;	// as in Explosion_Damage: this object may have blown up
+ 
+ 	if (result != RESULT_NONE && Team) {
+ 
+@@ -1995,6 +1996,7 @@ void FootClass::Detach(TARGET target, bool all)
  			NavQueue[index] = TARGET_NONE;
  			if (index < ARRAY_SIZE(NavQueue)-1) {
  				memmove(&NavQueue[index], &NavQueue[index+1], ((ARRAY_SIZE(NavQueue)-index)-1) * sizeof(NavQueue[0]));

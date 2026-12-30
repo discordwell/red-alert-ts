@@ -613,6 +613,7 @@ export class FootClass extends TechnoClass {
   /** Its team decides what follows. Without one it strikes back or scatters. */
   override Take_Damage_Int_Int_Warheadtype_Techno_Bool(damage: Ref<number>, distance: number, warhead: number, source: TechnoClass | null = null, forced: boolean = false): number {
     const result = super.Take_Damage_Int_Int_Warheadtype_Techno_Bool(damage, distance, warhead, source, forced)
+    if (source !== null && !source.IsActive) source = null // As in Explosion_Damage: this object may have blown up.
 
     if (result !== RESULT_NONE && this.Team !== -1) {
       Teams.Raw_Ptr(this.Team).Took_Damage(this, result, source)

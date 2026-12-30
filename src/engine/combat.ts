@@ -140,6 +140,8 @@ export function Explosion_Damage(coord: number, strength: number, source: Techno
   */
   for (const object of objects) {
     object.IsToDamage = false
+    // A grenadier who blows up here can bring down the bridge under the one who shot at him. The original goes on with the dead one, and crashes.
+    if (source !== null && !source.IsActive) source = null
     if (object.IsActive) {
       const distance = object.What_Am_I() === RTTI_BUILDING && impacto === object ? 0 : Distance(coord, object.Center_Coord())
       if (object.IsDown && !object.IsInLimbo && distance < range) {
