@@ -76,6 +76,8 @@ export class General extends Player {
     shore: false,
     /** Which enemies are worth going for. */
     goal: (foe: Mine): boolean => !HARMLESS.test(nameOf(foe)),
+    /** Whom nobody shoots at, whatever weapon he has. */
+    spare: (_foe: Mine): boolean => false,
   }
   private readonly script: Script | null
   private wave = new Set<Mine>()
@@ -523,7 +525,7 @@ export class General extends Player {
   /** Gives each one an enemy to shoot at, the nearest armed one first. Says who has none. */
   private fight(group: readonly Foot[], foes: readonly Mine[], far: number): Foot[] {
     const idle: Foot[] = []
-    const seen = foes.filter((foe) => map.Array[cellOf(foe)]!.IsMapped && foe.Cloak !== ra.CLOAKED && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
+    const seen = foes.filter((foe) => map.Array[cellOf(foe)]!.IsMapped && foe.Cloak !== ra.CLOAKED && !this.plan.spare(foe) && (this.plan.goal(foe) || foe.Is_Weapon_Equipped()))
     for (const man of group) {
       if (this.hands.room < 10) break
       const at = cellOf(man)

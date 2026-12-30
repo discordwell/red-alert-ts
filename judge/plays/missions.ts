@@ -4,8 +4,8 @@ import * as ra from '../../src/engine/all.ts'
 import type { Foot, General } from './general.ts'
 import type { Mine } from './hands.ts'
 import { shore, zoneAt, zoneOf } from './landing.ts'
-import { danger, ways } from './paths.ts'
-import { alive, apart, cellOf, HARMLESS, nameOf, typeOf } from './player.ts'
+import { danger, steps, ways } from './paths.ts'
+import { alive, apart, cellOf, HARMLESS, isBuilding, nameOf, typeOf } from './player.ts'
 
 /** It runs from one `yield` to the next in each tick. */
 export type Script = Generator<void, void, void>
@@ -385,6 +385,132 @@ function* lorries(g: General, x: number, y: number): Script {
   for (const car of cars) yield* g.walk([car], at(x, y), { near: 0, shoot: false })
 }
 
+/** The first of these scripts, and the second for as long as that takes. */
+function* meanwhile(script: Script, other: Script): Script {
+  while (script.next().done !== true) {
+    other.next()
+    yield
+  }
+}
+
+/** Brings a ship to a cell. Two ships that meet can wait for each other for good, so after a while it tries from somewhere else. */
+function* steer(g: General, ship: Foot, cell: number): Script {
+  while (alive(ship) && cellOf(ship) !== cell) {
+    const late = ra.Frame + 900
+    yield* g.walk([ship], cell, { near: 0, fear: 0.2, shoot: false, until: () => ra.Frame > late })
+    if (ra.Frame <= late || !alive(ship)) continue
+    g.hands.click([ship], cellOf(ship) + g.dice.below(7) - 3 + 128 * (g.dice.below(7) - 3))
+    yield* g.wait(100)
+  }
+}
+
+/**
+ * Takes these over the water, five to a craft. A craft speaks with one of them at a time, and another one in the way keeps both waiting: so they come
+ * one by one, the nearest first.
+ */
+function* convoy(g: General, craft: readonly Foot[], men: readonly Foot[], berths: readonly number[]): Script {
+  for (const ship of craft) g.led.add(ship)
+  const land = ways(men[0]!)
+  const waiting = new Set(men)
+  const quays: number[] = []
+  yield* together(craft.map(function* (ship) {
+    const quay = shore(ways(ship), zoneOf(men[0]!), (cell) => 2 * land.cost[cell]!, quays)
+    quays.push(quay)
+    yield* steer(g, ship, quay)
+    const way = steps([quay])
+    const late = ra.Frame + 3000
+    while (alive(ship) && ship.Cargo.How_Many() < 5 && ra.Frame < late) {
+      const [man] = [...waiting].filter(alive).sort((a, b) => way[cellOf(a)]! - way[cellOf(b)]!)
+      if (man === undefined) break
+      waiting.delete(man)
+      const until = ra.Frame + 900
+      g.hands.click([man], ship)
+      yield* g.press([man], ship, () => ra.Frame > until)
+      if (!alive(man)) continue
+      g.hands.click([man], cellOf(man))
+      waiting.add(man)
+    }
+  }))
+  yield* together(craft.map(function* (ship, i) {
+    if (alive(ship) && ship.Cargo.How_Many() > 0) yield* steer(g, ship, berths[i]!)
+    while (alive(ship) && ship.Cargo.How_Many() > 0) {
+      if (ra.Frame % 60 === 0) g.hands.click([ship], ship)
+      yield
+    }
+  }))
+}
+
+/**
+ * Three laboratories stand around a chronosphere. When one is taken the others have to follow within five minutes, and none may be shot to pieces. So when the
+ * mainland is empty, submarines clear the sea and one large landing clears the island. Then an engineer waits at the door of each laboratory, a tank shoots
+ * it nearly to pieces, and all three go in at once.
+ */
+function* chronosphere(g: General): Script {
+  const goals = [at(95, 45), at(89, 52), at(95, 58)].map((cell) => g.foes.find((foe) => nameOf(foe) === 'ATEK' && apart(cellOf(foe), cell) < 2)!)
+  const doors = [at(95, 43), at(86, 52), at(95, 62)]
+  const berths = [at(89, 40), at(87, 41), at(91, 40)]
+  const meeting = at(63, 43)
+  const sea = (o: Mine) => o.What_Am_I() === ra.RTTI_VESSEL
+  const far = (o: Mine) => !sea(o) && ra.Cell_X(cellOf(o)) > 78 && ra.Cell_Y(cellOf(o)) < 67
+  const named = (names: RegExp) => g.men.filter((o) => names.test(nameOf(o))) as Foot[]
+  const near = () => named(/^(E6|[34]TNK)$/).filter((o) => !far(o))
+  // This base holds, whatever his seed
+  Object.assign(g.plan, { wave: 14, guns: 4, infantry: 20, refineries: 3, harvesters: 5, heal: true, inland: 2, haste: 1 })
+  // Who comes near the chronosphere, inside its walls, has lost
+  g.plan.spare = (foe) => goals.includes(foe) || (Math.abs(ra.Cell_X(cellOf(foe)) - 96) < 4 && Math.abs(ra.Cell_Y(cellOf(foe)) - 52) < 4 && !/^HBOX$/.test(nameOf(foe)))
+  while (g.foes.some((foe) => isBuilding(foe) && !far(foe) && !HARMLESS.test(nameOf(foe)) && nameOf(foe) !== 'SYRD')) yield
+  Object.assign(g.plan, { ships: true, army: 6, artillery: 0, infantry: 0, escort: 4 })
+  const gather = function* (): Script {
+    for (;; yield) {
+      for (const man of named(/./)) {
+        if (far(man)) g.led.delete(man)
+        else if (!sea(man) && nameOf(man) !== 'HARV') g.led.add(man)
+      }
+      if (ra.Frame % 60 !== 0) continue
+      for (const man of near()) {
+        if (apart(cellOf(man), meeting) > 4 && !man.IsDriving && man.NavCom >>> 24 !== ra.RTTI_VESSEL && g.hands.room > 10) g.hands.click([man], meeting)
+      }
+    }
+  }
+  const landing = function* (): Script {
+    while (named(/^LST$/).length < 3) yield
+    g.plan.army = 16
+    while (named(/^E6$/).length < 5) {
+      if (g.house.Fetch_Factory(ra.RTTI_INFANTRYTYPE) === null) g.hands.give('PRODUCE', ra.RTTI_INFANTRYTYPE, ra.INFANTRY_RENOVATOR)
+      yield* g.wait(20)
+    }
+    while (named(/^[34]TNK$/).length < 12 || g.foes.some(sea)) yield
+    Object.assign(g.plan, { wave: 1, landed: 1 })
+    g.plan.goal = (foe) => far(foe) && foe.Is_Weapon_Equipped() && !g.plan.spare(foe)
+    yield* convoy(g, named(/^LST$/).slice(0, 3), near().filter((o) => nameOf(o) !== 'E6').slice(0, 15), berths)
+    yield* convoy(g, named(/^LST$/).slice(0, 1), named(/^E6$/), berths)
+  }
+  yield* meanwhile(landing(), gather())
+  while (g.foes.some(g.plan.goal)) yield
+  const busy = new Set<Mine>()
+  const free = (names: RegExp, to: Mine) => named(names).filter((o) => far(o) && !busy.has(o)).sort((a, b) => a.Distance_Abstract(to) - b.Distance_Abstract(to))[0]
+  const ready = new Set<Mine>()
+  yield* together(goals.map(function* (goal, i) {
+    while (!g.mine(goal)) {
+      yield
+      const man = free(/^E6$/, goal)
+      if (man === undefined) continue
+      busy.add(man)
+      yield* g.walk([man], doors[i]!, { shoot: false })
+      ready.add(goal)
+      while (alive(man) && ready.size < goals.length) yield
+      const tank = goal.Strength > 100 ? free(/TNK$/, goal) : undefined
+      if (tank !== undefined) {
+        busy.add(tank)
+        g.led.add(tank)
+        yield* g.press([tank], goal, () => goal.Strength <= 100)
+        g.hands.click([tank], cellOf(tank))
+      }
+      yield* g.press([man], goal)
+    }
+  }))
+}
+
 export const SCRIPTS: Record<string, (general: General) => Script> = {
   // Tanya shoots the two guards of the laboratory, and the scientist goes to the helicopter
   *SCG01EA(g) {
@@ -526,15 +652,5 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     for (; guns.size > 0 && ships.some(alive); yield) for (const gun of guns) if (!alive(gun)) guns.delete(gun)
     return g.take(/^DD$/)
   }),
-  // Three laboratories around a chronosphere that nobody may touch, all within five minutes: so the base falls first, and three engineers go at once
-  *SCU12EA(g) {
-    const laboratories = g.foes.filter((foe) => nameOf(foe) === 'ATEK' && ra.Cell_X(cellOf(foe)) > 86 && ra.Cell_Y(cellOf(foe)) < 62)
-    const spared = (foe: Mine) => laboratories.includes(foe) || nameOf(foe) === 'PDOX'
-    g.plan.goal = (foe) => !HARMLESS.test(nameOf(foe)) && !spared(foe)
-    const guarded = () => g.foes.some((foe) => foe.Is_Weapon_Equipped() && foe.What_Am_I() !== ra.RTTI_VESSEL && laboratories.some((o) => apart(cellOf(foe), cellOf(o)) < 9))
-    while (ra.Frame < 10000 || guarded()) yield
-    const engineers: Foot[] = []
-    while (engineers.length < laboratories.length) engineers.push(yield* train(g, ra.INFANTRY_RENOVATOR, /^E6$/))
-    yield* together(engineers.map((man, i) => enter(g, man, laboratories[i]!)))
-  },
+  SCU12EA: chronosphere,
 }
