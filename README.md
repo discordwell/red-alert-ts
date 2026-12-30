@@ -90,7 +90,7 @@ Not compared in the older port, because its record does not hold it: AIRCRAFT.he
 | SCU10EA | differs at loading: TERRAIN.strength | 432 | **all 5000** | **all 12000** | **all 26641** | **all 1673** |
 | SCU11EA | differs at loading: TERRAIN.order | 2590 | **all 5000** | **all 12000** | **all 38500** | **all 6709** |
 | SCU11EB | differs at loading: TERRAIN.strength | 1924 | **all 5000** | **all 12000** | **all 40101** | **all 2744** |
-| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** | **all 12000** | **all 58993** | **all 1799** |
+| SCU12EA | differs at loading: TERRAIN.strength | 145 | **all 5000** | **all 12000** | **all 63793** | **all 1799** |
 | SCU13EA | differs at loading: TERRAIN.strength | 3026 | **all 5000** | **all 12000** | **all 60913** | **all 2934** |
 | SCU13EB | differs at loading: TERRAIN.strength | 1650 | **all 5000** | **all 12000** | **all 17182** | **all 3161** |
 | SCU14EA | differs at loading: TERRAIN.strength | 343 | **all 5000** | **all 12000** | **all 38625** | **all 3552** |

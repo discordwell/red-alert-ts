@@ -5,8 +5,8 @@
  "difficulty": "1",
  "missions": {
   "SCA01EA-lost": {
-   "agrees": 7481,
-   "of": 7481,
+   "agrees": 7894,
+   "of": 7894,
    "failure": null,
    "field": null,
    "function": null,
@@ -45,8 +45,8 @@
    "uncompared": []
   },
   "SCA03EA-won": {
-   "agrees": 28646,
-   "of": 28646,
+   "agrees": 25585,
+   "of": 25585,
    "failure": null,
    "field": null,
    "function": null,
@@ -725,8 +725,8 @@
    "uncompared": []
   },
   "SCU12EA-won": {
-   "agrees": 58993,
-   "of": 58993,
+   "agrees": 63793,
+   "of": 63793,
    "failure": null,
    "field": null,
    "function": null,
