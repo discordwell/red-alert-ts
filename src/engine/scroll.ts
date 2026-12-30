@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: SCROLL.CPP and its header.
 
 import {
-  Bound, Desired_Facing256, Dir_Facing, Facing_Dir, G, HelpClass, Keyboard, KN_LMOUSE, KN_RMOUSE, MOUSE_N, MOUSE_NO_N, Options, RESFACTOR, type Ref,
+  Desired_Facing256, Dir_Facing, Facing_Dir, G, HelpClass, Keyboard, KN_LMOUSE, KN_RMOUSE, MOUSE_N, MOUSE_NO_N, Options, RESFACTOR, type Ref,
 } from './all.ts'
 
 /** How far one step goes, in leptons, from the fastest to the slowest. */
@@ -94,7 +94,7 @@ export class ScrollClass extends HelpClass {
         **	The right mouse button slows the scrolling down.
         */
         if (Keyboard.Down(KN_RMOUSE)) {
-          rate = Bound(rate + 1, 4, _rate.length - 1)
+          rate = Math.min(Math.max(rate + 1, 4), _rate.length - 1)
         }
 
         /*
