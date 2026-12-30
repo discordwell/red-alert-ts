@@ -359,7 +359,6 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
   },
   SCG09EA: defector,
   SCG09EB: defector,
-  SCG10EB: (g) => switches(g, [at(48, 94), at(81, 72), at(75, 41), at(49, 39)]),
   SCG13EA: (g) => switches(g, [at(45, 35), at(23, 78), at(45, 68), at(39, 78), at(60, 68), at(70, 58), at(88, 54), at(95, 75)]),
   // Three laboratories around a chronosphere that nobody may touch, all within five minutes: so the base falls first, and three engineers go at once
   *SCU12EA(g) {
