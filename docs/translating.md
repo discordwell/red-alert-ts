@@ -24,7 +24,7 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
   clears `IsActive` and frees the place.
 - A `CCPtr` is a heap place kept as a number, with -1 for none, and is resolved through the heap at each use. A plain pointer is a reference or `null`.
 - A `TARGET` is the packed 32-bit number of the original: kind in the upper 8 bits, value in the lower 24.
-- Bit fields of one bit are booleans. A `COORDINATE` is unsigned wherever the C++ compares it.
+- Bit fields of one bit are booleans.
 - The original writes past the end of some arrays and works with what lies behind them. `HouseClass::BQuantity` is three places too short, for example. Keep the effect, and say so in a comment.
 - The C++ leaves open in which order the arguments of a call are evaluated, and 16 calls draw two random numbers in one argument list. Watcom, which built the original, evaluates
   the last argument first. So does the port: draw for the last argument, then for the one before it, each into a `const`. JavaScript by itself would go from left to right.
@@ -39,3 +39,5 @@ Folders: `src/engine` the game, `src/formats` the file formats, `src/browser` dr
 - Where a class has several bases, the first is the base and the others are members: `Flasher`, `Stage`, `Cargo`, `Door`, `Fly`, `Fuse`.
 - A field that hides one of the base class has the class as an ending: `IsToRedraw_Radar`.
 - Saving, loading and the debug dumps copy raw memory in the C++ and have no function in the classes. Saved games have one mechanism for all of them.
+- Globals are in `src/engine/globals.ts`. Heaps and single objects are constants (`Infantry`, `Map`, `Scen`); plain variables are fields of `G` (`G.PlayerPtr`, `G.GameActive`).
+- A `COORDINATE` is kept as a signed 32-bit number. Where the C++ compares two of them, compare `a >>> 0` with `b >>> 0`.
