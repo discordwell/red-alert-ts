@@ -35,12 +35,22 @@ const { values, positionals } = parseArgs({
 
 /** What is kept of a mission: numbers and names of functions only. */
 export interface MissionResult {
+  /** Ticks that agree. -1 when the state after loading already differs. */
   agrees: number
   of: number
   failure: string | null
   /** The first field that differs, as `UNIT.mission`. */
   field: string | null
   function: string | null
+}
+
+/** The file that --out writes. */
+export interface Results {
+  date: string
+  ticks: string
+  seed: string
+  difficulty: string
+  missions: Record<string, MissionResult>
 }
 
 const options = ['-ticks', values.ticks, '-seed', values.seed, '-difficulty', values.difficulty]
@@ -70,7 +80,7 @@ async function judge(mission: string): Promise<void> {
   console.log(report(mission, result))
   if (seen.length > 0) console.log(`    in this tick the original changes it in:\n${seen.map((stack) => `      ${stack}`).join('\n')}`)
   results[mission] = {
-    agrees: Math.max(0, result.agrees),
+    agrees: result.agrees,
     of: result.of,
     failure: result.failure,
     field: first ? `${first.kind}.${first.field}` : null,
@@ -118,9 +128,10 @@ console.log(
     `${((performance.now() - started) / 1000).toFixed(0)} s`,
 )
 if (values.out) {
-  const sorted = Object.fromEntries(Object.keys(results).sort().map((name) => [name, results[name]]))
+  const sorted = Object.fromEntries(Object.keys(results).sort().map((name) => [name, results[name]!]))
   mkdirSync(dirname(resolve(values.out)), { recursive: true })
   const { ticks, seed, difficulty } = values
-  writeFileSync(values.out, `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), ticks, seed, difficulty, missions: sorted }, null, 1)}\n`)
+  const file: Results = { date: new Date().toISOString().slice(0, 10), ticks, seed, difficulty, missions: sorted }
+  writeFileSync(values.out, `${JSON.stringify(file, null, 1)}\n`)
 }
 process.exitCode = whole === all.length ? 0 : 1

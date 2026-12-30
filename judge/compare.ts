@@ -37,6 +37,7 @@ export function compare(originalText: string, portText: string): Comparison {
   let original: RecordReader, port: RecordReader
   try {
     original = new RecordReader(originalText)
+    result.of = Number(original.header.get('ticks'))
   } catch {
     return fail('the original wrote no record')
   }
@@ -45,7 +46,6 @@ export function compare(originalText: string, portText: string): Comparison {
   } catch {
     return fail('the port wrote no record')
   }
-  result.of = Number(original.header.get('ticks'))
   for (const [name, value] of original.header) {
     if (port.header.get(name) !== value) return fail(`not the same run: ${name} ${value} and ${name} ${port.header.get(name)}`)
   }
