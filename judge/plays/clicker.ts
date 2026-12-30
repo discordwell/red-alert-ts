@@ -1,5 +1,5 @@
 // Plays a mission in the port with mouse and keyboard, by chance but mostly where something is, and writes down what he does for -clicks.
-// It takes the options of judge/port.ts, and -player and -out as generate.ts does.
+// It takes the options of judge/port.ts, and -player and -out as generate.ts does. Player 0 does what the script of the mission says: see ../missions.
 
 import { writeFileSync } from 'node:fs'
 import * as ra from '../../src/engine/all.ts'
@@ -13,7 +13,8 @@ if (rest.out === undefined) throw new Error('where shall the clicks go (-out)?')
 if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
 else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
 
-const dice = new Dice(Number(rest.player ?? 1))
+const { player = '1' } = rest
+const dice = new Dice(Number(player))
 const lines: string[] = []
 /** What he does in the next steps, a thing in each. */
 const plan: (() => void)[] = []
@@ -109,8 +110,91 @@ function think(): void {
   wait(dice.below(dice.chance(33) ? 60 : 12))
 }
 
+/** What the script of a mission does things with. Each `yield` is a sixtieth of a second. */
+export class Hand {
+  *wait(steps: number): Generator<void> {
+    for (let i = 0; i < steps; i++) yield
+  }
+
+  *move(x: number, y: number): Generator<void> {
+    move(x, y)()
+    yield
+  }
+
+  *press(...keys: number[]): Generator<void> {
+    for (const key of keys) press(key, true)(), yield
+  }
+
+  *release(...keys: number[]): Generator<void> {
+    for (const key of keys) press(key, false)(), yield
+  }
+
+  /** Presses a key and lets it go, while others are held down. */
+  *key(key: number, ...held: number[]): Generator<void> {
+    yield* this.press(...held, key)
+    yield* this.release(key, ...held)
+  }
+
+  /** A click on a pixel. The pointer rests there for a moment, since the game has to see it first. */
+  *click(x: number, y: number, { button = KN_LMOUSE, held = [] }: { button?: number; held?: readonly number[] } = {}): Generator<void> {
+    yield* this.move(x, y)
+    yield* this.press(...held)
+    yield* this.wait(8)
+    yield* this.key(button)
+    yield* this.release(...held)
+  }
+
+  /** Moves the pointer to the edges of the screen until a coordinate is well inside the field. */
+  *view(coord: number): Generator<void> {
+    const [column, row] = [ra.Cell_X(ra.Coord_Cell(coord)), ra.Cell_Y(ra.Coord_Cell(coord))]
+    for (let steps = 0; steps < 2000; steps++) {
+      const corner = ra.Coord_Cell(Map.DesiredTacticalCoord)
+      const [x, y] = [column - ra.Cell_X(corner), row - ra.Cell_Y(corner)]
+      const left = x < 4 && ra.Cell_X(corner) > Map.MapCellX
+      const right = x > 15 && ra.Cell_X(corner) + 20 < Map.MapCellX + Map.MapCellWidth
+      const up = y < 4 && ra.Cell_Y(corner) > Map.MapCellY
+      const down = y > 11 && ra.Cell_Y(corner) + 16 < Map.MapCellY + Map.MapCellHeight
+      if (!left && !right && !up && !down) break
+      yield* this.move(left ? 0 : right ? WIDTH - 1 : 240, up ? 0 : down ? HEIGHT - 1 : 200)
+    }
+    yield* this.move(240, 200)
+    yield* this.wait(3)
+  }
+
+  /** The pixel of a coordinate. */
+  pixel(coord: number): [number, number] {
+    const [x, y] = [{ Value: 0 }, { Value: 0 }]
+    if (!Map.Coord_To_Pixel(coord, x, y)) throw new Error(`${ra.Frame}: ${coord} is not in view`)
+    return [Map.TacPixelX + x.Value, Map.TacPixelY + y.Value]
+  }
+
+  /** A click on an object or a cell, wherever it is. */
+  *on(what: ra.ObjectClass | number, how: { button?: number; held?: readonly number[] } = {}): Generator<void> {
+    const where = () => (typeof what === 'number' ? ra.Cell_Coord(what) : what.Center_Coord())
+    yield* this.view(where())
+    yield* this.click(...this.pixel(where()), how)
+  }
+
+  /** A click on an icon of the sidebar, which is scrolled there first. */
+  *icon(rtti: number, id: number, button: number = KN_LMOUSE): Generator<void> {
+    const strip = Map.Column.find((column) => column.Buildables.slice(0, column.BuildableCount).some((one) => one.BuildableType === rtti && one.BuildableID === id))
+    if (strip === undefined) throw new Error(`${ra.Frame}: no icon ${rtti} ${id} in the sidebar`)
+    const index = strip.Buildables.findIndex((one) => one.BuildableType === rtti && one.BuildableID === id)
+    for (;;) {
+      const slot = index - strip.TopIndex
+      const { X, Y, Width, Height } = slot < 0 ? ra.StripClass.UpButton[strip.ID]! : slot > 3 ? ra.StripClass.DownButton[strip.ID]! : ra.StripClass.SelectButton[strip.ID]![slot]!
+      yield* this.click(X + (Width >> 1), Y + (Height >> 1), { button })
+      if (slot >= 0 && slot <= 3) return
+      yield* this.wait(20)
+    }
+  }
+}
+
+const own: Generator<void> | null = player === '0' ? (await import(`../missions/${run.mission}.ts`)).default(new Hand()) : null
+
 function next(): void {
   step++
+  if (own !== null) return void own.next()
   if (plan.length === 0) think()
   plan.shift()?.()
 }
