@@ -21,44 +21,54 @@ function* outward(cell: number, far: number): Generator<number> {
   for (let r = 0; r <= far; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x += Math.abs(y) === r ? 1 : 2 * r) if (map.In_Radar(cell + 128 * y + x)) yield cell + 128 * y + x
 }
 
-/** Whether one of these clicks makes the order, with some keys held down. */
-function clicked(whom: ra.ObjectClass, where: Iterable<Click>, wanted: (event: ra.EventClass) => boolean): boolean {
-  const all = [...ra.Units.ActivePointers, ...ra.Infantry.ActivePointers, ...ra.Vessels.ActivePointers]
-  for (const click of where) {
-    // Alone, a click on himself is his own action. With another man beside him it may be a place to go to
-    const beside = click.object === whom ? all.find((o) => o !== whom && selectable(o)) : undefined
-    for (const group of beside ? [[whom], [whom, beside]] : [[whom]]) for (const keys of HELD) {
-      for (const object of group) object.Select()
-      for (const key of keys) Keyboard.Held.add(key & 0xff)
-      const from = OutList.Array.length
-      press(click)
-      Keyboard.Held.clear()
-      ra.Unselect_All()
-      if (OutList.Array.splice(from).some(wanted)) return true
-    }
+function* all(cells: Iterable<number>): Generator<Click> {
+  for (const cell of cells) yield* clicks(cell)
+}
+
+/**
+ * Whom he is selected with: nobody, his whole group, which goes in formation, or some other man, who makes it no formation and a click on himself more than his own action.
+ */
+function* groups(whom: ra.ObjectClass): Generator<ra.ObjectClass[]> {
+  yield [whom]
+  const men = [...ra.Units.ActivePointers, ...ra.Infantry.ActivePointers, ...ra.Vessels.ActivePointers]
+  const { Group } = whom as ra.FootClass
+  if (Group < 10) yield men.filter((o) => o.Group === Group && selectable(o))
+  const other = men.find((o) => o !== whom && o.Group !== Group && selectable(o)) ?? men.find((o) => o !== whom && selectable(o))
+  if (other !== undefined) yield [whom, other]
+}
+
+/** Whether one of these clicks makes the order, with some of these keys held down. */
+function clicked(whom: ra.ObjectClass, where: () => Iterable<Click>, wanted: (event: ra.EventClass) => boolean, held: readonly number[][] = HELD): boolean {
+  for (const group of groups(whom)) for (const click of where()) for (const keys of held) {
+    for (const object of group) object.Select()
+    for (const key of keys) Keyboard.Held.add(key & 0xff)
+    const from = OutList.Array.length
+    press(click)
+    Keyboard.Held.clear()
+    ra.Unselect_All()
+    if (OutList.Array.splice(from).some(wanted)) return true
   }
   return false
 }
 
-function megamission([who, mission, target, destination]: readonly number[], others: readonly number[]): string | null {
+function megamission(kind: number, [who, mission, target, destination]: readonly number[], others: readonly number[]): string | null {
   const whom = ra.As_Object(who!)
   if (whom === null || !selectable(whom)) return `nobody can select ${whom?.IsActive ? nameOf(whom) : 'somebody who is gone'}`
   if (mission === ra.MISSION_GUARD_AREA && !target && !destination && whom.Can_Player_Move() && whom.Can_Player_Fire()) return null // the key G
-  const wanted = ({ Type, Data: d }: ra.EventClass) => Type === ra.EventClass_MEGAMISSION && d.Whom === who && d.Mission === mission && d.Target >>> 0 === target! >>> 0 && d.Destination >>> 0 === destination! >>> 0
+  const wanted = ({ Type, Data: d }: ra.EventClass) => Type === kind && d.Whom === who && d.Mission === mission && d.Target >>> 0 === target! >>> 0 && d.Destination >>> 0 === destination! >>> 0
   const at = target || destination || who!
   if (at >>> 24 !== ra.RTTI_CELL) {
     const object = ra.As_Object(at)
     const found = object !== null && !clicksOn(object).next().done
     if (!found) return `the pointer does not find ${object?.IsActive ? nameOf(object) : 'something that is gone'}, for ${nameOf(whom)}`
-    return clicked(whom, clicksOn(object), wanted) ? null : `no click of ${nameOf(whom)} on ${nameOf(object)} orders mission ${mission}`
+    return clicked(whom, () => clicksOn(object), wanted) ? null : `no click of ${nameOf(whom)} on ${nameOf(object)} orders mission ${mission}`
   }
   const cell = ra.As_Cell(at)
-  function* where(): Generator<Click> {
-    // MapClass::Nearby_Location gives cell 0 when there is no place in his zone, or none within 64 cells of the click: where the others were sent, then
-    const near = cell === 0 ? [...others, ...outward(ra.Coord_Cell(whom!.Center_Coord()), 1)] : outward(cell, 6)
-    for (const one of near) yield* clicks(one)
-  }
-  return clicked(whom, where(), wanted) ? null : `no click of ${nameOf(whom)} near ${ra.Cell_X(cell)},${ra.Cell_Y(cell)} orders mission ${mission}`
+  // Who is sent where he cannot go gets the nearest place (MapClass::Nearby_Location), which may be far from the click. He gets cell 0 when there is none in his zone, or none
+  // within 64 cells of the click: where the others were sent, then
+  if (clicked(whom, () => all(cell === 0 ? [...others, ...outward(ra.Coord_Cell(whom.Center_Coord()), 1)] : outward(cell, 6)), wanted)) return null
+  if (cell !== 0 && mission === ra.MISSION_MOVE && clicked(whom, () => all(outward(cell, 63)), wanted, [[]])) return null
+  return `no click of ${nameOf(whom)} sends him to ${ra.Cell_X(cell)},${ra.Cell_Y(cell)} on mission ${mission}`
 }
 
 /** SelectClass::Action: a click on an icon of the sidebar. */
@@ -104,9 +114,10 @@ function special([weapon, cell]: readonly number[]): string | null {
 function check(type: string, values: readonly number[], others: readonly number[]): string | null {
   const object = /^(IDLE|SCATTER|SELECT|PRIMARY|SELL|REPAIR)$/.test(type) ? ra.As_Object(values[0]!) : null
   switch (type) {
-    case 'MEGAMISSION': return megamission(values, others)
+    case 'MEGAMISSION': return megamission(ra.EventClass_MEGAMISSION, values, others)
+    case 'MEGAMISSION_F': return megamission(ra.EventClass_MEGAMISSION_F, values, others)
     case 'SELECT': case 'IDLE': case 'SCATTER': return object !== null && selectable(object) ? null : 'nobody can select it'
-    case 'PRIMARY': return object !== null && selectable(object) && clicked(object, clicksOn(object), ({ Type }) => Type === ra.EventClass_PRIMARY) ? null : 'no click makes it the first'
+    case 'PRIMARY': return object !== null && selectable(object) && clicked(object, () => clicksOn(object), ({ Type }) => Type === ra.EventClass_PRIMARY) ? null : 'no click makes it the first'
     // The keys T and Y do what the buttons do, and need only a building
     case 'SELL': case 'REPAIR':
       if (!isPlayers(object) || !G.PlayerPtr!.BScan) return 'it is not his'

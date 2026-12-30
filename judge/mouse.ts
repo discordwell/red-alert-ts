@@ -20,6 +20,9 @@ const PIXELS = (() => {
   return all.sort((a, b) => Number(b.far === 0) - Number(a.far === 0) || Number(b.corner) - Number(a.corner) || a.far - b.far).map(({ at }) => at)
 })()
 
+/** A cell and those around it. */
+const BESIDE = [0, -1, 1, -128, 128, -129, -127, 127, 129]
+
 /** What the pointer finds on the field, outside the shroud. */
 function under(coord: number): ra.ObjectClass | null {
   const object = map.Close_Object(coord)
@@ -34,15 +37,14 @@ export function* clicks(cell: number): Generator<Click, undefined> {
   const { IsMapped } = map.Array[cell]!
   const corner = ra.Cell_Coord(cell) & 0xff00ff00
   const found = new Set<ra.ObjectClass | null>()
-  for (const at of IsMapped ? PIXELS : [0]) {
+  const somebody = BESIDE.some((offset) => map.Array[cell + offset]?.Cell_Occupier())
+  for (const at of IsMapped && somebody ? PIXELS : [0]) {
     const object = IsMapped ? under(corner | at) : null
     if (!found.has(object)) yield { cell, object, radar: false }
     found.add(object)
   }
   if (map.IsRadarActive) yield { cell, object: IsMapped ? map.Array[cell]!.Cell_Object(12, 12) : null, radar: true }
 }
-
-const BESIDE = [0, -1, 1, -128, 128, -129, -127, 127, 129]
 
 /** The cells in which the pointer may find an object: those where it stands, and those around them, since a little beside it is near enough. */
 function around(o: ra.ObjectClass): Iterable<number> {
