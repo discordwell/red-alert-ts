@@ -21,9 +21,9 @@
 // Frame is in ftimer.ts, beside the timers that count from it. RandomNumber and NonCriticalRandomNumber are in random.ts.
 
 import {
-  MISSION_COUNT, HOUSE_COUNT, SPEED_NONE, THEATER_NONE, VOX_NONE, TFixedIHeapClass, CCINIClass, QueueClass, WWKeyboardClass, SDLG_NONE,
+  MISSION_COUNT, HOUSE_COUNT, SPEED_NONE, THEATER_NONE, VOX_NONE, TFixedIHeapClass, CCINIClass, QueueClass, WWKeyboardClass, fixed, SDLG_NONE,
   AircraftClass, AircraftTypeClass, AnimClass, AnimTypeClass, BaseClass, BuildingClass, BuildingTypeClass, BulletClass, BulletTypeClass, ChronalVortexClass, CreditClass, EventClass, FactoryClass, HouseClass, HouseTypeClass, InfantryClass, InfantryTypeClass, LogicClass, MissionControlClass, MouseClass, OverlayClass, OverlayTypeClass, RulesClass, ScenarioClass, ScoreClass, SmudgeClass, SmudgeTypeClass, SpecialClass, TeamClass, TeamTypeClass, TemplateClass, TemplateTypeClass, TerrainClass, TerrainTypeClass, ThemeClass, TriggerClass, TriggerTypeClass, UnitClass, UnitTypeClass, VesselClass, VesselTypeClass, WarheadTypeClass, WeaponTypeClass,
-  type CarryoverClass, type ObjectClass, type fixed,
+  type CarryoverClass, type ObjectClass,
 } from './all.ts'
 
 export const Aircraft = new TFixedIHeapClass<AircraftClass>(() => new AircraftClass())
@@ -84,8 +84,13 @@ export const HouseTriggers: TriggerClass[][] = Array.from({ length: HOUSE_COUNT 
 export const MapTriggers: TriggerClass[] = []
 export const LogicTriggers: TriggerClass[] = []
 
-export const TeamMaxSpeed = new Int32Array(10)
-export const TeamSpeed = new Int32Array(10)
+// The original has 10 places. A formation key pressed with a unit that has no team uses place 255 and writes past the end.
+export const TeamMaxSpeed = new Int32Array(256)
+export const TeamSpeed = new Int32Array(256)
+
+/** Names that a mission gives to types, and the type each belongs to. */
+export const NameOverride: (string | null)[] = Array.from({ length: 25 }, () => null)
+export const NameIDOverride = new Int32Array(25)
 
 /** Height of an aircraft in flight, in leptons (OBJECT.H). */
 export const FLIGHT_LEVEL = 256
@@ -114,19 +119,20 @@ export const G = {
   AntsEnabled: false,
   NewUnitsEnabled: false,
   SecretUnitsEnabled: false,
-  MTankDistance: 15,
+  // From here to EngineerCaptureLevel: what the constructor of RulesClass leaves. It runs after GLOBALS.CPP has set other values.
+  MTankDistance: 30,
   CarrierLaunchDelay: 60,
   NewINIFormat: 0,
   TimeQuake: false,
   PendingTimeQuake: false,
   TimeQuakeCenter: 0,
-  QuakeUnitDamage: 0x300 as fixed,
-  QuakeBuildingDamage: 0x300 as fixed,
-  QuakeInfantryDamage: 25,
-  QuakeDelay: 0,
-  ChronoTankDuration: 0x300 as fixed,
-  EngineerDamage: 0x55 as fixed,
-  EngineerCaptureLevel: 0x40 as fixed,
+  QuakeUnitDamage: fixed(0x80),
+  QuakeBuildingDamage: fixed(0x40),
+  QuakeInfantryDamage: 0,
+  QuakeDelay: 120,
+  ChronoTankDuration: fixed(0x300),
+  EngineerDamage: fixed(1, 3),
+  EngineerCaptureLevel: fixed(1, 4),
   UnitBuildPenalty: 100,
   SpeakQueue: VOX_NONE as number,
   PlayerPtr: null as HouseClass | null,
@@ -150,4 +156,5 @@ export const G = {
   CustomSeed: 0,
   LastTheater: THEATER_NONE as number,
   bAutoSonarPulse: false,
+  bAftermathMultiplayer: false,
 }

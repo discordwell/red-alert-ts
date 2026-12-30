@@ -18,12 +18,15 @@
 
 // Translated to TypeScript and changed: CREW.CPP and its header.
 
-import { Untranslated } from './all.ts'
-
+/**
+ * This class handles the basic crew logic: how many others the object has killed.
+ */
 export class CrewClass {
+  /** 16 bits wide, without a sign. */
   Kills: number = 0
 
   Made_A_Kill(): number {
-    throw new Untranslated('CrewClass::Made_A_Kill')
+    this.Kills = (this.Kills + 1) & 0xFFFF
+    return this.Kills
   }
 }

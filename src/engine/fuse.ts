@@ -18,23 +18,62 @@
 
 // Translated to TypeScript and changed: FUSE.CPP and its header.
 
-import { Untranslated } from './all.ts'
+import { Distance, ICON_LEPTON_W } from './all.ts'
 
+/**
+ * The fuse is used by projectiles to determine whether detonation should occur. This is usually determined by tracking the
+ * distance to the designated target reaches zero or when the timer expires.
+ */
 export class FuseClass {
+  /** The fuse detonates when this has counted down to zero. It is 8 bits wide, without a sign. */
   Timer: number = 0
+
+  /** The fuse cannot detonate before this has counted down to zero. It is 8 bits wide, without a sign. */
   Arming: number = 0
+
+  /** The impact point, a COORDINATE. */
   HeadTo: number = 0
+
+  /** The distance to the impact point when it was last looked at. It is 16 bits wide, with a sign. */
   Proximity: number = 0
 
-  Arm_Fuse(_location: number, _target: number, _time?: number, _arming?: number): void {
-    throw new Untranslated('FuseClass::Arm_Fuse')
-  }
-
-  Fuse_Checkup(_newlocation: number): boolean {
-    throw new Untranslated('FuseClass::Fuse_Checkup')
-  }
-
   Fuse_Target(): number {
-    throw new Untranslated('FuseClass::Fuse_Target')
+    return this.HeadTo
+  }
+
+  Arm_Fuse(location: number, target: number, timeto = 0xFF, arming = 0): void {
+    timeto = Math.max(timeto, arming)
+    this.Timer = Math.min(timeto, 0xFF) & 0xFF
+    this.Arming = Math.min(arming, 0xFF) & 0xFF
+    this.HeadTo = target
+    this.Proximity = (Distance(location, target) << 16) >> 16
+  }
+
+  /** Called once for each tick. Returns whether the fuse explodes now. */
+  Fuse_Checkup(newlocation: number): boolean {
+    /*
+    **	Always decrement the fuse timer.
+    */
+    if (this.Timer !== 0) this.Timer--
+
+    /*
+    **	If the arming countdown has not expired, then do nothing.
+    */
+    if (this.Arming !== 0) {
+      this.Arming--
+    } else {
+      /*
+      **	If the timer has run out, then the warhead explodes.
+      */
+      if (this.Timer === 0) return true
+
+      const proximity = Distance(newlocation, this.HeadTo)
+      if (proximity < 0x0010) return true
+      if (proximity < ICON_LEPTON_W && proximity > this.Proximity) {
+        return true
+      }
+      this.Proximity = (proximity << 16) >> 16
+    }
+    return false
   }
 }

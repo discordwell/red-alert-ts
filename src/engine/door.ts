@@ -18,55 +18,104 @@
 
 // Translated to TypeScript and changed: DOOR.CPP and its header.
 
-import { StageClass, Untranslated } from './all.ts'
+import { DoorClass_IS_CLOSED, DoorClass_IS_CLOSING, DoorClass_IS_OPEN, DoorClass_IS_OPENING, StageClass } from './all.ts'
 
 export class DoorClass {
+  /** This is the animation control handler. */
   Control: StageClass = new StageClass()
+
+  /** One less than the stages that the door passes through. It is 8 bits wide, without a sign. */
   Stages: number = 0
-  State: number = 0
+  State: number = DoorClass_IS_CLOSED
+
+  /** Set when the object of this door should be drawn again. */
   IsToRedraw: boolean = false
 
   Time_To_Redraw(): boolean {
-    throw new Untranslated('DoorClass::Time_To_Redraw')
+    return this.IsToRedraw
   }
 
   Clear_Redraw_Flag(): void {
-    throw new Untranslated('DoorClass::Clear_Redraw_Flag')
-  }
-
-  AI(): void {
-    throw new Untranslated('DoorClass::AI')
-  }
-
-  Door_Stage(): number {
-    throw new Untranslated('DoorClass::Door_Stage')
+    this.IsToRedraw = false
   }
 
   Is_Door_Opening(): boolean {
-    throw new Untranslated('DoorClass::Is_Door_Opening')
+    return this.State === DoorClass_IS_OPENING
   }
 
   Is_Door_Closing(): boolean {
-    throw new Untranslated('DoorClass::Is_Door_Closing')
-  }
-
-  Open_Door(_rate: number, _stages: number): boolean {
-    throw new Untranslated('DoorClass::Open_Door')
-  }
-
-  Close_Door(_rate: number, _stages: number): boolean {
-    throw new Untranslated('DoorClass::Close_Door')
+    return this.State === DoorClass_IS_CLOSING
   }
 
   Is_Door_Open(): boolean {
-    throw new Untranslated('DoorClass::Is_Door_Open')
+    return this.State === DoorClass_IS_OPEN
   }
 
   Is_Door_Closed(): boolean {
-    throw new Untranslated('DoorClass::Is_Door_Closed')
+    return this.State === DoorClass_IS_CLOSED
   }
 
-  Is_Ready_To_Open(): boolean {
-    throw new Untranslated('DoorClass::Is_Ready_To_Open')
+  AI(): void {
+    if (this.Control.Graphic_Logic()) {
+      if (this.Control.Fetch_Stage() >= this.Stages) {
+        this.Control.Set_Rate(0)
+        switch (this.State) {
+          case DoorClass_IS_OPENING:
+            this.State = DoorClass_IS_OPEN
+            break
+
+          case DoorClass_IS_CLOSING:
+            this.State = DoorClass_IS_CLOSED
+            break
+        }
+      }
+      this.IsToRedraw = true
+    }
+  }
+
+  /** Returns whether the door starts to open. It is `rate` ticks at each of its `stages`. */
+  Open_Door(rate: number, stages: number): boolean {
+    switch (this.State) {
+      case DoorClass_IS_CLOSED:
+      case DoorClass_IS_CLOSING:
+        this.State = DoorClass_IS_OPENING
+        this.Stages = (stages - 1) & 0xFF
+        this.Control.Set_Stage(0)
+        this.Control.Set_Rate(rate)
+        return true
+    }
+    return false
+  }
+
+  /** Returns whether the door starts to close. */
+  Close_Door(rate: number, stages: number): boolean {
+    switch (this.State) {
+      case DoorClass_IS_OPEN:
+      case DoorClass_IS_OPENING:
+        this.State = DoorClass_IS_CLOSING
+        this.Stages = (stages - 1) & 0xFF
+        this.Control.Set_Stage(0)
+        this.Control.Set_Rate(rate)
+        return true
+    }
+    return false
+  }
+
+  /** The frame of the door's animation: 0 is closed. */
+  Door_Stage(): number {
+    switch (this.State) {
+      case DoorClass_IS_CLOSING:
+        return (this.Stages - 1) - this.Control.Fetch_Stage()
+
+      case DoorClass_IS_CLOSED:
+        return 0
+
+      case DoorClass_IS_OPENING:
+        return this.Control.Fetch_Stage()
+
+      case DoorClass_IS_OPEN:
+        return this.Stages - 1
+    }
+    return 0
   }
 }

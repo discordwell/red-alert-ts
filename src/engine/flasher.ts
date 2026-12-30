@@ -18,13 +18,25 @@
 
 // Translated to TypeScript and changed: FLASHER.CPP and its header.
 
-import { Untranslated } from './all.ts'
-
 export class FlasherClass {
+  /**
+   * When an object is targeted, it flashes several times to give visual feedback to the player. This counts down to zero,
+   * and an odd value draws the object in a lighter color. It is 7 bits wide.
+   */
   FlashCount: number = 0
   IsBlushing: boolean = false
 
+  /** Returns whether the object should be drawn again. */
   Process(): boolean {
-    throw new Untranslated('FlasherClass::Process')
+    if (this.FlashCount !== 0) {
+      this.FlashCount--
+      this.IsBlushing = false
+
+      if (this.FlashCount & 0x01) {
+        this.IsBlushing = true
+      }
+      return true
+    }
+    return false
   }
 }
