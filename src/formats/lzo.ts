@@ -75,7 +75,7 @@ export function lzo1x_1_compress(source: Uint8Array, dest: Uint8Array): number {
     while (ii < end) dest[op++] = source[ii++]!
   }
 
-  // The original leaves its dictionary as `new` returns it, so old pointers in it can lead to other matches. Here it starts empty.
+  // The original takes its dictionary from `new` as it is. Here it starts empty.
   const dict = new Int32Array(0x4000).fill(-1)
   let dv = 0
   const First = (ip: number) => (dv = (((source[ip + 2]! << 5) ^ source[ip + 1]!) << 5) ^ source[ip]!)

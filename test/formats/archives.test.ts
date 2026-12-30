@@ -123,6 +123,7 @@ const mixes = existsSync(folder) ? readdirSync(folder).filter((name) => name.end
 test('every file in the MIX files of the game is the one that the original finds', { skip: mixes.length === 0 }, () => {
   const entries: string[] = []
   const inis: string[] = []
+  let packs = 0
   for (const name of mixes) {
     const mixfile = new MixFileClass(name, readFileSync(`${folder}/${name}`), FastKey)
     assert.equal(mixfile.Cache(), true)
@@ -131,9 +132,20 @@ test('every file in the MIX files of the game is the one that the original finds
       entries.push(`entry ${name}.${index} ${block.CRC} ${block.Offset} ${block.Size} ${hash(content)}\n`)
       const ini = new INIClass()
       if (ini.Load(content, true) !== 0 && ini.Is_Loaded()) inis.push(`ini ${name}.${index} ${ini.Get_Unique_ID()}\n`)
+
+      // The packs of the missions were made with the original's compressor, so packing them again gives the same bytes.
+      for (const section of ['MapPack', 'OverlayPack']) {
+        const buffer = new Uint8Array(32000)
+        const packed = buffer.subarray(0, ini.Get_UUBlock(section, buffer))
+        if (packed.length === 0) continue
+        const plain = draw(packed, new LCWStraw(LCWStraw.DECOMPRESS))
+        assert.equal(summary(push(plain, new LCWPipe(LCWPipe.COMPRESS))), summary(packed))
+        packs++
+      }
     }
     mixfile.Unlink()
   }
   assert.deepEqual([entries.length, hash(entries.join(''))], [1678, 'fad75d8dd668'])
   assert.deepEqual([inis.length, hash(inis.sort().join(''))], [78, 'edf82302ec07'])
+  assert.equal(packs, 132)
 })
