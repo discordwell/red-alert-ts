@@ -17,11 +17,11 @@
 */
 
 // Translated to TypeScript and changed: SCORE.CPP and its header.
-// The screens are the browser's: how they are drawn, what they play, the wait for a click, the input of a name and the file of the best scores.
+// The screens are in src/browser/draw/score.ts: how they are drawn, what they play, the wait for a click and the input of a name.
 
 import {
   DIFF_EASY, DIFF_HARD, DIFF_NORMAL, G, HOUSE_BAD, HOUSE_GREECE, HOUSE_SPAIN, HOUSE_UKRAINE, HOUSE_USSR, HouseClass, HouseTypes, Int_Times_Fixed, Logic,
-  Scen, Session, THEME_SCORE, TIMER_MINUTE, Theme, Untranslated, fixed, type LayerClass, type ObjectClass,
+  Scen, Session, THEME_SCORE, TIMER_MINUTE, Theme, fixed,
 } from './all.ts'
 
 /** What the score screen shows of a mission. */
@@ -103,10 +103,9 @@ export class ScoreClass {
     /*
     **	Determine leadership rating.
     */
-    const logic = Logic as unknown as LayerClass<ObjectClass> // Plain Logic will do once LogicClass has its base on main.
     let leadership = 0
-    for (let index = 0; index < logic.Count(); index++) {
-      const owner = logic.Objects[index]!.Owner()
+    for (let index = 0; index < Logic.Count(); index++) {
+      const owner = Logic.Objects[index]!.Owner()
       if (house && (owner === HOUSE_USSR || owner === HOUSE_BAD || owner === HOUSE_UKRAINE)) {
         leadership++
       } else {
@@ -171,34 +170,6 @@ export class ScoreClass {
       GBKilled: this.GBKilled, CBKilled: this.CBKilled,
     }
   }
-
-  Print_Minutes(_minutes: number): void {
-    throw new Untranslated('ScoreClass::Print_Minutes')
-  }
-
-  Count_Up_Print(_str: string, _percent: number, _max: number, _xpos: number, _ypos: number): void {
-    throw new Untranslated('ScoreClass::Count_Up_Print')
-  }
-
-  Show_Credits(_house: number, _pal: unknown): void {
-    throw new Untranslated('ScoreClass::Show_Credits')
-  }
-
-  Do_GDI_Graph(_yellowptr: unknown, _redptr: unknown, _gdikilled: number, _nodkilled: number, _ypos: number): void {
-    throw new Untranslated('ScoreClass::Do_GDI_Graph')
-  }
-
-  Do_Nod_Casualties_Graph(): void {
-    throw new Untranslated('ScoreClass::Do_Nod_Casualties_Graph')
-  }
-
-  Do_Nod_Buildings_Graph(): void {
-    throw new Untranslated('ScoreClass::Do_Nod_Buildings_Graph')
-  }
-
-  Input_Name(_str: string, _xpos: number, _ypos: number, _pal: unknown): void {
-    throw new Untranslated('ScoreClass::Input_Name')
-  }
 }
 
 /**
@@ -233,12 +204,4 @@ export function Multi_Score_Presentation(): void {
       }
     }
   }
-}
-
-export function Call_Back_Delay(_time: number): void {
-  throw new Untranslated('Call_Back_Delay')
-}
-
-export function Alloc_Object(_obj: unknown): number {
-  throw new Untranslated('Alloc_Object')
 }
