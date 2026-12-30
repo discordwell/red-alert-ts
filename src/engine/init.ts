@@ -143,8 +143,8 @@ export function Init_Game(folder: FolderType): boolean {
 /**
  * Starts a mission or a skirmish, without the menus in which the original asks for it. False when it cannot be read.
  *
- * `name` is the file of a mission, as in SCG01EA.INI. It is null for a skirmish, and then Session holds what the player has chosen: Options with the
- * place of the map in Session.Scenarios, Handle, House and ColorIdx.
+ * `name` is the file of a mission, as in SCG01EA.INI. It is null for a skirmish. Then the menu has put the player's choice into Session (Options with
+ * the place of the map in Session.Scenarios, Handle, House, ColorIdx), G.BuildLevel and Special.IsShadowGrow.
  * `difficulty` goes from 0, easy, over 2, normal, to 4, hard. Before, G.CustomSeed gets the seed of the random numbers.
  */
 export function Select_Game(name: string | null, difficulty: number): boolean {
@@ -231,6 +231,7 @@ export function Select_Game(name: string | null, difficulty: number): boolean {
     Session.NumPlayers = 1
     Scen.Scenario = Session.Options.ScenarioIndex
     Scen.ScenarioName = scenario.Filename
+    Special.IsTGrowth = Rule.IsTGrowth = Special.IsTSpread = Rule.IsTSpread = Session.Options.Tiberium !== 0
     Session.Players = [{ Name: Session.Handle, Player: { House: Session.House, Color: Session.ColorIdx, ID: 0, ProcessTime: -1 } }]
     Session.Type = GAME_SKIRMISH
     G.bAftermathMultiplayer = Is_Aftermath_Installed()
