@@ -577,10 +577,10 @@ export function Simple_Text_Print(text: string | null, x: number, y: number, for
   }
 }
 
-/** What the game uses of the C library's sprintf: %d, %u, %ld, %02d, %s, %c and %%. */
+/** What the game uses of the C library's sprintf: %d, %i, %u, %ld, %02d, %s, %c and %%. */
 export function sprintf(format: string, ...args: readonly (string | number)[]): string {
   let index = 0
-  return format.replace(/%(0?)(\d*)l?([ducsxX%])/g, (_, zero: string, width: string, kind: string) => {
+  return format.replace(/%(0?)(\d*)l?([diucsxX%])/g, (_, zero: string, width: string, kind: string) => {
     if (kind === '%') return '%'
     const arg = args[index++] ?? ''
     const text = kind === 'c' ? String.fromCharCode(Number(arg)) : kind === 'x' ? Number(arg).toString(16) : kind === 'X' ? Number(arg).toString(16).toUpperCase() : String(arg)
