@@ -38,8 +38,9 @@ export class Player {
   mine(o: ra.TechnoClass): boolean {
     return ra.Houses.Raw_Ptr(o.House).IsPlayerControl
   }
+  /** Nobody can click on a building that he has not found yet: the base of the first ant mission lies under the shroud. */
   get buildings(): ra.BuildingClass[] {
-    return all(ra.Buildings).filter((b) => this.mine(b))
+    return all(ra.Buildings).filter((b) => this.mine(b) && b.IsDiscoveredByPlayer)
   }
   /** Everything of his that moves. Who comes over the edge of the map cannot be clicked on yet. */
   get men(): Mine[] {

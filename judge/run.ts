@@ -4,7 +4,7 @@
 //   node judge/run.ts SCG01EA SCU03EA          these
 //   node judge/run.ts judge/orders/SCG01EA-won.txt    a whole play: the first line of the file says which run it is and how it ends
 //   node judge/run.ts judge/clicks/SCM02EA-won.txt    the same with mouse and keyboard, and here a skirmish
-//   node judge/run.ts --plays                  every whole play in judge/orders and judge/clicks
+//   node judge/run.ts --plays                  every whole play in judge/orders and judge/clicks whose mission is in the data
 //     --ticks 5000 --seed 1 --difficulty 1     0 easy, 1 normal, 2 hard
 //     --orders file                            the orders of the player, for one mission (see parseOrders in format.ts)
 //     --player 7                               orders by chance: a player with this seed plays each mission in the port (judge/plays/random.ts)
@@ -105,7 +105,15 @@ function apart(files: readonly [string, string]): string | null {
 
 function plays(): string[] {
   const paths = ['orders', 'clicks'].map((kind) => join(import.meta.dirname, kind)).flatMap((at) => readdirSync(at).sort().map((name) => join(at, name)))
-  return paths.filter((path) => PLAY.exec(text(path).split('\n')[0]!)?.[3])
+  const whole = paths.filter((path) => playOf(path)?.[3])
+  const data = [...missions('mission'), ...missions('map')]
+  const absent = whole.filter((path) => !data.includes(playOf(path)![1]!))
+  if (absent.length > 0) console.log(`not judged, since the data has no such mission: ${absent.map((path) => basename(path, '.txt')).join(' ')}`)
+  return whole.filter((path) => !absent.includes(path))
+}
+
+function playOf(path: string): RegExpExecArray | null {
+  return PLAY.exec(text(path).split('\n')[0]!)
 }
 
 /** The clicks of a file for both sides, without its first line: the original's reader stops at a comment. */
@@ -117,16 +125,18 @@ function clicksOf(path: string, name: string): string[] {
 
 async function judge(name: string): Promise<void> {
   if (!name.endsWith('.txt')) return judgeRun(name, name, [...always])
-  const [, mission, options, end] = PLAY.exec(text(name).split('\n')[0]!) ?? []
+  const [, mission, options, end] = playOf(name) ?? []
   if (mission === undefined) throw new Error(`${name} does not begin with the line of a play`)
   const given = options!.match(/"[^"]*"|\S+/g)!.map((word) => word.replaceAll('"', ''))
   const play = basename(name, '.txt')
-  if (!/^\d+ (move|down|up) /m.test(text(name))) return judgeRun(play, mission, [...given, '-orders', resolve(name)], end)
-  return judgeRun(`${play}-clicks`, mission, [...given, ...clicksOf(name, play)], end)
+  const wins = text(name).match(/^\d+ NEXT$/gm)?.map(() => 'won') ?? []
+  const ends = end === undefined ? undefined : [...wins, end]
+  if (!/^\d+ (move|down|up) /m.test(text(name))) return judgeRun(play, mission, [...given, '-orders', resolve(name)], ends)
+  return judgeRun(`${play}-clicks`, mission, [...given, ...clicksOf(name, play)], ends)
 }
 
-/** With an `end`, the mission has to be won or lost in the last tick and not before. */
-async function judgeRun(name: string, mission: string, options: string[], end?: string): Promise<void> {
+/** With `ends`, each mission of the run has to be won or lost like that, the last one in the last tick. */
+async function judgeRun(name: string, mission: string, options: string[], ends?: string[]): Promise<void> {
   const skirmish = values.skirmish === 'random' ? randomSettings(mission, values.seed) : values.skirmish
   if (skirmish) options.push('-skirmish', skirmish)
   let trouble = ''
@@ -151,9 +161,9 @@ async function judgeRun(name: string, mission: string, options: string[], end?: 
   ])
   const record = text(ours)
   const result = compare(record, text(theirs))
-  if (end !== undefined && result.failure === null && result.tick === null) {
-    const ends = [...record.matchAll(/^event (won|lost)$/gm)]
-    if (ends.length !== 1 || ends[0]![1] !== end || record.indexOf('\ntick ', ends[0]!.index) >= 0) result.failure = `it is not ${end} in its last tick`
+  if (ends && result.failure === null && result.tick === null) {
+    const events = [...record.matchAll(/^event (won|lost)$/gm)]
+    if (events.map((event) => event[1]).join() !== ends.join() || record.indexOf('\ntick ', events.at(-1)!.index) >= 0) result.failure = `it is not ${ends.join(' and ')}, with the end in its last tick`
   }
   // A run that crashed is no agreement, whatever it wrote before
   const error = trouble ? trouble : outcome.error ? `the original: ${outcome.error}` : outcomeToo.error ? `the port: ${outcomeToo.error}` : given && apart(given)

@@ -49,6 +49,7 @@ struct OrderType {
 	std::vector<std::string> Word;
 };
 static std::vector<OrderType> Orders;
+static bool Next;							// the order NEXT was given in this tick
 
 static void Finish(int code)
 {
@@ -765,8 +766,10 @@ void Judge_Orders(void)
 		Get_Ready();
 		Write_Start();
 	}
-	for (; _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
+	for (; !Next && _next < Orders.size() && Orders[_next].Tick <= Frame; _next++) {
 		if (Orders[_next].Tick != Frame || Select(Orders[_next].Word)) continue;
+		Next = Orders[_next].Word[0] == "NEXT";
+		if (Next) continue;
 		if (!OutList.Add(Event(Orders[_next].Word))) Fail("the queue of orders is full", "");
 	}
 	if (Frame == FaultTick) Make_Fault();
@@ -787,6 +790,14 @@ void Judge_Tick(void)
 	if (PlayerLoses) Events += "event lost\n";
 	if (PlayerRestarts) Events += "event restarted\n";
 	Write_Tick(Frame);
+
+	// The player goes on to the next mission. Do_Win() loads it, and its first tick has the number of this one again.
+	if (Next) {
+		if (!PlayerWins) Fail("NEXT, but the mission is not won in this tick", "");
+		if (!Scen.IsSkipScore || !Scen.IsNoMapSel) Fail("NEXT, but the score or the map comes before the next mission", "");
+		Next = false;
+		return;
+	}
 
 	// The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick.
 	PlayerWins = PlayerLoses = PlayerRestarts = false;

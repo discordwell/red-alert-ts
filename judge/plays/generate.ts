@@ -6,6 +6,7 @@
 //   -player n             his seed. -seed is the one of the game
 //   -watch n              says every n ticks how it goes
 //   -play FILE -after n   gives the orders of this play again for the first n ticks. Then the player takes over
+//                         A line `27741 NEXT` behind a won play goes on to the next mission, whose first tick is 27741 again
 //   -script FILE          what the general does beside beating everybody: `export default function* (g: General): Script`, in place of the one in missions.ts
 //   -look "x y x y"       shows this part of the map at the end, or all of it with "all". -plan nothing leaves the orders of the file alone
 //
@@ -34,7 +35,6 @@ if (out === undefined || Plan === undefined) throw new Error('where shall the or
 if (run.skirmish === undefined) Start_Mission(run.mission, run.seed, run.difficulty, data)
 else Start_Skirmish(run.mission, run.skirmish.split(' ').map(Number), run.seed, run.difficulty, data)
 
-if (script !== undefined) SCRIPTS[run.mission] = (await import(resolve(script))).default
 const text = rest.play === undefined ? '' : readFileSync(rest.play, 'utf8')
 if (text !== '' && !text.startsWith(`# ${run.mission} -seed ${run.seed} -difficulty ${run.difficulty} `)) throw new Error(`that is another game: ${text.split('\n', 1)[0]}`)
 const after = Number(rest.after ?? (text === '' ? 0 : run.ticks))
@@ -43,7 +43,9 @@ const given = parseOrders(text).filter((order) => order.tick < after)
 const hands = new Hands()
 hands.lines.push(...text.split('\n').filter((line) => /^\d/.test(line) && Number.parseInt(line) < after))
 let player = new Player(hands, 0)
-const { G } = ra
+const { G, Scen } = ra
+const mission = () => (run.skirmish === undefined ? Scen.ScenarioName.slice(0, 7) : run.mission)
+const own = script === undefined ? null : (await import(resolve(script))).default
 const names = (list: Mine[]) => {
   const count = new Map<string, number>()
   for (const object of list) count.set(nameOf(object), (count.get(nameOf(object)) ?? 0) + 1)
@@ -54,21 +56,34 @@ let end = ''
 let tick = 0
 try {
   for (; tick < run.ticks && end === ''; tick++) {
-    if (tick === after) player = new Plan(hands, Number(seed), run.mission)
+    if (tick === after) {
+      if (own !== null) SCRIPTS[mission()] = own
+      player = new Plan(hands, Number(seed), mission())
+    }
     if (watch !== undefined && tick % Number(watch) === 0) {
       console.log(`${tick}: money ${player.house.Available_Money()} power ${player.house.Power}/${player.house.Drain} men ${names(player.men)} base ${names(player.buildings as Mine[])}`)
       console.log(`    against ${names(player.foes)}`)
     }
+    let next = false
     Main_Loop(
       () => {
-        for (; given[0]?.tick === tick; given.shift()) Give_Order(given[0].type, given[0].values)
+        for (; !next && given[0]?.tick === tick; given.shift()) {
+          next = given[0].type === 'NEXT'
+          if (!next) Give_Order(given[0].type, given[0].values)
+        }
         player.think()
       },
       () => {
+        if (next) return
         if (plan !== 'chance' && plan !== 'tinker') end = G.PlayerWins ? 'won' : G.PlayerLoses ? 'lost' : ''
         G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
       },
     )
+    if (next) {
+      if (Scen.Waits !== 'won') throw new Error(`NEXT, but the mission is not won in tick ${tick}`)
+      ra.Next_Mission()
+      tick--
+    }
   }
 } catch (error) {
   // The orders up to here still lead both sides to the place

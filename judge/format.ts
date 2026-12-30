@@ -59,7 +59,10 @@ export interface Run {
   skirmish?: string
 }
 
-/** One order of the player: the values of an EventClass, given to OutList at the start of the tick. The last four kinds take effect at once. */
+/**
+ * One order of the player: the values of an EventClass, given to OutList at the start of the tick. SELECT, UNSELECT, TEAM and FORMATION take effect at once.
+ * NEXT stands in the tick that wins the mission: the player goes on to the next one, whose first tick has the same number again.
+ */
 export interface Order {
   tick: number
   type: string
@@ -89,6 +92,7 @@ const ORDER_VALUES: Record<string, string> = {
   UNSELECT: '',
   TEAM: 'number action', // the keys 1 to 0, as numbers 0 to 9, for Handle_Team(): 2 makes a group of what is selected, 0 selects it
   FORMATION: '',
+  NEXT: '',
 }
 
 /**

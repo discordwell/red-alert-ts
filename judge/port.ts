@@ -133,6 +133,7 @@ write(-1, sprung())
 const saves = new Set(saved.split(' ').filter(Boolean).map(Number))
 if (saves.size > 0 && ![...saves].some((tick) => tick >= 0 && tick < run.ticks)) throw new Error(`-saved ${saved}: the run has no such tick, so nothing would be saved`)
 let next = 0
+let goes_on = false
 for (let tick = 0; tick < run.ticks; tick++) {
   if (saves.has(tick)) {
     const game = ra.Save_Game()
@@ -145,7 +146,10 @@ for (let tick = 0; tick < run.ticks; tick++) {
     () => {
       player?.read()
       shown?.begin()
-      for (; run.orders[next]?.tick === tick; next++) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
+      for (; !goes_on && run.orders[next]?.tick === tick; next++) {
+        goes_on = run.orders[next]!.type === 'NEXT'
+        if (!goes_on) Give_Order(run.orders[next]!.type, run.orders[next]!.values)
+      }
     },
     () => {
       player?.tick()
@@ -155,10 +159,18 @@ for (let tick = 0; tick < run.ticks; tick++) {
       if (G.PlayerLoses) events.push('lost')
       if (G.PlayerRestarts) events.push('restarted')
       write(tick, events)
+      if (goes_on) return
       // The game would ask here whether to play again. Nobody answers, so the mission goes on until the last tick, as in the original.
       G.PlayerWins = G.PlayerLoses = G.PlayerRestarts = false
     },
   )
+  if (goes_on) {
+    if (Scen.Waits !== 'won') throw new Error(`NEXT, but the mission is not won in tick ${tick}`)
+    ra.Next_Mission()
+    goes_on = false
+    tick--
+    continue
+  }
   if (tick + 1 < run.ticks) player?.wait()
   shown?.wait()
 }
