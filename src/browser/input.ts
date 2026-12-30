@@ -142,8 +142,8 @@ export function Attach_Input(canvas: HTMLCanvasElement, keyboard: WWKeyboardClas
     if (key === undefined || (!down && !Held.has(key))) return
     event.preventDefault()
     if (down) Hold_Mouse()
-    // This click only brought the game back that had paused.
-    if (down && Comfort.IsPauseAway && event.timeStamp - Returned < RETURNING) return
+    // This click only brought the game back that had paused. It may come before the window has the keys, or after.
+    if (down && (Is_Paused() || (Comfort.IsPauseAway && event.timeStamp - Returned < RETURNING))) return
     Move(event)
     Hold(key, down)
     keyboard.Put_Mouse_Message(key, keyboard.MouseX, keyboard.MouseY, !down)
