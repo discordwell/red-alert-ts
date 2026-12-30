@@ -19,7 +19,10 @@
 // Translated to TypeScript and changed from RA/facing.cpp and RA/facing.h, with the facing tables of RA/const.cpp and
 // their functions of RA/inline.h, December 2026.
 
-import { DIR_N, type DirType } from './face.ts'
+import type { FacingType } from './defines.ts'
+
+/** 0 to 255, clockwise from north. */
+type DirType = number
 
 /*
 **	This table incorporates a compensating factor for the distortion caused
@@ -45,13 +48,13 @@ export const Dir_To_16 = (facing: DirType): number => ((facing + 8) & 0xFF) >> 4
 /** How far a direction lies from the 16th that it falls in, -8 to 7: the C++ table Rotation16. */
 export const Rotation16 = (facing: DirType): number => (facing << 28) >> 28
 
-/** The nearest of 8 facings, a FacingType. */
-export const Dir_Facing = (facing: DirType): number => ((facing + 0x10) & 0xFF) >> 5
+/** The nearest of 8 facings. */
+export const Dir_Facing = (facing: DirType): FacingType => ((facing + 0x10) & 0xFF) >> 5
 
 /** The facing of 8 that a direction has reached, not the nearest: 0 to 31 give 0. */
-export const Dir_To_8 = (facing: DirType): number => (facing & 0xFF) >> 5
+export const Dir_To_8 = (facing: DirType): FacingType => (facing & 0xFF) >> 5
 
-export const Facing_Dir = (facing: number): DirType => (facing << 5) & 0xFF
+export const Facing_Dir = (facing: FacingType): DirType => (facing << 5) & 0xFF
 
 /**
  * A facing that turns toward a desired facing over time.
@@ -60,7 +63,7 @@ export class FacingClass {
 	CurrentFacing: DirType
 	DesiredFacing: DirType
 
-	constructor(dir: DirType = DIR_N) {
+	constructor(dir: DirType = 0) {
 		this.CurrentFacing = dir
 		this.DesiredFacing = dir
 	}

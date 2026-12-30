@@ -18,25 +18,11 @@
 
 // Translated to TypeScript and changed from RA/face.cpp and RA/face.h, December 2026.
 
-/**
- * A direction, 0 to 255 clockwise from north. The C++ type is 8 bits wide and its `+` and `-` wrap, so a sum of
- * directions is written `(dir + DIR_S) & 0xFF`.
- */
-export type DirType = number
-
-export const DIR_MIN = 0
-export const DIR_N = 0
-export const DIR_NE = 1 << 5
-export const DIR_E = 2 << 5
-export const DIR_SE = 3 << 5
-export const DIR_S = 4 << 5
-export const DIR_SW = 5 << 5
-export const DIR_W = 6 << 5
-export const DIR_NW = 7 << 5
-export const DIR_MAX = 255
+// A DirType is a direction from 0 to 255, clockwise from north. The C++ type is 8 bits wide and its `+` and `-` wrap, so a
+// sum of directions is written `(dir + DIR_S) & 0xFF`.
 
 /** The direction from the first point to the second as one of eight. Faster and coarser than `Desired_Facing256`. */
-export function Desired_Facing8(x1: number, y1: number, x2: number, y2: number): DirType {
+export function Desired_Facing8(x1: number, y1: number, x2: number, y2: number): number {
 	let index = 0 // Facing composite value.
 
 	/*
@@ -81,7 +67,7 @@ export function Desired_Facing8(x1: number, y1: number, x2: number, y2: number):
 }
 
 /** The direction from the first point to the second. It is 0xFF when they are the same. */
-export function Desired_Facing256(srcx: number, srcy: number, dstx: number, dsty: number): DirType {
+export function Desired_Facing256(srcx: number, srcy: number, dstx: number, dsty: number): number {
 	let composite = 0 // Facing built from intermediate calculations.
 
 	/*
