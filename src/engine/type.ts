@@ -277,10 +277,10 @@ export abstract class TechnoTypeClass extends ObjectTypeClass {
   SecondaryLateral: number = 0
   Points: number = 0
 
-  static WakeShapes: unknown = null // const void *
-  static TurretShapes: unknown = null // const void *
-  static SamShapes: unknown = null // const void *
-  static MGunShapes: unknown = null // const void *
+  static WakeShapes: Uint8Array | null = null
+  static TurretShapes: Uint8Array | null = null
+  static SamShapes: Uint8Array | null = null
+  static MGunShapes: Uint8Array | null = null
 
   Construct_TechnoType(
     rtti: number, id: number, name: number, ininame: string, remap: number, verticaloffset: number, primaryoffset: number, primarylateral: number,

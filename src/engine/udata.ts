@@ -25,7 +25,7 @@ import {
   UNIT_ANT1, UNIT_ANT2, UNIT_ANT3, UNIT_APC, UNIT_ARTY, UNIT_CHRONOTANK, UNIT_COUNT, UNIT_DEMOTRUCK, UNIT_FIRST, UNIT_HARVESTER, UNIT_HTANK, UNIT_JEEP,
   UNIT_LTANK, UNIT_MAD, UNIT_MCV, UNIT_MGG, UNIT_MINELAYER, UNIT_MRJ, UNIT_MTANK, UNIT_MTANK2, UNIT_NONE, UNIT_PHASE, UNIT_TESLATANK, UNIT_TRUCK,
   UNIT_V2_LAUNCHER,
-  CCINIClass, Cell_Coord, Dir_To_32, HouseClass, HouseTypes, ObjectClass, Random_Pick, TechnoTypeClass, UnitClass, UnitTypes, Untranslated,
+  CCINIClass, Cell_Coord, Dir_To_32, HouseClass, HouseTypes, ObjectClass, Random_Pick, TechnoTypeClass, UnitClass, UnitTypes,
   type AnimType, type MissionType, type Ref, type RemapType, type UnitType,
 } from './all.ts'
 import { Get_Build_Frame_Height, Get_Build_Frame_Width } from '../formats/keyframe.ts'
@@ -378,7 +378,10 @@ export class UnitTypeClass extends TechnoTypeClass {
     /*
     **	Load any custom shapes at this time.
     */
-    throw new Untranslated('TechnoTypeClass::WakeShapes')
+    TechnoTypeClass.WakeShapes ??= MixFileClass.Retrieve('WAKE.SHP')
+    TechnoTypeClass.TurretShapes ??= MixFileClass.Retrieve('TURR.SHP')
+    TechnoTypeClass.SamShapes ??= MixFileClass.Retrieve('SSAM.SHP')
+    TechnoTypeClass.MGunShapes ??= MixFileClass.Retrieve('MGUN.SHP')
   }
 
   override Read_INI(ini: CCINIClass): boolean {
