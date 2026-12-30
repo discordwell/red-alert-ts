@@ -1,14 +1,16 @@
 // The page on which a person plays: files, menu, game and what comes between two missions.
 
 import {
-  G, GAME_NORMAL, Init_Game, Is_Available, Keyboard, Lepton_To_Pixel, Main_Game, Map, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen, Score, Session, TBLACK, THEME_NONE, TIMER_SECOND,
-  TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Text_String, Theme,
+  G, GAME_NORMAL, Init_Game, Keyboard, Lepton_To_Pixel, Main_Game, Map, Multi_Score_Presentation, NUMFAMENAMES, Next_Mission, Options, PCOLOR_RED, Play_Again, Scen, Session, TBLACK, THEME_NONE, TIMER_SECOND,
+  TPF_CENTER, TPF_DROPSHADOW, TPF_USE_GRAD_PAL, TPF_VCR, TXT_SCENARIO_LOST, TXT_SCENARIO_WON, Theme, type Fame,
 } from '../../engine/all.ts'
+import { Multi_Score_Screen, Score_Screen } from '../draw/score.ts'
 import { ColorRemaps, Fancy_Text_Print, GamePalette, SeenBuff, Set_Logic_Page } from '../draw/shared.ts'
 import { Attach_Input } from '../input.ts'
 import { ColorCycle } from '../remap-palette.ts'
 import { PlayerFolder } from './files.ts'
 import { LoopClass } from './loop.ts'
+import { Fade_To, Map_Selection } from './mapsel.ts'
 import { Main_Menu, type GameChoice } from './menu.ts'
 import { Restate_Mission, Special_Dialog } from './options.ts'
 import { Ask, Make, Tell } from './panel.ts'
@@ -23,9 +25,14 @@ const folder = new PlayerFolder()
 const cycle = new ColorCycle()
 const loop = new LoopClass(() => {
   sound.Call_Back()
-  if (Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
+  if (loop.IsRunning && Options.IsPaletteScroll) cycle.Cycle(GamePalette, loop.TickCount)
 })
 const sound = new PageSound(() => loop.TickCount)
+const Play_Sample = (name: string, volume: number): void => sound.Play(name, volume)
+
+const FADE_PALETTE_MEDIUM = 15
+/** Where the browser keeps the best scores. */
+const FAME = 'red-alert-ts fame'
 
 async function Main(): Promise<void> {
   if (DEVELOPMENT_DATA !== null) await folder.Fetch(DEVELOPMENT_DATA)
@@ -37,7 +44,7 @@ async function Main(): Promise<void> {
   const view = new ViewClass(canvas)
   const Picture = (now: number): void => {
     requestAnimationFrame(Picture)
-    if (loop.Advance(now)) view.Show(loop.TickCount, loop.IsRunning)
+    if (loop.Advance(now)) view.Show(loop.TickCount, loop.IsPointing)
   }
   requestAnimationFrame(Picture)
   document.addEventListener('visibilitychange', () => sound.Hold(document.hidden))
@@ -81,14 +88,14 @@ async function Play(choice: GameChoice): Promise<void> {
     await Tell('This mission does not load', [])
     return
   }
-  await Restate_Mission()
+  await Begin()
   while (G.GameActive) {
-    switch (await Run()) {
+    switch (await With_Input(() => loop.Run())) {
       case 'dialog':
         await Special_Dialog(folder)
         break
       case 'restarted':
-        await Restate_Mission()
+        await Begin()
         break
       case 'won':
         await Won()
@@ -104,17 +111,23 @@ async function Play(choice: GameChoice): Promise<void> {
   Theme.Queue_Song(THEME_NONE)
 }
 
-/** The keys and the mouse belong to the game only while it runs. */
-async function Run(): ReturnType<LoopClass['Run']> {
+/** A mission is loaded: its map appears, and the briefing on top of it. */
+async function Begin(): Promise<void> {
+  await loop.Show(Fade_To(GamePalette, FADE_PALETTE_MEDIUM))
+  await Restate_Mission()
+}
+
+/** The keys and the mouse belong to the game while it runs, and not to the page. */
+async function With_Input<T>(what: () => Promise<T>): Promise<T> {
   Keyboard.Clear()
   const Detach = Attach_Input(canvas, Keyboard)
   document.body.classList.add('playing')
-  const why = await loop.Run()
+  const result = await what()
   document.body.classList.remove('playing')
   Detach()
   Keyboard.Held.clear()
   Keyboard.Clear()
-  return why
+  return result
 }
 
 /** Announces the end over the map, for three seconds. */
@@ -130,46 +143,34 @@ async function Announce(text: number): Promise<void> {
 async function Won(): Promise<void> {
   if (!Scen.IsSkipScore) {
     await Announce(TXT_SCENARIO_WON)
-    Score.Presentation()
-    await Score_Screen()
-    Theme.Queue_Song(THEME_NONE)
+    const fame = Read_Fame()
+    await With_Input(() => loop.Show(Score_Screen(fame, Play_Sample)))
+    localStorage.setItem(FAME, JSON.stringify(fame))
   }
-  Next_Mission(Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel ? 0 : await Map_Selection())
-  if (G.GameActive) await Restate_Mission()
+  const chosen = Scen.IsOneTimeOnly || Scen.IsEndOfGame || Scen.IsNoMapSel || G.AntsEnabled
+  Next_Mission(chosen ? 0 : await With_Input(() => loop.Show(Map_Selection(Play_Sample))))
+  if (G.GameActive) await Begin()
+}
+
+/** The best scores, which the original keeps in HALLFAME.DAT. */
+function Read_Fame(): Fame[] {
+  const kept = localStorage.getItem(FAME)
+  return kept === null ? Array.from({ length: NUMFAMENAMES }, () => ({ name: '', score: 0, level: 0, side: 0 })) : (JSON.parse(kept) as Fame[])
 }
 
 async function Lost(): Promise<void> {
   await Announce(TXT_SCENARIO_LOST)
   const again = await Ask('Play this mission again?', [], [{ Value: 'yes', Label: 'Yes' }, { Value: 'no', Label: 'No' }])
   Play_Again(again === 'yes')
-  if (G.GameActive) await Restate_Mission()
+  if (G.GameActive) await Begin()
 }
 
 async function Skirmish_Over(): Promise<void> {
   if (loop.IsLeft) return
   await Announce(loop.IsWon ? TXT_SCENARIO_WON : TXT_SCENARIO_LOST)
-  const players = Session.Score.filter(({ Name }) => Name !== '')
-  await Tell('The skirmish is over', [Table(['Player', 'Won', 'Kills'], players.map(({ Name, Wins, Kills }) => [Name, Wins, Math.max(0, Kills[Session.CurGame]!)]))])
+  Multi_Score_Presentation()
+  await With_Input(() => loop.Show(Multi_Score_Screen(Play_Sample)))
 }
-
-/** Which mission comes next, where the original shows a map with a spot for each. */
-async function Map_Selection(): Promise<number> {
-  const number = String(Scen.Scenario + 1).padStart(2, '0')
-  const names = ['A', 'B', 'C'].filter((variation) => Is_Available(`${Scen.ScenarioName.slice(0, 3)}${number}${Scen.ScenarioName[5]}${variation}.INI`))
-  if (names.length < 2) return 0
-  return Number(await Ask('Which way next?', [], names.map((name, index) => ({ Value: String(index), Label: name }))))
-}
-
-async function Score_Screen(): Promise<void> {
-  const result = Score.Result!
-  await Tell('Mission accomplished', [Table(['', ''], [
-    ['Time', `${Math.trunc(result.Minutes / 60)}:${String(result.Minutes % 60).padStart(2, '0')}`], ['Leadership', `${result.Leadership}%`],
-    ['Economy', `${result.Economy}%`], ['Total', result.Total], ['Credits', result.Credits],
-  ])])
-}
-
-const Table = (heads: string[], rows: (string | number)[][]): HTMLTableElement => Make('table', {},
-  Make('tr', {}, ...heads.map((head) => Make('th', {}, head))), ...rows.map((row) => Make('tr', {}, ...row.map((cell) => Make('td', {}, String(cell))))))
 
 Main().catch((error: unknown) => {
   console.error(error)

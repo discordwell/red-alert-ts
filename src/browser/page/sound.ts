@@ -103,6 +103,11 @@ export class PageSound {
     this.Speech.Speak_AI()
   }
 
+  /** Play_Sample of the original, for the screens between two missions. */
+  Play(name: string, volume: number): void {
+    this.Sound.Play_Sample(this.Retrieve(name), 255, volume)
+  }
+
   Is_Speaking(): boolean {
     return this.Speech.Is_Speaking()
   }

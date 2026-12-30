@@ -17,6 +17,7 @@ export class LoopClass {
 
   private readonly After: () => void
   private Stopped: ((why: StopType) => void) | null = null
+  private Screen: (() => void) | null = null
   private readonly Waiting: { Until: number; Done: () => void }[] = []
   /** How many sixtieths the tick is still to be shown. */
   private Left = 0
@@ -31,10 +32,27 @@ export class LoopClass {
     return this.Stopped !== null
   }
 
+  /** The player has the pointer, in the game or on a screen between two missions. */
+  get IsPointing(): boolean {
+    return this.Stopped !== null || this.Screen !== null
+  }
+
   /** Lets the game go on, until it has to wait for the player. */
   Run(): Promise<StopType> {
     this.Left = 0
     return new Promise((resolve) => (this.Stopped = resolve))
+  }
+
+  /** Shows a screen that goes on by a step in each sixtieth of a second, until it is over. */
+  Show<T>(screen: Generator<void, T>): Promise<T> {
+    return new Promise((resolve) => {
+      this.Screen = () => {
+        const step = screen.next()
+        if (!step.done) return
+        this.Screen = null
+        resolve(step.value)
+      }
+    })
   }
 
   /** Waits so many sixtieths of a second. */
@@ -62,6 +80,7 @@ export class LoopClass {
       if (--this.Left > 0) Process_Input()
       else this.Play()
     }
+    this.Screen?.()
     this.After()
     for (const waiting of this.Waiting.splice(0)) {
       if (waiting.Until <= this.TickCount) waiting.Done()
