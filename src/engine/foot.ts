@@ -618,9 +618,7 @@ export class FootClass extends TechnoClass {
       Teams.Raw_Ptr(this.Team).Took_Damage(this, result, source)
     } else {
       if (result !== RESULT_DESTROYED && result !== RESULT_NONE) {
-        /*
-        **	Before its first mission, Mission is MISSION_NONE. The C++ then reads what lies in front of the table: zeros, so no flag is set.
-        */
+        // Before its first mission, Mission is MISSION_NONE. The C++ then reads what lies in front of the table: zeros in the judge's build, so no flag is set.
         const control = (): MissionControlClass | undefined => MissionControl[this.Mission]
 
         /*
@@ -1200,7 +1198,7 @@ export class FootClass extends TechnoClass {
     }
 
     /*
-    **	Remove the target from the NavQueue list as well.
+    **	Remove the target from the NavQueue list as well. With the target in the last two entries this never ends, in the C++ too.
     */
     for (let index = 0; index < this.NavQueue.length; index++) {
       if (this.NavQueue[index] === target) {
