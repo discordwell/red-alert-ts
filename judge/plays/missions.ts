@@ -16,47 +16,67 @@ const infantry = (o: ra.ObjectClass): boolean => o.What_Am_I() === ra.RTTI_INFAN
 const { Map: map, Scen } = ra
 const BRIDGES: readonly number[] = [ra.TEMPLATE_BRIDGE1, ra.TEMPLATE_BRIDGE2, ra.TEMPLATE_BRIDGE1H, ra.TEMPLATE_BRIDGE2H, ra.TEMPLATE_BRIDGE_1A, ra.TEMPLATE_BRIDGE_1B, ra.TEMPLATE_BRIDGE_2A, ra.TEMPLATE_BRIDGE_2B]
 
-/** Tanya lays her charges under one bridge after the other, the nearest first, and under the towers beside the way there. A doctor goes with her. */
-function* bridges(g: General): Script {
-  g.plan.wave = 1
-  const tanya = yield* g.meet(/^E7$/)
-  const doctors = g.take(/^MEDI$/)
-  const fear = g.dice.pick([0.3, 1, 1, 2, 4])
-  yield* g.wait(g.dice.below(400))
-  const hurt = () => tanya.Strength < 75 && doctors.some((o) => alive(o) && apart(cellOf(o), cellOf(tanya)) < 12)
-  const rest = function* (): Script {
-    if (!hurt()) return
-    yield* g.walk([tanya], cellOf(doctors.find(alive)!), { near: 1, fear })
-    for (let i = 0; i < 600 && hurt(); i++) yield
+const bridge = (cell: number): boolean => BRIDGES.includes(map.Array[cell]!.TType)
+
+/** Tanya shoots further than any soldier. So she stands still for who comes, and shoots one after the other, dogs first. True when that took this tick. */
+function* duel(g: General, tanya: Foot, wait: number): Generator<void, boolean, void> {
+  const men = g.foes.filter(infantry) as Foot[]
+  const after = (foe: Foot) => foe.TarCom === tanya.As_Target()
+  const near = men.filter((foe) => map.Array[cellOf(foe)]!.IsMapped && tanya.In_Range_Object_Int(foe, 0))
+  const worth = (foe: Foot) => tanya.Distance_Abstract(foe) / 256 - ({ DOG: 6, E2: 1 }[nameOf(foe)] ?? 0) - (after(foe) ? 1.5 : 0) - (tanya.TarCom === foe.As_Target() ? 0.7 : 0)
+  if (near.length > 0) {
+    const foe = near.reduce((best, other) => (worth(other) < worth(best) ? other : best))
+    if (tanya.TarCom !== foe.As_Target()) g.hands.click([tanya], foe)
+  } else {
+    const comes = (foe: Foot) => after(foe) || (ra.Target_Legal(foe.NavCom) && apart(ra.As_Cell(foe.NavCom), cellOf(tanya)) < 4)
+    if (!men.some((foe) => tanya.Distance_Abstract(foe) < wait * 256 && comes(foe))) return false
+    if (ra.Target_Legal(tanya.NavCom)) g.hands.give('IDLE', tanya.As_Target())
   }
-  let lost = 0
-  while (Scen.BridgeCount > 0 && alive(tanya)) {
-    yield
-    yield* rest()
-    const cells = map.Array.filter((cell) => BRIDGES.includes(cell.TType) && cell.Land_Type() !== ra.LAND_WATER).map((cell) => cell.ID)
-    const target = g.closest(tanya, cells, fear)
-    if (target < 0) {
-      // She stands on what is left of the last one
-      if (lost++ > 30) return
-      g.hands.click([tanya], cellOf(tanya) + g.dice.below(7) - 3 + 128 * (g.dice.below(7) - 3))
-      yield* g.wait(60)
-      continue
-    }
-    const way = ways(tanya, danger(g.foes, tanya), fear).to(target)
-    const tower = g.foes.filter((foe) => nameOf(foe) === 'FTUR' && way.some((cell) => apart(cell, cellOf(foe)) < 5)).sort((a, b) => tanya.Distance_Abstract(a) - tanya.Distance_Abstract(b))[0]
-    if (tower !== undefined) {
-      yield* g.walk([tanya, ...doctors], cellOf(tower), { near: 6, fear, until: hurt })
-      if (hurt()) continue
-      yield* g.press([tanya], tower, () => tanya.Strength < 25)
-      continue
-    }
-    const count = Scen.BridgeCount
-    yield* g.walk([tanya, ...doctors], target, { near: 2, fear, until: hurt })
-    if (apart(cellOf(tanya), target) > 2) continue
-    for (let i = 0; i < 300 && Scen.BridgeCount === count; i++) {
-      if (i % 60 === 0) g.hands.click([tanya], target)
+  yield
+  return true
+}
+
+/** Leads Tanya from place to place, around the towers. */
+function* stalk(g: General, tanya: Foot, ...places: readonly number[]): Script {
+  for (const place of places) {
+    let step = -1
+    for (let age = 0; alive(tanya) && (apart(cellOf(tanya), place) > 1 || tanya.IsDriving); age++) {
+      if (yield* duel(g, tanya, 7.5)) {
+        step = -1
+        continue
+      }
+      if (step < 0 || apart(cellOf(tanya), step) <= 1 || age > 40 || !ra.Target_Legal(tanya.NavCom)) {
+        age = 0
+        const guns = danger(g.foes.filter((foe) => !infantry(foe) && nameOf(foe) !== 'V2RL'), tanya)
+        const way = ways(tanya, guns, 3).to(place)
+        // A click on a bridge would be an order to blow it up
+        const next = way.find((cell, i) => (i >= 4 || i === way.length - 1) && !bridge(cell))
+        if (next !== undefined && (next !== step || !ra.Target_Legal(tanya.NavCom))) g.hands.click([tanya], (step = next))
+      }
       yield
     }
+  }
+}
+
+/** Lays a charge under the bridge that has this cell. Tanya runs back to where she came from. */
+function* blast(g: General, tanya: Foot, cell: number): Script {
+  for (let i = 0; bridge(cell) && alive(tanya); i++) {
+    if (yield* duel(g, tanya, 0)) {
+      i = -1
+      continue
+    }
+    if (i % 60 === 0) g.hands.click([tanya], cellOf(tanya) !== cell ? cell : [cell - 1, cell + 1, cell - 128, cell + 128].find(bridge)!)
+    yield
+  }
+}
+
+/** Shoots at a barrel until it bursts. */
+function* burst(g: General, tanya: Foot, cell: number): Script {
+  const barrel = g.foes.find((foe) => /^(BARL|BRL3)$/.test(nameOf(foe)) && cellOf(foe) === cell)
+  while (barrel !== undefined && alive(barrel) && alive(tanya)) {
+    if (yield* duel(g, tanya, 0)) continue
+    if (tanya.TarCom !== barrel.As_Target()) g.hands.click([tanya], barrel, { ctrl: true })
+    yield
   }
 }
 
@@ -243,8 +263,32 @@ export const SCRIPTS: Record<string, (general: General) => Script> = {
     yield* g.walk([einstein], cellOf(helicopter), { near: 2, shoot: false })
     yield* g.press([einstein], helicopter)
   },
-  SCG03EA: bridges,
-  SCG03EB: bridges,
+  // Four bridges. A barrel beside the rocket launcher kills it, and a row of barrels blows up the bridge in the far corner
+  *SCG03EA(g) {
+    g.plan.attack = false
+    const tanya = yield* g.meet(/^E7$/)
+    yield* stalk(g, tanya, at(60, 76), at(75, 62))
+    yield* burst(g, tanya, at(77, 66))
+    yield* stalk(g, tanya, at(80, 62), at(82, 58))
+    yield* blast(g, tanya, at(82, 61))
+    yield* stalk(g, tanya, at(98, 57))
+    yield* burst(g, tanya, at(99, 51))
+    yield* blast(g, tanya, at(98, 55))
+    yield* stalk(g, tanya, at(98, 60))
+    yield* blast(g, tanya, at(97, 64))
+  },
+  // Here too a row of barrels reaches the last bridge, from the near shore
+  *SCG03EB(g) {
+    g.plan.attack = false
+    const tanya = yield* g.meet(/^E7$/)
+    yield* stalk(g, tanya, at(73, 85))
+    yield* blast(g, tanya, at(73, 88))
+    yield* stalk(g, tanya, at(84, 58))
+    yield* blast(g, tanya, at(85, 59))
+    yield* stalk(g, tanya, at(57, 48))
+    yield* burst(g, tanya, at(58, 43))
+    yield* blast(g, tanya, at(57, 46))
+  },
   // Little ore: what there is goes into one great crowd of men
   *SCU02EA(g) {
     Object.assign(g.plan, { guns: 0, refineries: 1, barracks: 2, wave: 13 })
