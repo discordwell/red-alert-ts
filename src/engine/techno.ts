@@ -36,7 +36,7 @@ import {
   TICKS_PER_MINUTE, UNCLOAKED, UNCLOAKING, UNIT_MINELAYER, UNIT_MRJ, VESSEL_MISSILESUB, VESSEL_SS,
   VISUAL_DARKEN, VISUAL_HIDDEN, VISUAL_INDISTINCT, VISUAL_NORMAL, VISUAL_RIPPLE, VISUAL_SHADOWY, VOC_IRON1, VOC_SUBSHOW, WARHEAD_HE, ZONE_NONE,
   Aircraft, AnimClass, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Buildings, BulletClass, CDTimerClass, CargoClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Cell, Coord_Move, CrewClass, CurrentObject, Dir_Facing, Direction, DisplayClass, Distance, DoorClass, FacingClass, Fixed_Over_Int, Fixed_Times, FlasherClass, Frame, G, HouseClass, HouseTypes, Houses, ICON_LEPTON_W, Infantry, Int_Times_Fixed, Inverse, Is_Target_Aircraft, Is_Target_Cell, Is_Target_Object, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, OverlayTypeClass, Percent_Chance, Queue_Mission_Target_Missiontype_Target_Target, Queue_Mission_Target_Missiontype_Target_Target_Speedtype_Mphtype, RadioClass, Random_Pick, Rule, Scen, Session, Sound_Effect_Coordinate, StageClass, Target_Legal, TeamClass, TeamTypes, Teams, Triggers, Units, Untranslated, Wide_Area_Damage, XY_Cell, _1_2, _3_4, fixed,
-  type AircraftClass, type AircraftTypeClass, type BuildingClass, type BuildingTypeClass, type CCPtr, type FootClass, type InfantryTypeClass, type ObjectClass, type Ref, type TechnoTypeClass, type UnitClass, type UnitTypeClass, type VesselTypeClass,
+  type AircraftTypeClass, type BuildingClass, type BuildingTypeClass, type CCPtr, type FootClass, type InfantryTypeClass, type ObjectClass, type Ref, type TechnoTypeClass, type UnitClass, type UnitTypeClass, type VesselTypeClass,
 } from './all.ts'
 
 /** How many stages a cloak needs. */
