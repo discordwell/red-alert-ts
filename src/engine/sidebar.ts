@@ -49,7 +49,7 @@ const COLUMNS = 2
 const BUTTON_UP = 200
 const BUTTON_DOWN = 210
 const BUTTON_SELECT = 220
-const MAX_BUILDABLES = 75
+const MAX_BUILDABLES = 76
 const OBJECT_HEIGHT = 24
 const OBJECT_WIDTH = 32
 const MAX_VISIBLE = 4
@@ -445,11 +445,11 @@ export class StripClass {
   /**
    * Returns whether the object is new in the list.
    *
-   * Factory keeps what an entry removed by Recalc left there, as in the original. The original also lets a 76th entry through, which would run into
-   * the memory behind the strip; fewer kinds than that can be built.
+   * Factory keeps what an entry removed by Recalc left there, as in the original. The list of the original has 75 places and takes a 76th entry, which stands in
+   * the memory behind it. A mission file can let a player build more kinds of buildings than that. Here the 76th has a place of its own.
    */
   Add(type: number, id: number): boolean {
-    if (this.BuildableCount <= MAX_BUILDABLES) {
+    if (this.BuildableCount < MAX_BUILDABLES) {
       for (let index = 0; index < this.BuildableCount; index++) {
         if (this.Buildables[index]!.BuildableType === type && this.Buildables[index]!.BuildableID === id) {
           return false

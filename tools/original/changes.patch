@@ -704,9 +704,18 @@ index 8ee69a8..f63ce0b 100644
  					if (index < (MAX_FAMENAME_LENGTH-2) ) index++;
  				}
 diff --git a/RA/sidebar.cpp b/RA/sidebar.cpp
-index 993579a..3233f2a 100644
+index 993579a..53d9f71 100644
 --- a/RA/sidebar.cpp
 +++ b/RA/sidebar.cpp
+@@ -1372,7 +1372,7 @@ void SidebarClass::StripClass::Deactivate(void)
+  *=============================================================================================*/
+ bool SidebarClass::StripClass::Add(RTTIType type, int id)
+ {
+-	if (BuildableCount <= MAX_BUILDABLES) {
++	if (BuildableCount < MAX_BUILDABLES) {
+ 		for (int index = 0; index < BuildableCount; index++) {
+ 			if (Buildables[index].BuildableType == type && Buildables[index].BuildableID == id) {
+ 				return(false);
 @@ -1897,7 +1897,7 @@ bool SidebarClass::StripClass::Recalc(void)
  			**	Removes this entry from the list.
  			*/
@@ -716,6 +725,19 @@ index 993579a..3233f2a 100644
  			}
  			TopIndex = 0;
  			IsToRedraw = true;
+diff --git a/RA/sidebar.h b/RA/sidebar.h
+index 55bd3fa..77347e8 100644
+--- a/RA/sidebar.h
++++ b/RA/sidebar.h
+@@ -190,7 +190,7 @@ class SidebarClass: public PowerClass
+ 					BUTTON_UP=200,
+ 					BUTTON_DOWN=210,
+ 					BUTTON_SELECT=220,
+-					MAX_BUILDABLES=75,			// Maximum number of object types in sidebar.
++					MAX_BUILDABLES=76,			// It was 75, and Add wrote one behind it.
+ 					OBJECT_HEIGHT=24,				// Pixel height of each buildable object.
+ 					OBJECT_WIDTH=32,				// Pixel width of each buildable object.
+ 					STRIP_WIDTH=35,				// Width of strip (not counting border lines).
 diff --git a/RA/startup.cpp b/RA/startup.cpp
 index ae4f278..9608b37 100644
 --- a/RA/startup.cpp
