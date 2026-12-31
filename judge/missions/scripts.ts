@@ -234,7 +234,7 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
   triggers.set('any', { ...one(e.TEVENT_ANY), persistent: 1 })
   // What happens to a house, first to one that has nothing, then to one that has something and loses it
   for (const event of [e.TEVENT_THIEVED, e.TEVENT_HOUSE_DISCOVERED, e.TEVENT_UNITS_DESTROYED, e.TEVENT_BUILDINGS_DESTROYED, e.TEVENT_ALL_DESTROYED, e.TEVENT_LOW_POWER]) {
-    if (event > e.TEVENT_HOUSE_DISCOVERED) triggers.set(`none${event}`, one(event, ENGLAND))
+    if (event !== e.TEVENT_THIEVED) triggers.set(`none${event}`, one(event, ENGLAND))
     triggers.set(`some${event}`, { ...one(event, BAD), house: USSR })
   }
   for (const house of [GREECE, USSR]) {
@@ -530,7 +530,7 @@ const missions: Record<string, Mission> = {
   SCG78EA: Expansion(), SCG79EA: FULL, ...MAPS,
 }
 const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
-  SCG71EA: [14000, Play(missions.SCG71EA!)], SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+  SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]], // when it is lost SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
 }
 for (const [name, mission] of Object.entries(missions)) {
   const [ticks, orders] = plays[name] ?? []
