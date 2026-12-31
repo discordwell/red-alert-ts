@@ -30,3 +30,16 @@ test('a team whose first member is a type that does not exist has the others', {
   assert.equal(type.Members[0]!.Class!.IniName, 'E1')
   assert.deepEqual([type.MissionCount, type.MissionList[0]!.Mission, type.MissionList[0]!.Data], [1, ra.TMISSION_GUARD, 9])
 })
+
+test('an airfield that is sold does not wait for a plane that died as the cargo of a transport', { skip }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const [plane, transport] = [ra.AIRCRAFT_MIG, ra.AIRCRAFT_TRANSPORT].map((type) => ra.AircraftClass.New(type, ra.HOUSE_USSR)!) as [ra.AircraftClass, ra.AircraftClass]
+  transport.Cargo.Attach(plane)
+  plane.Enter_Idle_Mode() // As when it leaves its team.
+  const field = plane.Radio as ra.BuildingClass
+  assert.equal(field.Radio, plane)
+  transport.Kill_Cargo(null)
+  field.Sell_Back(1)
+  for (let tick = 0; tick < 200; tick++) Main_Loop(() => {}, () => {}) // Here both stopped.
+  assert.ok(!field.IsActive)
+})
