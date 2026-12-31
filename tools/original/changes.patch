@@ -340,6 +340,32 @@ index 58b7c9d..00b6968 100644
  extern bool FormMove;
  extern SpeedType FormSpeed;
  extern MPHType FormMaxSpeed;
+diff --git a/RA/findpath.cpp b/RA/findpath.cpp
+index 8494df3..b05f0ce 100644
+--- a/RA/findpath.cpp
++++ b/RA/findpath.cpp
+@@ -526,9 +526,12 @@ PathType * FootClass::Find_Path(CELL dest, FacingType * final_moves, int maxlen,
+ 	** 4. Taking the new location as our start location start again with
+ 	**    step #1.
+ 	*/
++	int rounds = 0;
+ 	while (path.Length < maxlen) {
+ 
+ top_of_list:
++		if (++rounds > 1000) break;	// it goes in circles along the edge of the world
++
+ 		/*
+ 		**	Have we reached the destination already?  If so abort any further
+ 		**	command building.
+@@ -1265,6 +1268,8 @@ CELL FootClass::Safety_Point(CELL src, CELL dst, int start, int max)
+ 
+ int FootClass::Passable_Cell(CELL cell, FacingType face, int threat, MoveType threshhold)
+ {
++	if ((unsigned)cell >= MAP_CELL_TOTAL) return(0);	// there is no such cell
++
+ 	MoveType move = Can_Enter_Cell(cell, face);
+ 
+ 	if (move < MOVE_MOVING_BLOCK && Distance(Cell_Coord(cell)) > 0x0100) threshhold = MOVE_MOVING_BLOCK;
 diff --git a/RA/foot.cpp b/RA/foot.cpp
 index 69b1376..01e54b6 100644
 --- a/RA/foot.cpp
@@ -547,7 +573,7 @@ index 729e0c6..7df45b6 100644
  	int	preservex,preservey,preservew,preserveh;
  #endif
 diff --git a/RA/object.cpp b/RA/object.cpp
-index c532883..10658d6 100644
+index c532883..1a5f3bb 100644
 --- a/RA/object.cpp
 +++ b/RA/object.cpp
 @@ -242,6 +242,7 @@ void ObjectClass::AI(void)
@@ -558,6 +584,14 @@ index c532883..10658d6 100644
  
  			Shorten_Attached_Anims(this);
  		}
+@@ -1663,6 +1664,7 @@ ResultType ObjectClass::Take_Damage(int & damage, int distance, WarheadType warh
+ 		*/
+ 		if (source && Trigger.Is_Valid() && result != RESULT_DESTROYED) {
+ 			Trigger->Spring(TEVENT_ATTACKED, this);
++			if (!IsActive) return(RESULT_NONE);	// the trigger destroyed it
+ 		}
+ 
+ 		/*
 diff --git a/RA/random.cpp b/RA/random.cpp
 index 7020a62..4b928b0 100644
 --- a/RA/random.cpp
@@ -746,9 +780,18 @@ index aa66dc0..daf43d7 100644
  		int					Value;
  	} Data;
 diff --git a/RA/teamtype.cpp b/RA/teamtype.cpp
-index 196420a..fe99c1c 100644
+index 196420a..ddf838f 100644
 --- a/RA/teamtype.cpp
 +++ b/RA/teamtype.cpp
+@@ -301,7 +301,7 @@ char const * TeamTypeClass::Name_From_Mission(TeamMissionType order)
+  * HISTORY:                                                                *
+  *   11/28/1994 BR : Created.                                              *
+  *=========================================================================*/
+-void * TeamTypeClass::operator new(size_t )
++void * TeamTypeClass::operator new(size_t ) throw()
+ {
+ 	void * ptr = TeamTypes.Allocate();
+ 	if (ptr) {
 @@ -1758,7 +1758,6 @@ void TeamTypeClass::Fill_In(char * name, char * entry)
  			Members[index].Quantity = atoi(p2);
  		} else {
@@ -758,7 +801,7 @@ index 196420a..fe99c1c 100644
  		}
  	}
 diff --git a/RA/teamtype.h b/RA/teamtype.h
-index 52df0a7..f396a3b 100644
+index 52df0a7..78de8d5 100644
 --- a/RA/teamtype.h
 +++ b/RA/teamtype.h
 @@ -38,6 +38,8 @@
@@ -783,11 +826,28 @@ index 52df0a7..f396a3b 100644
  			int Value;						// Usually a waypoint number.
  		} Data;
  };
+@@ -124,7 +126,7 @@ class TeamTypeClass : public AbstractTypeClass
+ 		TeamTypeClass(NoInitClass const & x) : AbstractTypeClass(x), Trigger(x) {};
+ 		virtual ~TeamTypeClass(void) {};
+ 
+-		static void * operator new(size_t );
++		static void * operator new(size_t ) throw();
+ 		static void * operator new(size_t, void * ptr) throw() {return(ptr);};
+ 		static void operator delete(void *ptr);
+ 
 diff --git a/RA/techno.cpp b/RA/techno.cpp
-index f0a8bc9..3e9c890 100644
+index f0a8bc9..d7b3378 100644
 --- a/RA/techno.cpp
 +++ b/RA/techno.cpp
-@@ -2340,6 +2340,14 @@ void TechnoClass::AI(void)
+@@ -784,6 +784,7 @@ bool TechnoClass::Revealed(HouseClass * house)
+ 				*/
+ 				if (!ScenarioInit && Trigger.Is_Valid()) {
+ 					Trigger->Spring(TEVENT_DISCOVERED, this);
++					if (!IsActive) return(true);	// the trigger destroyed it
+ 				}
+ 
+ 				/*
+@@ -2340,6 +2341,14 @@ void TechnoClass::AI(void)
  		Mark(MARK_CHANGE_REDRAW);
  	}
  
@@ -867,6 +927,32 @@ index 3affd8f..f53ec68 100644
  		/*
  		**	For linked trigger events, perform the action associated with the matching
  		**	trigger event. Otherwise perform the action for both events.
+diff --git a/RA/trigtype.cpp b/RA/trigtype.cpp
+index f336f04..01c1ddb 100644
+--- a/RA/trigtype.cpp
++++ b/RA/trigtype.cpp
+@@ -117,7 +117,7 @@ TriggerTypeClass::~TriggerTypeClass(void)
+  * HISTORY:                                                                                    *
+  *   07/09/1996 JLB : Created.                                                                 *
+  *=============================================================================================*/
+-void * TriggerTypeClass::operator new(size_t )
++void * TriggerTypeClass::operator new(size_t ) throw()
+ {
+ 	void * ptr = TriggerTypes.Allocate();
+ 	if (ptr) {
+diff --git a/RA/trigtype.h b/RA/trigtype.h
+index c2ba8c9..bb8e127 100644
+--- a/RA/trigtype.h
++++ b/RA/trigtype.h
+@@ -104,7 +104,7 @@ class TriggerTypeClass : public AbstractTypeClass
+ 		TriggerTypeClass(NoInitClass const & x) : AbstractTypeClass(x), Event1(x), Event2(x), Action1(x), Action2(x) {};
+ 		virtual ~TriggerTypeClass(void);
+ 
+-		static void * operator new(size_t );
++		static void * operator new(size_t ) throw();
+ 		static void * operator new(size_t, void * ptr) throw() {return(ptr);};
+ 		static void operator delete(void *ptr);
+ 
 diff --git a/RA/unit.cpp b/RA/unit.cpp
 index f2f608a..56b140f 100644
 --- a/RA/unit.cpp

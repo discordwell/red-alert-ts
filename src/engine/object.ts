@@ -572,6 +572,7 @@ export class ObjectClass extends AbstractClass {
       */
       if (source && this.Trigger !== -1 && result !== RESULT_DESTROYED) {
         Triggers.Deref(this.Trigger)!.Spring(TEVENT_ATTACKED, this)
+        if (!this.IsActive) return RESULT_NONE // The trigger destroyed it.
       }
 
       /*

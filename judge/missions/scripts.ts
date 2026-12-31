@@ -87,6 +87,7 @@ class Script {
     for (const [name, { house = GREECE, persistent = 0, events: [e1, e2], actions: [a1, a2], control = [e2 ? 1 : 0, a2 ? 1 : 0] }] of this.Triggers) {
       Trigs[name] = [persistent, house, ...control, this.event(e1), this.event(e2 ?? [0]), this.action(a1), this.action(a2 ?? [0])].flat().join()
     }
+    if (this.Teams.size > 60 || this.Triggers.size > 80) throw new Error(`${this.Teams.size} teams and ${this.Triggers.size} triggers: there is room for 60 and 80`)
     for (const [name, line] of [...Object.entries(TeamTypes), ...Object.entries(Trigs)]) if (name.length + line.length > 126) throw new Error(`the line of ${name} is too long`)
     return { TeamTypes, Trigs }
   }
@@ -226,11 +227,13 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
   triggers.set('spied', { ...one(e.TEVENT_SPIED), house: USSR })
   triggers.set('seen', { ...one(e.TEVENT_DISCOVERED), house: USSR, persistent: 1 })
   triggers.set('hit', { events: [[e.TEVENT_ATTACKED], [e.TEVENT_DESTROYED]], actions: [[e.TACTION_PLAY_SOUND, 5], [e.TACTION_PLAY_SPEECH, 3]], control: [e.MULTI_LINKED, 0], persistent: 2 })
+  // Whoever is seen, or shot at, is gone at once
+  triggers.set('doomed', { events: [[e.TEVENT_DISCOVERED], [e.TEVENT_ATTACKED]], actions: [[e.TACTION_DESTROY_OBJECT]], control: [e.MULTI_OR, 0], persistent: 2 })
   triggers.set('dead', { ...one(e.TEVENT_DESTROYED), persistent: 1 })
   triggers.set('any', { ...one(e.TEVENT_ANY), persistent: 1 })
   // What happens to a house, first to one that has nothing, then to one that has something and loses it
   for (const event of [e.TEVENT_THIEVED, e.TEVENT_HOUSE_DISCOVERED, e.TEVENT_UNITS_DESTROYED, e.TEVENT_BUILDINGS_DESTROYED, e.TEVENT_ALL_DESTROYED, e.TEVENT_LOW_POWER]) {
-    triggers.set(`none${event}`, one(event, ENGLAND))
+    if (event > e.TEVENT_HOUSE_DISCOVERED) triggers.set(`none${event}`, one(event, ENGLAND))
     triggers.set(`some${event}`, { ...one(event, BAD), house: USSR })
   }
   for (const house of [GREECE, USSR]) {
@@ -291,13 +294,13 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
       ...stand('twice', Cell(12, 30), Cell(13, 30)), ...stand('timed', Cell(12, 31), Cell(13, 31)), ...stand('later', Cell(12, 32), Cell(13, 32)), ...stand('last', ...[28, 29, 30, 31, 32, 33].map((y) => Cell(58, y))),
     },
     UNITS: [
-      ...Line('Greece', 38, 30, '2TNK*3 JEEP:hit HARV'), ...Line('Greece', 70, 56, '2TNK*2/Hunt'), ...Line('USSR', 60, 60, '3TNK*3:hit 4TNK V2RL:fall'), ...Line('BadGuy', 24, 66, 'APC:dead HARV'),
+      ...Line('Greece', 38, 30, '2TNK*3 JEEP:hit HARV'), ...Line('Greece', 70, 56, '2TNK*2/Hunt'), ...Line('USSR', 60, 60, '3TNK*3:hit 4TNK V2RL:fall JEEP:doomed'), ...Line('BadGuy', 24, 66, 'APC:dead HARV'),
     ],
     INFANTRY: [
-      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 16, 26, 'E4*8', true), ...Line('Greece', 16, 30, 'E4*8', true), ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen', true),
+      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 16, 26, 'E4*8', true), ...Line('Greece', 16, 30, 'E4*8', true), ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen E1:doomed', true),
       ...Line('BadGuy', 22, 60, 'E1*5', true), ...Line('Neutral', 42, 18, 'C1/Area_Guard C2 EINSTEIN', true),
     ],
-    SHIPS: [...Line('Greece', 20, 90, 'DD LST PT'), ...Line('USSR', 80, 92, 'SS*2')],
+    SHIPS: [...Line('Greece', 20, 90, 'DD LST PT'), ...Line('USSR', 80, 92, 'SS*2'), ...Line('USSR', 24, 89, 'SS:doomed PT*2:doomed')],
     STRUCTURES: [...BASES, ...Row('USSR', 30, 72, 'FTUR:seen POWR:fall SILO:dead')],
     Base: { Player: 'USSR', Count: 2, '000': `POWR,${Cell(100, 72)}`, '001': `TSLA,${Cell(96, 72)}` },
   })

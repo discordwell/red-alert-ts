@@ -113,6 +113,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - `VesselClass::Take_Damage` no longer overrode the one of its base class, so ships never sank.
 - `ExitSub`, the cells where a submarine leaves its pen, has no end. What the search reads behind it is the next list, as in the original's own build.
 - The speed of a projectile was one byte wide.
+- A mission with 60 kinds of teams has no room for another. Watcom then made none, and the paratroopers stayed at home. A compiler of today fills in what is not there, and crashes.
 - A construction yard that packs up and finds no place for its vehicle pays its owner, whom its destructor had just cleared.
 - An aircraft that is sent back to its airfield while it takes off, and then on again, asks a missing object for its kind. The original dies there. Now it
   goes home.
@@ -145,6 +146,10 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - A map for a skirmish can hold triggers of a house that does not play. The original removes them with the house, but not from the cells, and crashed when somebody entered one. The patch
   takes them from the cells too. So does the port.
 - The C++ that stands in for the assembly of `Confine_Rect` says that a view at the edge can still scroll to where it is, and pushes a view that is larger than the map back to 0. It does now as the assembly does.
+- A trigger can destroy the one who sprang it: a ship that is shot at, or whoever is seen for the first time. The original went on with what was gone, and crashed. The patch stops
+  there. So does the port.
+- Where a team shall go to a place with no ground for it near by, it is sent to the corner of the world. Beyond the corner the original looked for a path outside of the map's memory, and
+  along the edge, where the left side of the world meets the right one, its search went in circles for ever. The patch ends both. So does the port. No mission of the game does that.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.

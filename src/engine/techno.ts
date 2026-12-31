@@ -394,6 +394,7 @@ export abstract class TechnoClass extends RadioClass {
           */
           if (G.ScenarioInit === 0 && this.Trigger !== -1) {
             Triggers.Raw_Ptr(this.Trigger).Spring(TEVENT_DISCOVERED, this, 0, false)
+            if (!this.IsActive) return true // The trigger destroyed it.
           }
 
           /*

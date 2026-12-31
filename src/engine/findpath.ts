@@ -351,7 +351,10 @@ export function Find_Path(foot: FootClass, dest: CELL, final_moves: Int32Array |
   ** 4. Taking the new location as our start location start again with
   **    step #1.
   */
+  let rounds = 0
   top_of_list: while (path.Length < maxlen) {
+    if (++rounds > 1000) break // It goes in circles along the edge of the world. The original never came back. In play it takes less than a hundred.
+
     /*
     **	Have we reached the destination already?  If so abort any further
     **	command building.
@@ -989,6 +992,8 @@ const _value = [
 
 /** What it costs to enter the cell, or 0 when the object cannot, or when more than `threat` waits there. -1 looks at no threat. */
 export function Passable_Cell(foot: FootClass, cell: CELL, face: FacingType, threat: number, threshhold: MoveType): number {
+  if (cell >>> 0 >= MAP_CELL_TOTAL) return 0
+
   const move = foot.Can_Enter_Cell(cell, face)
 
   if (move < MOVE_MOVING_BLOCK && foot.Distance_Coordinate(Cell_Coord(cell)) > 0x0100) threshhold = MOVE_MOVING_BLOCK
