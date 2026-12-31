@@ -23,7 +23,7 @@ index 6395cb5..f404df2 100644
  	set_target_properties(rasdl PROPERTIES
  		SUFFIX ".html"
 diff --git a/RA/aircraft.cpp b/RA/aircraft.cpp
-index f884aab..67cd05f 100644
+index f884aab..5a82f19 100644
 --- a/RA/aircraft.cpp
 +++ b/RA/aircraft.cpp
 @@ -3286,7 +3286,7 @@ int AircraftClass::Mission_Enter(void)
@@ -35,6 +35,14 @@ index f884aab..67cd05f 100644
  						Assign_Destination(TARGET_NONE);
  						Enter_Idle_Mode();
  					}
+@@ -4363,7 +4363,6 @@ LayerType AircraftClass::In_Which_Layer(void) const
+ void AircraftClass::Look(bool incremental)
+ {
+ 	assert(IsActive);
+-	assert(!IsInLimbo);
+ 
+ 	int sight_range = Techno_Type_Class()->SightRange;
+ 	if (Height == 0) {
 diff --git a/RA/anim.cpp b/RA/anim.cpp
 index 1354060..f6acc79 100644
 --- a/RA/anim.cpp

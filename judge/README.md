@@ -142,6 +142,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   none. The patch leaves that member out, as the original does with a later one. So does the port. No mission of the game has such a team.
 - Behind a soldier or a vehicle that retreats, which nothing in the game's own missions does, stands an assertion that is the wrong way round: it ends the game when an edge of the map
   is found. The patch leaves it out.
+- An aircraft whose rules let it see (`Sight`) looks once more in the tick in which a carrier takes it on board. Behind that stands an assertion that it is on the map. The patch leaves
+  it out: the game of 1996 has none, and the aircraft looks from where it was.
 - Who drops by parachute onto a cell whose trigger destroys him was still asked for his layer and his mission when he was gone, and the original crashed. The patch stops there. So does the port.
 - A map for a skirmish can hold triggers of a house that does not play. The original removes them with the house, but not from the cells, and crashed when somebody entered one. The patch
   takes them from the cells too. So does the port.
