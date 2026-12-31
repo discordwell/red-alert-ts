@@ -31,7 +31,7 @@ import {
   TMISSION_ATTACKTARCOM, TMISSION_ATT_WAYPT, TMISSION_DEPLOY, TMISSION_DO, TMISSION_FORMATION, TMISSION_GUARD, TMISSION_HOUND_DOG,
   TMISSION_INVULNERABLE, TMISSION_LOAD, TMISSION_LOOP, TMISSION_MOVE, TMISSION_MOVECELL, TMISSION_NONE, TMISSION_PATROL, TMISSION_SET_GLOBAL,
   TMISSION_SPY, TMISSION_UNLOAD, UNIT_CHRONOTANK, UNIT_MAD, UNIT_MCV, UNIT_MINELAYER, VESSEL_TRANSPORT, VOC_CHRONOTANK1, WAYPT_COUNT,
-  AbstractClass, Aircraft, AircraftTypes, As_Cell, As_Coord, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingTypes, Buildings,
+  AbstractClass, Aircraft, AircraftTypes, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingTypes, Buildings,
   CDTimerClass, CELL_LEPTON_W, Cell_Coord, Coord_Cell, Coord_X, Coord_Y, Distance, DriveClass, Frame, G, HouseClass, HouseTypes, Houses,
   Infantry, InfantryTypes, Int_Times_Fixed, Is_Target_Cell, Is_Target_Object, LogicTriggers, Map, MissionClass, Percent_Chance, Rule, Scen,
   Session, Sound_Effect_Coordinate, Target_Legal, TeamTypes, Teams, TriggerClass, TriggerTypes, Triggers, UnitTypes, Units,
@@ -499,7 +499,8 @@ export class TeamClass extends AbstractClass {
             break
 
           case TMISSION_ATTACKTARCOM:
-            this.Assign_Mission_Target(mission.Data)
+            // One that is not there is none.
+            this.Assign_Mission_Target(Is_Target_Cell(mission.Data) || As_Object(mission.Data) !== null ? mission.Data : TARGET_NONE)
             break
 
           case TMISSION_UNLOAD:

@@ -148,6 +148,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
 - The C++ that stands in for the assembly of `Confine_Rect` says that a view at the edge can still scroll to where it is, and pushes a view that is larger than the map back to 0. It does now as the assembly does.
 - A trigger can destroy the one who sprang it: a ship that is shot at, or whoever is seen for the first time. The original went on with what was gone, and crashed. The patch stops
   there. So does the port.
+- A team can be told to attack a certain building by its number. Where there is none, the original asked it for its size, and crashed. The patch goes on with the next mission of the team.
+  So does the port. No mission of the game tells a team that.
 - Where a team shall go to a place with no ground for it near by, it is sent to the corner of the world. Beyond the corner the original looked for a path outside of the map's memory, and
   along the edge, where the left side of the world meets the right one, its search went in circles for ever. The patch ends both. So does the port. No mission of the game does that.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.

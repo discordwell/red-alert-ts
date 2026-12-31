@@ -526,6 +526,26 @@ index ec6986e..d7eaa84 100644
  
  	/*
  	**	Register the score mixfile.
+diff --git a/RA/map.cpp b/RA/map.cpp
+index eb2d026..b0ad2f2 100644
+--- a/RA/map.cpp
++++ b/RA/map.cpp
+@@ -697,6 +697,7 @@ void MapClass::Place_Down(CELL cell, ObjectClass * object)
+ 			CELL newcell = cell + *list++;
+ 			if ((unsigned)newcell < MAP_CELL_TOTAL) {
+ 				(*this)[newcell].Occupy_Down(object);
++				if (!object->IsActive) return;	// it was seen here, and a trigger destroyed it
+ 				(*this)[newcell].Recalc_Attributes();
+ 				(*this)[newcell].Redraw_Objects();
+ 			}
+@@ -708,6 +709,7 @@ void MapClass::Place_Down(CELL cell, ObjectClass * object)
+ 			CELL newcell = cell + *list++;
+ 			if ((unsigned)newcell < MAP_CELL_TOTAL) {
+ 				(*this)[newcell].Overlap_Down(object);
++				if (!object->IsActive) return;
+ 				(*this)[newcell].Redraw_Objects();
+ 			}
+ 		}
 diff --git a/RA/mapsel.cpp b/RA/mapsel.cpp
 index 07d4b94..205b183 100644
 --- a/RA/mapsel.cpp
@@ -779,6 +799,20 @@ index aa66dc0..daf43d7 100644
  		bool					Bool;			// Boolean value.
  		int					Value;
  	} Data;
+diff --git a/RA/team.cpp b/RA/team.cpp
+index 0701101..fc93cba 100644
+--- a/RA/team.cpp
++++ b/RA/team.cpp
+@@ -738,7 +738,8 @@ void TeamClass::AI(void)
+ 					break;
+ 
+ 				case TMISSION_ATTACKTARCOM:
+-					Assign_Mission_Target(mission->Data.Value);
++					// one that is not there is none
++					Assign_Mission_Target(Is_Target_Cell(mission->Data.Value) || ::As_Object(mission->Data.Value) != NULL ? mission->Data.Value : TARGET_NONE);
+ 					break;
+ 
+ 				case TMISSION_UNLOAD:
 diff --git a/RA/teamtype.cpp b/RA/teamtype.cpp
 index 196420a..ddf838f 100644
 --- a/RA/teamtype.cpp
