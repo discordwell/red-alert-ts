@@ -78,8 +78,6 @@ export class DriveClass extends FootClass {
   IsMoebius: boolean = false
   MoebiusCountDown: CDTimerClass = new CDTimerClass()
   MoebiusCell: number = 0
-  IsTurretLockedDown: boolean = false
-  IsOnShortTrack: boolean = false
   SpeedAccum: number = 0
   TrackNumber: number = 0
   TrackIndex: number = 0
@@ -243,8 +241,6 @@ export class DriveClass extends FootClass {
     this.Construct_Foot(rtti, id, house)
     this.IsMoebius = false
     this.IsHarvesting = false
-    this.IsTurretLockedDown = false
-    this.IsOnShortTrack = false
     this.SpeedAccum = 0
     this.MoebiusCountDown.Set(0)
     this.MoebiusCell = 0
@@ -366,7 +362,7 @@ export class DriveClass extends FootClass {
 
     if (actual > PIXEL_LEPTON_W) {
       let track = TrackControl[this.TrackNumber]!
-      let tracknum = this.IsOnShortTrack ? track.StartTrack : track.Track // The track number being processed.
+      let tracknum = track.Track // The track number being processed.
       let ptr = RawTracks[tracknum - 1]!.Track
       const nextface = this.Path[0]! // Next facing queued in path.
 
@@ -422,7 +418,6 @@ export class DriveClass extends FootClass {
 
               switch (this.Can_Enter_Cell(Coord_Cell(c), nextface)) {
                 case MOVE_OK:
-                  this.IsOnShortTrack = false // Shouldn't be necessary, but...
                   this.TrackNumber = tnum
                   track = newtrack
 
@@ -501,7 +496,6 @@ export class DriveClass extends FootClass {
       **	regardless of the remaining path list.
       */
       if (As_Cell(this.NavCom) === cell) {
-        this.IsTurretLockedDown = false
         this.NavCom = TARGET_NONE
         this.Path[0] = FACING_NONE
       }
@@ -517,7 +511,6 @@ export class DriveClass extends FootClass {
     let facing = this.Path[0]! // Direction movement will commence.
 
     if (!Target_Legal(this.NavCom) && facing === FACING_NONE) {
-      this.IsTurretLockedDown = false
       this.Stop_Driver()
       if (this.Mission === MISSION_MOVE) {
         this.Enter_Idle_Mode()
@@ -622,7 +615,6 @@ export class DriveClass extends FootClass {
         */
         this.Stop_Driver()
         this.TrackNumber = -1
-        this.IsTurretLockedDown = false
         return false
       }
 
@@ -764,7 +756,6 @@ export class DriveClass extends FootClass {
       let nextface = this.Path[1]!
       if (nextface === FACING_NONE) nextface = facing
 
-      this.IsOnShortTrack = false
       this.TrackNumber = facing * FACING_COUNT + nextface
       if (TrackControl[this.TrackNumber]!.Track === 0) {
         this.Path[0] = FACING_NONE
@@ -928,7 +919,7 @@ export class DriveClass extends FootClass {
     const value = type !== MARK_UP
 
     if (headto) {
-      if (!this.IsOnShortTrack && this.TrackNumber !== -1) {
+      if (this.TrackNumber !== -1) {
         /*
         ** If we have not passed the per cell process point we need
         ** to deal with it.

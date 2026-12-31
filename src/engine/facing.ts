@@ -51,9 +51,6 @@ export const Rotation16 = (facing: DirType): number => (facing << 28) >> 28
 /** The nearest of 8 facings. */
 export const Dir_Facing = (facing: DirType): FacingType => ((facing + 0x10) & 0xFF) >> 5
 
-/** The facing of 8 that a direction has reached, not the nearest: 0 to 31 give 0. */
-export const Dir_To_8 = (facing: DirType): FacingType => (facing & 0xFF) >> 5
-
 export const Facing_Dir = (facing: FacingType): DirType => (facing << 5) & 0xFF
 
 /**

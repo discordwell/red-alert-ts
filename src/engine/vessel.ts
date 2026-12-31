@@ -574,11 +574,7 @@ export class VesselClass extends DriveClass {
       */
       case RADIO_IM_IN:
         if (this.Vessel_Type() !== VESSEL_CARRIER) {
-          if (this.Cargo.How_Many() === Class.Max_Passengers()) {
-            this.LST_Close_Door()
-          } else {
-            this.DoorShutCountDown.Set(TICKS_PER_SECOND)
-          }
+          this.DoorShutCountDown.Set(TICKS_PER_SECOND)
         }
         return RADIO_ATTACH
 

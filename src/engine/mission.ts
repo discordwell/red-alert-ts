@@ -86,10 +86,6 @@ export class MissionClass extends ObjectClass {
     this.MissionQueue = MISSION_NONE
   }
 
-  override Get_Mission(): number {
-    return this.Mission === MISSION_NONE ? this.MissionQueue : this.Mission
-  }
-
   override AI(): void {
     super.AI()
     if (!this.IsActive) return

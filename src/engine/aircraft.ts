@@ -19,7 +19,7 @@
 // Translated to TypeScript and changed: AIRCRAFT.CPP and its header.
 
 import {
-  ACTION_ATTACK, ACTION_ENTER, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SELECT, ACTION_SELF, AIRCRAFT_BADGER, AIRCRAFT_TRANSPORT, ANIM_FBALL1,
+  ACTION_ENTER, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SELECT, ACTION_SELF, AIRCRAFT_BADGER, AIRCRAFT_TRANSPORT, ANIM_FBALL1,
   CELL_LEPTON_W, CHECK_CROSSWIND, CHECK_DOWNWIND, CHECK_STACK, CLOAKED, DIR_E, DIR_N, DIR_NE, FACING_COUNT, FACING_E, FACING_N, FACING_NE, FACING_NW, FACING_S, FACING_SE,
   FACING_SW, FACING_W, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_FACING, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL, ICON_LEPTON_W,
   INFANTRY_CHAN, INFANTRY_DELPHI, INFANTRY_E1, INFANTRY_EINSTEIN, INFANTRY_GENERAL, INFANTRY_TANYA, LAYER_GROUND, LAYER_TOP, MAP_CELL_W, MARK_CHANGE_REDRAW, MARK_DOWN,
@@ -28,7 +28,7 @@ import {
   RADIO_PREPARED, RADIO_ROGER, RADIO_RUN_AWAY, RADIO_STATIC, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNTETHER, RADIO_YEA_NOW_WHAT, REFRESH_EOL, RESULT_DESTROYED, RESULT_NONE,
   RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_VESSEL, SPEED_FOOT, SPEED_TRACK, STATE_ATTACKED, STRUCT_HELIPAD, STRUCT_REPAIR, TARGET_NONE, THREAT_NORMAL,
   THREAT_TIBERIUM, TICKS_PER_SECOND, VESSEL_CARRIER, VOC_ACKNOWL, VOC_AFFIRM, VOC_AWAIT, VOC_CHUTE1, VOC_REPORT, VOC_VEHIC, VOC_YESSIR, WARHEAD_AP, WAYPT_REINF,
-  Adjacent_Cell, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List_Rect, Dir_To_16, Dir_To_32, Dir_To_8, Direction, Distance, Facing_Dir, Int_Over_Fixed,
+  Adjacent_Cell, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List_Rect, Dir_To_16, Dir_To_32, Direction, Distance, Facing_Dir, Int_Over_Fixed,
   Int_Times_Fixed, Lepton_To_Pixel, Percent_Chance, Pixel_To_Lepton, Random_Pick, Sim_Random_Pick, Union, fixed,
   As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Target_Coordinate, As_Techno, As_Vessel, Is_Target_Building, Is_Target_Cell, Is_Target_Object, Is_Target_Vessel,
   Queue_Mission_Target_Missiontype_Target_Target, Sound_Effect_Coordinate, Sound_Effect, Target_Legal,
@@ -232,22 +232,8 @@ export class AircraftClass extends FootClass {
     const facing = this.SecondaryFacing.Current()
     let shapenum = 0
 
-    switch (Class.Rotation) {
-      case 32:
-        shapenum = TechnoClass.BodyShape[Dir_To_32(facing)]!
-        break
-
-      case 16:
-        shapenum = TechnoClass.BodyShape[Dir_To_16(facing) * 2]! >> 1
-        break
-
-      case 8:
-        shapenum = TechnoClass.BodyShape[Dir_To_8(facing) * 4]! >> 2
-        break
-
-      default:
-        break
-    }
+    if (Class.Rotation === 32) shapenum = TechnoClass.BodyShape[Dir_To_32(facing)]!
+    else shapenum = TechnoClass.BodyShape[Dir_To_16(facing) * 2]! >> 1 // 16, the only other number that a type has
 
     /*
     **	If there is a door on this aircraft (Chinook), then adjust the
@@ -326,13 +312,8 @@ export class AircraftClass extends FootClass {
             case FIRE_FACING:
               // Catch the case where it is tightly circling the target. In that case, increase the delay so that it has a chance to fly away
               // and break the circle cycle.
-              if (this.In_Range_Target_Int(this.TarCom, 0) || this.Passenger) {
-                return TICKS_PER_SECOND * 2
-              }
-              if (!this.PrimaryFacing.Is_Rotating() && Target_Legal(this.TarCom)) {
-                this.PrimaryFacing.Set_Desired(this.Direction_Target(this.TarCom))
-              }
-              break
+              // (The C++ asks for the range too. Can_Fire has, or it would say something else.)
+              return TICKS_PER_SECOND * 2
 
             case FIRE_AMMO:
               this.Status = REGROUP
@@ -1230,10 +1211,6 @@ export class AircraftClass extends FootClass {
       action = ACTION_NONE
     }
 
-    if (action === ACTION_ATTACK && Class.PrimaryWeapon === null) {
-      action = ACTION_NONE
-    }
-
     if (
       House.IsPlayerControl &&
       House.Is_Ally_Object(target) &&
@@ -1279,10 +1256,6 @@ export class AircraftClass extends FootClass {
 
     if (action === ACTION_MOVE && Session.Type === GAME_NORMAL && !Map.Array[cell]!.IsVisible) {
       action = ACTION_NOMOVE
-    }
-
-    if (action === ACTION_ATTACK && Class.PrimaryWeapon === null) {
-      action = ACTION_NONE
     }
 
     if (Class.IsFixedWing && action === ACTION_MOVE) {
@@ -1529,11 +1502,7 @@ export class AircraftClass extends FootClass {
         }
         if (Class.IsFixedWing) {
           this.Assign_Destination(this.Good_LZ())
-          if (!Target_Legal(this.NavCom)) {
-            this.Assign_Mission(MISSION_RETREAT)
-          } else {
-            this.Assign_Mission(MISSION_MOVE)
-          }
+          this.Assign_Mission(MISSION_MOVE)
         } else {
           this.Scatter(0, true)
         }
@@ -1565,10 +1534,6 @@ export class AircraftClass extends FootClass {
 
       // This message is sent by the passenger when it determines that it has entered the transport.
       case RADIO_IM_IN:
-        if (this.Cargo.How_Many() === Class.Max_Passengers()) {
-          this.Door.Close_Door(5, 4)
-        }
-
         // If a civilian has entered the transport, then the transport will immediately fly off the map.
         if (_Counts_As_Civ_Evac(from)) {
           this.Assign_Mission(MISSION_RETREAT)
@@ -1588,23 +1553,18 @@ export class AircraftClass extends FootClass {
               const cell = { Value: 0 }
               this.Desired_Load_Dir(from, cell)
 
-              // If no adjacent free cells are detected, then passenger loading cannot occur. Break radio contact. (Desired_Load_Dir then
-              // leaves the last cell that it tried, not 0, so the C++ sends the passenger there.)
-              if (cell.Value === 0) {
-                this.Transmit_Message_Radiomessagetype_Radio(RADIO_OVER_OUT, from)
-              } else {
-                param.Value = As_Target_Cell(cell.Value)
+              // (The C++ breaks off when there is no free cell beside it. But Desired_Load_Dir always names one, at worst the last that it tried.)
+              param.Value = As_Target_Cell(cell.Value)
 
-                // Tell the potential passenger where it should go. If the passenger is already at the staging location, then tell it to move onto
-                // the transport directly.
-                if (this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_MOVE_HERE, param, from) === RADIO_YEA_NOW_WHAT) {
-                  param.Value = this.As_Target()
-                  this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_TETHER)
-                  if (this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_MOVE_HERE, param, from) !== RADIO_ROGER) {
-                    this.Transmit_Message_Radiomessagetype_Radio(RADIO_OVER_OUT, from)
-                  } else {
-                    this.Contact_With_Whom()!.Unselect()
-                  }
+              // Tell the potential passenger where it should go. If the passenger is already at the staging location, then tell it to move onto
+              // the transport directly.
+              if (this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_MOVE_HERE, param, from) === RADIO_YEA_NOW_WHAT) {
+                param.Value = this.As_Target()
+                this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_TETHER)
+                if (this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_MOVE_HERE, param, from) !== RADIO_ROGER) {
+                  this.Transmit_Message_Radiomessagetype_Radio(RADIO_OVER_OUT, from)
+                } else {
+                  this.Contact_With_Whom()!.Unselect()
                 }
               }
             }
@@ -1815,17 +1775,7 @@ export class AircraftClass extends FootClass {
   /** The number of passengers of a transport, or how much ammunition is left. */
   override Pip_Count(): number {
     const Class = AircraftTypes.Raw_Ptr(this.Class)
-    let retval = 0
-
-    if (Class.Max_Passengers() > 0) {
-      retval = this.Cargo.How_Many()
-    } else {
-      if (this.Ammo !== 0) {
-        retval = Int_Times_Fixed(Class.Max_Pips(), fixed(this.Ammo, Class.MaxAmmo))
-        if (retval === 0) retval = 1
-      }
-    }
-    return retval
+    return this.Ammo === 0 ? 0 : Math.max(Int_Times_Fixed(Class.Max_Pips(), fixed(this.Ammo, Class.MaxAmmo)), 1)
   }
 
   /** Flies to a building or a carrier for rearming or repair. Once contact is established, the ground controller commands the aircraft. */
@@ -1986,7 +1936,6 @@ export class AircraftClass extends FootClass {
               break
 
             case RADIO_ATTACH:
-              if (this.Contact_With_Whom()!.What_Am_I() !== RTTI_VESSEL) this.Limbo()
               this.Contact_With_Whom()!.Cargo.Attach(this)
               break
 
@@ -2291,37 +2240,23 @@ export class AircraftClass extends FootClass {
 
       // Make adjustments for altitude by moving from one layer to another as necessary.
       if (layer !== this.In_Which_Layer()) {
-        // When the aircraft is about to enter the ground layer, perform on last check to see if it is legal to enter that location. If not, then
-        // start the take off process. Let the normal logic handle this change of plans.
-        let ok = true
-        if (this.In_Which_Layer() === LAYER_GROUND && !this.IsTakingOff && !Class.IsFixedWing) {
-          if (!this.Is_LZ_Clear(As_Target_Cell(Coord_Cell(this.Coord)))) {
-            this.IsTakingOff = true
-            this.Mark(MARK_UP)
-            this.Height += Pixel_To_Lepton(1)
-            this.Mark(MARK_DOWN)
-            ok = false
-          }
-        }
+        // The C++ asks here once more whether the place is free, and always hears that it is: Cell_Object() finds this aircraft itself.
+        Map.Remove(this, layer)
+        Map.Submit(this, this.In_Which_Layer())
 
-        if (ok) {
-          Map.Remove(this, layer)
-          Map.Submit(this, this.In_Which_Layer())
+        // When the aircraft is close to the ground, it should exist as a ground object. This aspect is controlled by the Place_Down and Pick_Up
+        // functions.
+        if (this.In_Which_Layer() === LAYER_GROUND) {
+          this.Assign_Destination(TARGET_NONE)
+          this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_TETHER)
+          this.Look()
+        } else {
+          this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_UNTETHER)
 
-          // When the aircraft is close to the ground, it should exist as a ground object. This aspect is controlled by the Place_Down and Pick_Up
-          // functions.
-          if (this.In_Which_Layer() === LAYER_GROUND) {
-            this.Assign_Destination(TARGET_NONE)
-            this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_TETHER)
-            this.Look()
-          } else {
-            this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_UNTETHER)
-
-            // If the navigation computer is not attached to the object this aircraft is in radio contact with, then assume that radio contact is
-            // now superfluous. Break radio contact.
-            if (this.In_Radio_Contact() && Target_Legal(this.NavCom) && this.NavCom !== this.Contact_With_Whom()!.As_Target()) {
-              this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
-            }
+          // If the navigation computer is not attached to the object this aircraft is in radio contact with, then assume that radio contact is
+          // now superfluous. Break radio contact.
+          if (this.In_Radio_Contact() && Target_Legal(this.NavCom) && this.NavCom !== this.Contact_With_Whom()!.As_Target()) {
+            this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
           }
         }
       }
@@ -2406,10 +2341,6 @@ export class AircraftClass extends FootClass {
         this.Mark(MARK_CHANGE_REDRAW)
       }
     }
-  }
-
-  override Per_Cell_Process(why: number): void {
-    super.Per_Cell_Process(why)
   }
 
   override Assign_Destination(dest: number): void {

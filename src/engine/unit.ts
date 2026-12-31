@@ -20,8 +20,8 @@
 // UnitClass::Write_INI is not here: only the scenario editor writes missions.
 
 import {
-  ACTION_ATTACK, ACTION_CAPTURE, ACTION_ENTER, ACTION_HARVEST, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_NO_DEPLOY, ACTION_NO_ENTER,
-  ACTION_SABOTAGE, ACTION_SELECT, ACTION_SELF, ANIM_CORPSE1, ANIM_MINE_EXP1, ANIM_NAPALM3, ANIM_NONE, ANIM_SMOKE_M, CELL_LEPTON_W, CLOAKED, DIFF_HARD,
+  ACTION_ENTER, ACTION_HARVEST, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_NO_DEPLOY, ACTION_NO_ENTER,
+  ACTION_SELF, ANIM_CORPSE1, ANIM_MINE_EXP1, ANIM_NAPALM3, ANIM_NONE, ANIM_SMOKE_M, CELL_LEPTON_W, CLOAKED, DIFF_HARD,
   DIR_N, DIR_NE, DIR_NW, DIR_S, DIR_SE, DIR_SW, DIR_W, FACING_COUNT, FACING_N, FACING_NONE, FACING_NW, FACING_S, FACING_SE, FACING_SW,
   FIRE_CLOAKED, FIRE_FACING, FIRE_MOVING, FIRE_OK, FIRE_ROTATING, GAME_NORMAL, GRAYFADETIME, HOUSE_BAD, HOUSE_NONE, HOUSE_UKRAINE, HOUSE_USSR,
   ICON_PIXEL_W, INFANTRY_C1, INFANTRY_E1, INFANTRY_SPY, LAND_RIVER, LAND_ROCK, LAND_TIBERIUM, LAND_WATER, MAP_CELL_TOTAL, MAP_CELL_W,
@@ -39,7 +39,7 @@ import {
   Adjacent_Cell, Adjacent_Coord, AnimClass, As_Building, As_Target_Cell, As_Target_Coordinate, As_Techno, BuildingClass, BuildingTypeClass,
   BuildingTypes, BulletClass, CCINIClass, CDTimerClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Add, Coord_Cell, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect,
   Dir_Facing, Dir_To_32, DriveClass, FacingClass, Facing_Dir, Find_Or_Make, FootClass, Frame, G, Ground, HouseClass, HouseTypeClass,
-  HouseTypes, Houses, Infantry, InfantryClass, InfantryTypes, Int_Times_Fixed, Map, MissionClass, MissionControl, ObjectClass, Options, OverlayClass,
+  HouseTypes, Houses, Infantry, InfantryClass, InfantryTypes, Int_Times_Fixed, Map, MissionClass, MissionControl, ObjectClass, OverlayClass,
   OverlayTypeClass, Percent_Chance, RadioClass, Random_Pick, Rule, Scen, Session, Shake_The_Screen, SmudgeTypeClass, Sound_Effect_Coordinate, Speak,
   Target_Legal, Teams, TechnoClass, TriggerTypeClass, Triggers, Union, UnitTypeClass, UnitTypes, Units, Unselect_All, Untranslated, VesselClass, VesselTypes,
   Wide_Area_Damage, XYP_Coord, XY_Cell, fixed, type Ref, type CCPtr,
@@ -213,7 +213,6 @@ export class UnitClass extends DriveClass {
     House_Of(this).Tracking_Add(this)
     this.Ammo = Class.MaxAmmo
     this.IsCloakable = Class.IsCloakable
-    if (Class.IsAnimating) this.Stage.Set_Rate(Options.Normalize_Delay(3))
 
     /*
     **	For two shooters, clear out the second shot flag -- it will be set the first time
@@ -375,10 +374,6 @@ export class UnitClass extends DriveClass {
     } else {
       this.IsRotating = false
       if (Class.IsTurretEquipped) {
-        if (this.IsTurretLockedDown) {
-          this.SecondaryFacing.Set_Desired(this.PrimaryFacing.Current())
-        }
-
         if (this.SecondaryFacing.Is_Rotating()) {
           this.Mark(MARK_CHANGE_REDRAW)
           if (this.SecondaryFacing.Rotation_Adjust(Class.ROT + 1)) {
@@ -393,7 +388,7 @@ export class UnitClass extends DriveClass {
             this.IsRotating = this.SecondaryFacing.Is_Rotating()
           }
         } else {
-          if (!this.IsTurretLockedDown && !Target_Legal(this.TarCom)) {
+          if (!Target_Legal(this.TarCom)) {
             if (!Target_Legal(this.NavCom)) {
               this.SecondaryFacing.Set_Desired(this.PrimaryFacing.Current())
             } else {
@@ -456,7 +451,7 @@ export class UnitClass extends DriveClass {
           break
 
         case FIRE_FACING:
-          if (Class.IsLockTurret || Class.Type === UNIT_DEMOTRUCK) {
+          if (Class.Type === UNIT_DEMOTRUCK) {
             if (!Target_Legal(this.NavCom) && !this.IsDriving) {
               this.PrimaryFacing.Set_Desired(this.Direction_Target(this.TarCom))
               this.SecondaryFacing.Set_Desired(this.PrimaryFacing.Desired())
@@ -524,9 +519,6 @@ export class UnitClass extends DriveClass {
       **	entered the transport.
       */
       case RADIO_IM_IN:
-        if (this.Cargo.How_Many() === Class.Max_Passengers()) {
-          this.APC_Close_Door()
-        }
         return RADIO_ATTACH
 
       /*
@@ -597,16 +589,8 @@ export class UnitClass extends DriveClass {
                 **	transport doors. Close the doors if the transport is or needs
                 **	to rotate.
                 */
-                if (Class.Type === UNIT_APC || Class.Type === UNIT_PHASE) {
-                  if (this.IsRotating) {
-                    if (!this.Door.Is_Door_Closed()) {
-                      this.APC_Close_Door()
-                    }
-                  } else {
-                    if (!this.Door.Is_Door_Open()) {
-                      this.APC_Open_Door()
-                    }
-                  }
+                if ((Class.Type === UNIT_APC || Class.Type === UNIT_PHASE) && !this.Door.Is_Door_Open()) {
+                  this.APC_Open_Door()
                 }
 
                 /*
@@ -860,23 +844,6 @@ export class UnitClass extends DriveClass {
   }
 
   override Active_Click_With_Actiontype_Object(action: number, object: ObjectClass | null): void {
-    if (action !== this.What_Action_Object(object)) {
-      action = this.What_Action_Object(object)
-      switch (action) {
-        case ACTION_SABOTAGE:
-        case ACTION_CAPTURE:
-          action = ACTION_ATTACK
-          break
-
-        case ACTION_ENTER:
-          action = ACTION_MOVE
-          break
-
-        default:
-          break
-      }
-    }
-
     /*
     **	Short circuit out if trying to tell a unit to "nomove" to itself. This bypass of the
     **	normal active click with logic prevents any disturbance to the vehicle's state. Without
@@ -936,16 +903,12 @@ export class UnitClass extends DriveClass {
             return
           }
         } else {
-          if (this.IsALoaner && Class.Max_Passengers() > 0 && this.Cargo.Is_Something_Attached() && this.Team === -1) {
+          if (Class.Type === UNIT_MAD && this.Mission === MISSION_UNLOAD) {
             order = MISSION_UNLOAD
           } else {
-            if (Class.Type === UNIT_MAD && this.Mission === MISSION_UNLOAD) {
-              order = MISSION_UNLOAD
-            } else {
-              order = MISSION_GUARD
-              this.Assign_Target(TARGET_NONE)
-              this.Assign_Destination(TARGET_NONE)
-            }
+            order = MISSION_GUARD
+            this.Assign_Target(TARGET_NONE)
+            this.Assign_Destination(TARGET_NONE)
           }
         }
       } else {
@@ -1129,17 +1092,7 @@ export class UnitClass extends DriveClass {
       if (this.IsTethered && whom !== null) {
         if (whom.What_Am_I() === RTTI_BUILDING && this.Mission === MISSION_ENTER) {
           if (whom === Map.Array[cell - MAP_CELL_W]!.Cell_Building()) {
-            switch (this.Transmit_Message_Radiomessagetype_Radio(RADIO_IM_IN, whom)) {
-              case RADIO_ROGER:
-                break
-
-              case RADIO_ATTACH:
-                break
-
-              default:
-                this.Scatter(0, true)
-                break
-            }
+            if (this.Transmit_Message_Radiomessagetype_Radio(RADIO_IM_IN, whom) !== RADIO_ROGER) this.Scatter(0, true)
           }
         }
       }
@@ -1418,10 +1371,6 @@ export class UnitClass extends DriveClass {
           }
         } else {
           shapenum = TechnoClass.BodyShape[facing]!
-
-          if (Class.IsAnimating) {
-            shapenum = this.Stage.Fetch_Stage()
-          }
 
           /*
           **	Door opening and closing animation must be handled carefully. There are only
@@ -1983,20 +1932,10 @@ export class UnitClass extends DriveClass {
           **	searching for Tiberium.
           */
           if (!Target_Legal(this.NavCom)) {
-            /*
-            **	If the archive target is legal, then head there since it is presumed
-            **	that the archive target points to the last place it harvested at. This might
-            **	solve the case where the harvester gets stuck and can't find Tiberium just because
-            **	it is greater than 32 squares away.
-            */
-            if (Target_Legal(this.ArchiveTarget)) {
-              this.Assign_Destination(this.ArchiveTarget)
-            } else {
-              this.Status = GOINGTOIDLE
-              this.IsUseless = true
-              House.IsTiberiumShort = true
-              return TICKS_PER_SECOND * 7
-            }
+            this.Status = GOINGTOIDLE
+            this.IsUseless = true
+            House.IsTiberiumShort = true
+            return TICKS_PER_SECOND * 7
           } else {
             this.IsUseless = false
           }
@@ -2400,18 +2339,6 @@ export class UnitClass extends DriveClass {
     }
 
     /*
-    **	If the unit doesn't have a weapon, but can crush the object, then consider
-    **	the object as a movable location.
-    */
-    if (action === ACTION_ATTACK && !this.Can_Player_Fire()) {
-      if (Class.IsCrusher && object.Class_Of().IsCrushable) {
-        action = ACTION_MOVE
-      } else {
-        action = ACTION_SELECT
-      }
-    }
-
-    /*
     **	Don't allow special deploy action unless there is something to deploy.
     */
     if (action === ACTION_SELF) {
@@ -2469,16 +2396,6 @@ export class UnitClass extends DriveClass {
     if (House.IsPlayerControl && object.Is_Techno() && House_Of(object as TechnoClass).Is_Ally_Object(this)) {
       if (object.What_Am_I() === RTTI_BUILDING && this.Transmit_Message_Radiomessagetype_Radio(RADIO_CAN_LOAD, object as TechnoClass) === RADIO_ROGER) {
         action = ACTION_ENTER
-      }
-    }
-
-    /*
-    **	Special return to friendly repair factory action.
-    */
-    if (House.IsPlayerControl && action === ACTION_SELECT && object.What_Am_I() === RTTI_BUILDING) {
-      const building = object as BuildingClass
-      if (Struct_Of(building) === STRUCT_REPAIR && this.Transmit_Message_Radiomessagetype_Radio(RADIO_CAN_LOAD, building) === RADIO_ROGER && !building.In_Radio_Contact() && !building.Cargo.Is_Something_Attached()) {
-        action = ACTION_MOVE
       }
     }
 
@@ -2652,17 +2569,8 @@ export class UnitClass extends DriveClass {
   override Pip_Count(): number {
     const Class = this.Class_Of()
 
-    if (Class.Max_Passengers() > 0) {
-      return this.Cargo.How_Many()
-    }
-
     if (Class.Type === UNIT_MINELAYER) {
-      let retval = 0
-      if (this.Ammo > 0) {
-        retval = Int_Times_Fixed(Class.Max_Pips(), fixed(this.Ammo, Class.MaxAmmo))
-        if (retval === 0) retval = 1
-      }
-      return retval
+      return this.Ammo > 0 ? Math.max(Int_Times_Fixed(Class.Max_Pips(), fixed(this.Ammo, Class.MaxAmmo)), 1) : 0
     }
 
     if (Class.Type === UNIT_HARVESTER) {
@@ -2779,9 +2687,6 @@ export class UnitClass extends DriveClass {
   override Fire_At(target: number, which = 0): BulletClass | null {
     const Class = this.Class_Of()
     let bullet: BulletClass | null = null
-    const weap = which === 0 ? Class.PrimaryWeapon : Class.SecondaryWeapon
-    if (weap === null) return null
-
     if (this.Can_Fire(target, which) === FIRE_OK) {
       bullet = super.Fire_At(target, which)
 

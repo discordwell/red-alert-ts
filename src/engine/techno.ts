@@ -21,21 +21,21 @@
 import {
   ACTION_ATTACK, ACTION_GUARD_AREA, ACTION_MOVE, ACTION_NOMOVE, ACTION_NONE, ACTION_SELECT, ACTION_SELF, ACTION_TOGGLE_SELECT,
   ANIM_GUN_N, ANIM_NONE, ANIM_SAM_N, ARMOR_ALUMINUM, ARMOR_NONE, ARMOR_STEEL, ARMOR_WOOD, CLOAKED, CLOAKING, DIR_E, DIR_N, DIR_W,
-  FACING_NONE, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL, GRAYFADETIME,
+  FACING_NONE, FIRE_AMMO, FIRE_CANT, FIRE_CLOAKED, FIRE_ILLEGAL, FIRE_OK, FIRE_RANGE, FIRE_REARM, GAME_NORMAL,
   HOUSE_NEUTRAL, HOUSE_NONE, INFANTRY_C1, INFANTRY_C7, INFANTRY_C9, INFANTRY_E1, INFANTRY_MECHANIC, INFANTRY_NONE, INFANTRY_SPY, INFANTRY_TANYA,
-  KN_RMOUSE, LAND_WATER, LAYER_GROUND, MAP_CELL_TOTAL, MARK_CHANGE, MARK_CHANGE_REDRAW,
+  LAND_WATER, LAYER_GROUND, MAP_CELL_TOTAL, MARK_CHANGE, MARK_CHANGE_REDRAW,
   MISSION_AMBUSH, MISSION_ATTACK, MISSION_GUARD_AREA, MISSION_HUNT, MISSION_MOVE, MISSION_NONE, MISSION_QMOVE, MISSION_RESCUE,
   MOVE_CLOAK, MZONE_NORMAL, MZONE_WATER, OVERLAY_FLAG_SPOT, OVERLAY_NONE, PCP_END,
-  RADIO_ALL_DONE, RADIO_ATTACK_THIS, RADIO_BACKUP_NOW, RADIO_CANT, RADIO_CAN_LOAD, RADIO_HOLD_STILL, RADIO_NEGATIVE, RADIO_OVER_OUT, RADIO_REDRAW, RADIO_RELOAD, RADIO_REPAIR, RADIO_ROGER, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNLOADED, RADIO_UNTETHER,
+  RADIO_ALL_DONE, RADIO_BACKUP_NOW, RADIO_CANT, RADIO_CAN_LOAD, RADIO_HOLD_STILL, RADIO_NEGATIVE, RADIO_OVER_OUT, RADIO_REDRAW, RADIO_RELOAD, RADIO_REPAIR, RADIO_ROGER, RADIO_TETHER, RADIO_UNLOAD, RADIO_UNLOADED, RADIO_UNTETHER,
   RESULT_DESTROYED, RESULT_NONE,
   RTTI_AIRCRAFT, RTTI_BUILDING, RTTI_INFANTRY, RTTI_NONE, RTTI_TERRAIN, RTTI_UNIT, RTTI_VESSEL,
   SPC_CHRONO2, SPC_NONE, SPEED_FLOAT, SPEED_TRACK, SPEED_WINGED,
   STRUCT_APMINE, STRUCT_AVMINE, STRUCT_BARREL, STRUCT_BARREL3, STRUCT_SAM, STRUCT_SHIP_YARD, STRUCT_SUB_PEN,
   TARGET_NONE, TEVENT_ATTACKED, TEVENT_DESTROYED, TEVENT_DISCOVERED, TEVENT_PLAYER_ENTERED,
-  THREAT_AIR, THREAT_AREA, THREAT_BASE_DEFENSE, THREAT_BOATS, THREAT_BUILDINGS, THREAT_CAPTURE, THREAT_CIVILIANS, THREAT_FACTORIES, THREAT_FAKES, THREAT_INFANTRY, THREAT_NORMAL, THREAT_POWER, THREAT_RANGE, THREAT_TIBERIUM, THREAT_VEHICLES,
+  THREAT_AIR, THREAT_AREA, THREAT_BASE_DEFENSE, THREAT_BOATS, THREAT_BUILDINGS, THREAT_CAPTURE, THREAT_FACTORIES, THREAT_FAKES, THREAT_INFANTRY, THREAT_NORMAL, THREAT_POWER, THREAT_RANGE, THREAT_TIBERIUM, THREAT_VEHICLES,
   TICKS_PER_MINUTE, UNCLOAKED, UNCLOAKING, UNIT_MINELAYER, UNIT_MRJ, VESSEL_MISSILESUB, VESSEL_SS,
   VISUAL_DARKEN, VISUAL_HIDDEN, VISUAL_INDISTINCT, VISUAL_NORMAL, VISUAL_RIPPLE, VISUAL_SHADOWY, VOC_IRON1, VOC_SUBSHOW, WARHEAD_HE, ZONE_NONE,
-  Aircraft, AnimClass, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Buildings, BulletClass, CDTimerClass, CargoClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Cell, Coord_Move, CrewClass, CurrentObject, Dir_Facing, Direction, DisplayClass, Distance, DoorClass, FacingClass, Fixed_Over_Int, Fixed_Times, FlasherClass, Frame, G, HouseClass, HouseTypes, Houses, ICON_LEPTON_W, Infantry, Int_Times_Fixed, Inverse, Is_Target_Aircraft, Is_Target_Cell, Is_Target_Object, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, OverlayTypeClass, Percent_Chance, Queue_Mission_Target_Missiontype_Target_Target, Queue_Mission_Target_Missiontype_Target_Target_Speedtype_Mphtype, RadioClass, Random_Pick, Rule, Scen, Session, Sound_Effect_Coordinate, StageClass, Target_Legal, TeamClass, TeamTypes, Teams, Triggers, Units, Untranslated, Wide_Area_Damage, XY_Cell, _1_2, _3_4, fixed,
+  Aircraft, AnimClass, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Buildings, BulletClass, CDTimerClass, CargoClass, Cell_Coord, Cell_X, Cell_Y, Combat_Anim, Coord_Cell, Coord_Move, CrewClass, CurrentObject, Dir_Facing, Direction, DisplayClass, Distance, DoorClass, FacingClass, Fixed_Over_Int, Fixed_Times, FlasherClass, Frame, G, HouseClass, HouseTypes, Houses, ICON_LEPTON_W, Infantry, Int_Times_Fixed, Inverse, Is_Target_Aircraft, Is_Target_Cell, Is_Target_Object, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, OverlayTypeClass, Percent_Chance, Queue_Mission_Target_Missiontype_Target_Target, Queue_Mission_Target_Missiontype_Target_Target_Speedtype_Mphtype, RadioClass, Random_Pick, Rule, Session, Sound_Effect_Coordinate, StageClass, Target_Legal, TeamClass, TeamTypes, Teams, Triggers, Units, Untranslated, Wide_Area_Damage, XY_Cell, _1_2, _3_4, fixed,
   type AircraftTypeClass, type BuildingClass, type BuildingTypeClass, type CCPtr, type FootClass, type InfantryTypeClass, type ObjectClass, type Ref, type TechnoTypeClass, type UnitClass, type UnitTypeClass, type VesselTypeClass,
 } from './all.ts'
 
@@ -440,17 +440,6 @@ export abstract class TechnoClass extends RadioClass {
   override Receive_Message(from: RadioClass | null, message: number, param: Ref<number>): number {
     switch (message) {
       /*
-      **	Just received instructions to attack the specified target.
-      */
-      case RADIO_ATTACK_THIS:
-        if (this.Techno_Type_Class().PrimaryWeapon !== null) {
-          this.Assign_Target(param.Value)
-          this.Assign_Mission(MISSION_ATTACK)
-          return RADIO_ROGER
-        }
-        break
-
-      /*
       **	Establish a tethered connection to the object in radio contact.
       */
       case RADIO_TETHER:
@@ -766,7 +755,6 @@ export abstract class TechnoClass extends RadioClass {
     /*
     **	If only allowed to attack civilians, then eliminate all other types.
     */
-    if (method & THREAT_CIVILIANS && object.Owner() !== HOUSE_NEUTRAL) return false
 
     /*
     **	If the scan is limited to capturable buildings only, then bail if the examined
@@ -1052,11 +1040,10 @@ export abstract class TechnoClass extends RadioClass {
     **	qualify with this mask, then we KNOW that it shouldn't be considered.
     */
     let mask = 0
-    if (method & THREAT_CIVILIANS) mask |= (1 << RTTI_BUILDING) | (1 << RTTI_INFANTRY) | (1 << RTTI_UNIT)
     if (method & THREAT_AIR) mask |= 1 << RTTI_AIRCRAFT
     if (method & THREAT_CAPTURE) mask |= 1 << RTTI_BUILDING
-    if (method & (THREAT_CIVILIANS | THREAT_BUILDINGS | THREAT_FACTORIES | THREAT_POWER | THREAT_FAKES | THREAT_BASE_DEFENSE | THREAT_TIBERIUM)) mask |= 1 << RTTI_BUILDING
-    if (method & (THREAT_CIVILIANS | THREAT_INFANTRY | THREAT_BASE_DEFENSE)) mask |= 1 << RTTI_INFANTRY
+    if (method & (THREAT_BUILDINGS | THREAT_FACTORIES | THREAT_POWER | THREAT_FAKES | THREAT_BASE_DEFENSE | THREAT_TIBERIUM)) mask |= 1 << RTTI_BUILDING
+    if (method & (THREAT_INFANTRY | THREAT_BASE_DEFENSE)) mask |= 1 << RTTI_INFANTRY
     if (method & THREAT_VEHICLES) mask |= 1 << RTTI_UNIT
     if (method & THREAT_BASE_DEFENSE) mask |= 1 << RTTI_BUILDING
     if (method & THREAT_BOATS) mask |= 1 << RTTI_VESSEL
@@ -2105,22 +2092,6 @@ export abstract class TechnoClass extends RadioClass {
           const radius = Int_Times_Fixed(strength, Rule.ExplosionSpread)
           Wide_Area_Damage(this.Center_Coord(), radius, strength, source, wh)
         }
-
-        /*
-        **	The unit was waiting for the player to say where the chronosphere shall send it.
-        */
-        const house = Houses.Raw_Ptr(this.House)
-        if (this === As_Object(house.UnitToTeleport)) {
-          house.UnitToTeleport = 0
-          if (!Scen.IsFadingColor) {
-            Scen.IsFadingBW = false
-            Scen.IsFadingColor = true
-            Scen.FadeTimer.Set(GRAYFADETIME)
-          }
-          if (Map.IsTargettingMode === SPC_CHRONO2) {
-            Map.AI({ Value: KN_RMOUSE }, 0, 0)
-          }
-        }
         break
       }
 
@@ -2727,12 +2698,6 @@ export abstract class TechnoClass extends RadioClass {
     */
     const primaryweapon = ttype.PrimaryWeapon!
     if (primaryweapon.WarheadPtr !== null && primaryweapon.WarheadPtr.Modifier[source.Techno_Type_Class().Armor] === 0) return false
-
-    /*
-    **	One can never retaliate against a dog because of their peculiar nature of attacking.
-    **	Dogs must be attacked using normal target processing.
-    */
-    if (source.What_Am_I() === RTTI_INFANTRY && (source.Techno_Type_Class() as InfantryTypeClass).IsDog) return false
 
     /*
     **	Don't allow retaliation if it isn't equipped with a weapon that can deal with the threat.
