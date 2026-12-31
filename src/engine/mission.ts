@@ -92,6 +92,7 @@ export class MissionClass extends ObjectClass {
 
   override AI(): void {
     super.AI()
+    if (!this.IsActive) return
 
     /*
     **	If this is the kind of object that is "paralyzed with fear" while it is above

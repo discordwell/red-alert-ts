@@ -513,6 +513,18 @@ index 07d4b94..205b183 100644
   {
   {{185,123},{ -1, -1},{ -1, -1}},
   {{173,112},{ -1, -1},{ -1, -1}},
+diff --git a/RA/mission.cpp b/RA/mission.cpp
+index 8920327..ba6961b 100644
+--- a/RA/mission.cpp
++++ b/RA/mission.cpp
+@@ -215,6 +215,7 @@ void MissionClass::AI(void)
+ 	assert(IsActive);
+ 
+ 	ObjectClass::AI();
++	if (!IsActive) return;
+ 
+ 	/*
+ 	**	If this is the kind of object that is "paralyzed with fear" while it is above
 diff --git a/RA/msgbox.cpp b/RA/msgbox.cpp
 index 729e0c6..7df45b6 100644
 --- a/RA/msgbox.cpp
@@ -534,6 +546,18 @@ index 729e0c6..7df45b6 100644
  #ifndef WIN32
  	int	preservex,preservey,preservew,preserveh;
  #endif
+diff --git a/RA/object.cpp b/RA/object.cpp
+index c532883..10658d6 100644
+--- a/RA/object.cpp
++++ b/RA/object.cpp
+@@ -242,6 +242,7 @@ void ObjectClass::AI(void)
+ 			Height = 0;
+ 			IsFalling = false;
+ 			Per_Cell_Process(PCP_END);
++			if (!IsActive) return;	// a trigger of the cell destroyed it
+ 
+ 			Shorten_Attached_Anims(this);
+ 		}
 diff --git a/RA/random.cpp b/RA/random.cpp
 index 7020a62..4b928b0 100644
 --- a/RA/random.cpp

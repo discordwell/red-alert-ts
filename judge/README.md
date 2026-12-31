@@ -140,6 +140,7 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   none. The patch leaves that member out, as the original does with a later one. So does the port. No mission of the game has such a team.
 - Behind a soldier or a vehicle that retreats, which nothing in the game's own missions does, stands an assertion that is the wrong way round: it ends the game when an edge of the map
   is found. The patch leaves it out.
+- Who drops by parachute onto a cell whose trigger destroys him was still asked for his layer and his mission when he was gone, and the original crashed. The patch stops there. So does the port.
 - A map for a skirmish can hold triggers of a house that does not play. The original removes them with the house, but not from the cells, and crashed when somebody entered one. The patch
   takes them from the cells too. So does the port.
 - The C++ that stands in for the assembly of `Confine_Rect` says that a view at the edge can still scroll to where it is, and pushes a view that is larger than the map back to 0. It does now as the assembly does.

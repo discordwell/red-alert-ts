@@ -649,6 +649,7 @@ export class ObjectClass extends AbstractClass {
         this.Height = 0
         this.IsFalling = false
         this.Per_Cell_Process(PCP_END)
+        if (!this.IsActive) return // A trigger of the cell destroyed it.
 
         Shorten_Attached_Anims(this)
       }
