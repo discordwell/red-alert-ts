@@ -1,8 +1,9 @@
 // A made-up mission with everything that moves, for a player of judge/plays: his base and his men in the north-west, a computer's in the north-east, a sea in the south-west
 // and the rest in the south-east. See made.ts for how to write and judge it.
 
-import * as ra from '../../src/engine/defines.ts'
+import * as ra from '../../src/engine/all.ts'
 import { Cell, Write, type Mission } from '../made.ts'
+import type { Hand } from '../plays/clicker.ts'
 import { RULES, Write_Shapes } from './expansions.ts'
 
 const SEA = { x: 2, y: 70, width: 58, height: 54 }
@@ -39,6 +40,9 @@ rows('Ambush Stop Retreat Rescue Return QMove Hunt Unload Harvest Repair', 8, 80
 rows('V01 V02 V03 V04 V05 V06 V07 V08', 70, 90, 3, 8, (name, x, y) => build('Neutral', name, x, y))
 rows('C1 C2 C3 C4 C5 C6 C7 C8 C9 C10', 70, 94, 2, 10, (name, x, y) => man('Neutral', name, x, y, 'Area Guard'))
 
+rows('ANT1 ANT2 ANT3', 64, 62, 4, 3, (name, x, y) => unit('Ukraine', name, x, y, 'Hunt'))
+rows('ANT1 ANT2 ANT3', 70, 110, 6, 3, (name, x, y) => unit('Ukraine', name, x, y))
+
 /** The teams of the computers: who, and what they do. */
 const teams: string[] = []
 const team = (house: number, flags: number, origin: number, men: string, ...missions: string[]): number =>
@@ -61,6 +65,7 @@ const auto = [
 const triggers: string[] = []
 /** Event: number, team, data. Action: number, team, trigger, data. */
 const trigger = (house: number, persistent: number, event: readonly number[], action: readonly number[]): unknown => triggers.push([persistent, house, 0, 0, ...event, 0, -1, 0, ...action, 0, -1, -1, 0].join())
+trigger(GREECE, 0, [ra.TEVENT_TIME, -1, 1], [ra.TACTION_REVEAL_ALL, -1, -1, 0])
 trigger(USSR, 0, [ra.TEVENT_TIME, -1, 1], [ra.TACTION_BEGIN_PRODUCTION, -1, -1, 0])
 trigger(USSR, 0, [ra.TEVENT_TIME, -1, 3], [ra.TACTION_AUTOCREATE, -1, -1, 0])
 coming.forEach((id, i) => trigger(ra.HOUSE_USSR, 2, [ra.TEVENT_TIME, -1, 5 + 3 * i], [ra.TACTION_REINFORCEMENTS, id, -1, 0]))
@@ -86,6 +91,33 @@ export const mission = (rules: Mission['sections'] = {}): Mission => ({
     Base: { Player: 'USSR', Count: 0 },
   },
 })
+
+type Thing = ra.TechnoClass & { Class: number }
+const HEAPS = [ra.Aircraft, ra.Vessels, ra.Units, ra.Infantry, ra.Buildings, ra.Bullets] as unknown as { ActivePointers: Thing[] }[]
+/** What is to be seen of it: its type, and what it is doing. */
+function look(one: Thing): string {
+  const { What_Am_I, IsDumping, IsHarvesting, Doing, Door, Ammo } = one as Thing & Partial<ra.UnitClass & ra.InfantryClass>
+  return [What_Am_I.call(one), one.Class, IsDumping, IsHarvesting, Doing, Door?.State, Ammo === 0, one.Height > 0, one.Cloak, one.Is_Techno() && one.Owner() === GREECE, one.Is_Techno() && one.Cargo.How_Many() > 0].join()
+}
+
+/** A visitor: he goes wherever something is to be seen that he has not seen, and selects it if it is the player's. For judge/picture.ts. */
+export default function* play(hand: Hand): Generator<void> {
+  const seen = new Map<string, number>()
+  while (ra.Frame < 100) yield
+  for (;;) {
+    const things = HEAPS.flatMap((heap) => heap.ActivePointers).filter((one) => !one.IsInLimbo && ra.Map.In_Radar(ra.Coord_Cell(one.Center_Coord())))
+    if (things.length === 0) return
+    const times = (one: Thing): number => seen.get(look(one)) ?? 0
+    const next = things.reduce((best, one) => (times(one) < times(best) ? one : best))
+    yield* hand.view(next.Center_Coord())
+    // Whatever stands beside it is seen too, but what is the player's has to be selected
+    for (const one of things) if (one === next || (one.IsActive && !(one.Is_Techno() && one.Owner() === GREECE) && ra.Map.In_View(ra.Coord_Cell(one.Center_Coord())))) seen.set(look(one), times(one) + 1)
+    const spot = next.IsActive && !next.IsInLimbo && next.Is_Techno() && next.Owner() === GREECE ? hand.spot(next) : null
+    if (spot !== null && ra.Map.Coord_To_Pixel(spot, { Value: 0 }, { Value: 0 })) yield* hand.click(...hand.pixel(spot))
+    yield* hand.wait(12)
+    if (ra.CurrentObject.length > 0) yield* hand.click(240, 200, { button: ra.KN_RMOUSE })
+  }
+}
 
 if (import.meta.filename === process.argv[1]) {
   Write(import.meta.filename, mission())
