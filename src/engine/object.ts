@@ -340,6 +340,7 @@ export class ObjectClass extends AbstractClass {
         if (this.IsDown) {
           if (this.Class_Of().IsFootprint) {
             Map.Overlap_Down(Coord_Cell(this.Coord), this)
+            if (!this.IsActive) return false // It was seen here, and a trigger destroyed it.
           }
           this.Mark_For_Redraw()
           return true

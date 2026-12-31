@@ -281,6 +281,7 @@ export class MapClass extends GScreenClass {
         const newcell = cell + offset
         if (newcell >>> 0 < MAP_CELL_TOTAL) {
           this.Array[newcell]!.Overlap_Down(object)
+          if (!object.IsActive) return
           this.Array[newcell]!.Redraw_Objects()
         }
       }

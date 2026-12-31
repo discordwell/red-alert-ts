@@ -549,7 +549,7 @@ index ec6986e..d7eaa84 100644
  	/*
  	**	Register the score mixfile.
 diff --git a/RA/map.cpp b/RA/map.cpp
-index eb2d026..b0ad2f2 100644
+index eb2d026..e8e74d4 100644
 --- a/RA/map.cpp
 +++ b/RA/map.cpp
 @@ -697,6 +697,7 @@ void MapClass::Place_Down(CELL cell, ObjectClass * object)
@@ -561,6 +561,14 @@ index eb2d026..b0ad2f2 100644
  				(*this)[newcell].Redraw_Objects();
  			}
 @@ -708,6 +709,7 @@ void MapClass::Place_Down(CELL cell, ObjectClass * object)
+ 			CELL newcell = cell + *list++;
+ 			if ((unsigned)newcell < MAP_CELL_TOTAL) {
+ 				(*this)[newcell].Overlap_Down(object);
++				if (!object->IsActive) return;
+ 				(*this)[newcell].Redraw_Objects();
+ 			}
+ 		}
+@@ -796,6 +798,7 @@ void MapClass::Overlap_Down(CELL cell, ObjectClass * object)
  			CELL newcell = cell + *list++;
  			if ((unsigned)newcell < MAP_CELL_TOTAL) {
  				(*this)[newcell].Overlap_Down(object);
@@ -615,7 +623,7 @@ index 729e0c6..7df45b6 100644
  	int	preservex,preservey,preservew,preserveh;
  #endif
 diff --git a/RA/object.cpp b/RA/object.cpp
-index c532883..1a5f3bb 100644
+index c532883..e1458c2 100644
 --- a/RA/object.cpp
 +++ b/RA/object.cpp
 @@ -242,6 +242,7 @@ void ObjectClass::AI(void)
@@ -634,6 +642,14 @@ index c532883..1a5f3bb 100644
  		}
  
  		/*
+@@ -1737,6 +1739,7 @@ bool ObjectClass::Mark(MarkType mark)
+ 			if (IsDown == true) {
+ 				if (Class_Of().IsFootprint) {
+ 					Map.Overlap_Down(Coord_Cell(Coord), this);
++					if (!IsActive) return(false);	// it was seen here, and a trigger destroyed it
+ 				}
+ 				Mark_For_Redraw();
+ 				return(true);
 diff --git a/RA/random.cpp b/RA/random.cpp
 index 7020a62..4b928b0 100644
 --- a/RA/random.cpp
@@ -1032,10 +1048,18 @@ index c2ba8c9..bb8e127 100644
  		static void operator delete(void *ptr);
  
 diff --git a/RA/unit.cpp b/RA/unit.cpp
-index f2f608a..56b140f 100644
+index f2f608a..22aa545 100644
 --- a/RA/unit.cpp
 +++ b/RA/unit.cpp
-@@ -1004,6 +1004,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
+@@ -657,6 +657,7 @@ void UnitClass::Firing_AI(void)
+ 					Mark(MARK_OVERLAP_UP);
+ 					IsFiring = false;
+ 					Mark(MARK_OVERLAP_DOWN);
++					if (!IsActive) return;
+ 				}
+ 
+ 				Fire_At(TarCom, primary);
+@@ -1004,6 +1005,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadType warhea
  	*/
  	res = DriveClass::Take_Damage(damage, distance, warhead, source, forced);
  
@@ -1044,7 +1068,7 @@ index f2f608a..56b140f 100644
  	if (res == RESULT_DESTROYED) {
  		Death_Announcement(source);
  		Shroud_Regen();	// remove the shroud if it's a gap generator
-@@ -1298,6 +1300,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
+@@ -1298,6 +1301,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
  	if (IsToScatter) {
  		IsToScatter = false;
  		Scatter(0, true);
@@ -1052,7 +1076,7 @@ index f2f608a..56b140f 100644
  	}
  
  	/*
-@@ -1309,6 +1312,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
+@@ -1309,6 +1313,7 @@ void UnitClass::Enter_Idle_Mode(bool initial)
  	}
  
  	Handle_Navigation_List();
@@ -1060,7 +1084,7 @@ index f2f608a..56b140f 100644
  	if (Target_Legal(NavCom)) {
  		order = MISSION_MOVE;
  	} else {
-@@ -1437,6 +1441,7 @@ bool UnitClass::Goto_Clear_Spot(void)
+@@ -1437,6 +1442,7 @@ bool UnitClass::Goto_Clear_Spot(void)
  			CELL	check_cell = Adjacent_Cell(cell, FACING_NW);
  			if (BuildingTypeClass::As_Reference(STRUCT_CONST).Legal_Placement(check_cell)) {
  				Assign_Destination(::As_Target(cell));
@@ -1068,7 +1092,7 @@ index f2f608a..56b140f 100644
  				break;
  			}
  		}
-@@ -1718,6 +1723,11 @@ void UnitClass::Per_Cell_Process(PCPType why)
+@@ -1718,6 +1724,11 @@ void UnitClass::Per_Cell_Process(PCPType why)
  			}
  		}
  
@@ -1080,7 +1104,7 @@ index f2f608a..56b140f 100644
  		/*
  		**	If this is a loaner unit and is is off the edge of the
  		**	map, then it gets eliminated. That is, unless it is carrying cargo. This means that
-@@ -2803,6 +2813,7 @@ int UnitClass::Mission_Harvest(void)
+@@ -2803,6 +2814,7 @@ int UnitClass::Mission_Harvest(void)
  				Status = HARVESTING;
  				return(1);
  			} else {
@@ -1088,7 +1112,7 @@ index f2f608a..56b140f 100644
  
  				/*
  				**	If the harvester isn't on Tiberium and it is not heading toward Tiberium, then
-@@ -4557,6 +4568,8 @@ if (*b != STRUCT_REPAIR) {
+@@ -4557,6 +4569,8 @@ if (*b != STRUCT_REPAIR) {
  		Path[0] = FACING_NONE;
  	}
  

@@ -445,6 +445,7 @@ export class UnitClass extends DriveClass {
             this.Mark(MARK_OVERLAP_UP)
             this.IsFiring = false
             this.Mark(MARK_OVERLAP_DOWN)
+            if (!this.IsActive) return
           }
 
           this.Fire_At(this.TarCom, primary)
