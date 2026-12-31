@@ -2,10 +2,11 @@
 //
 //   node judge/missions/scripts.ts ../made
 //   RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000
-//   RA_DATA=../made node judge/run.ts ../made/SCG69EA.txt ../made/SCG7[0147]EA.txt ../made/SCA05EA.txt     those with a play
+//   RA_DATA=../made node judge/run.ts ../made/SCG6[89]EA.txt ../made/SCG7[0147]EA.txt ../made/SCA05EA.txt     those with a play
 //   RA_DATA=../made node judge/run.ts SCM71EA --skirmish "2 0 10000 1 5 3 1 1 10 0" --player 3 --plan wild --ticks 30000
 //   RA_DATA=../made node judge/run.ts SCM73EA --skirmish "2 0 10000 1 0 3 1 1 1 0" --seed 6 --ticks 6000     a crate with an earthquake
 //
+// SCG68EA  what left no trace in the others: fast men in a formation, things built one after the other
 // SCG69EA  a vortex in a small map
 // SCG70EA  a vortex among as many buildings as there can be
 // SCG71EA  each event springs a trigger, and each action follows one; crates with a time quake, a vortex and cloaking
@@ -16,7 +17,7 @@
 // SCG77EA  is won at once, and what is left goes on into SCG77EB
 // SCA05EA  an ant mission without SkipMapSelect goes on into SCA06EA
 // SCG78EA  teams with the units of the expansions
-// SCM71EA  crates that the usual rules never have, SCM72EA a sea without a shore, SCM73EA more crates than there is room for
+// SCM71EA  crates that the usual rules never have, SCM72EA a sea without a shore, SCM73EA more crates than there is room for, SCM74EA earthquakes after a hundred minutes (../made/SCM74EA.txt)
 
 import * as ra from '../../src/engine/defines.ts'
 import { Cell, Write_File, type Mission } from '../made.ts'
@@ -457,6 +458,30 @@ const FULL: Mission = {
   },
 }
 
+/** What left no trace in the others: what was built counts also when something else was built since, a house goes on building its base, nobody comes and is asked for again, and men in a formation who are faster than it. */
+function Traces(): Mission {
+  const script = new Script(3)
+  const e = ra
+  script.Teams.set('fast', { house: USSR, members: 'E7:4', missions: [[e.TMISSION_FORMATION, e.FORMATION_WEDGE_N], [e.TMISSION_MOVE, 20], [e.TMISSION_MOVE, 14], [e.TMISSION_LOOP, 1]], origin: 7 })
+  script.Teams.set('nobody', { house: USSR, members: 'E1:0', missions: [[e.TMISSION_GUARD, 1]], origin: 7 })
+  script.Triggers.set('come', { events: [[e.TEVENT_TIME, 1]], actions: [[e.TACTION_REINFORCEMENTS, 0, 'fast']] })
+  script.Triggers.set('nobody', { events: [[e.TEVENT_TIME, 1]], actions: [[e.TACTION_REINFORCEMENTS, 0, 'nobody']] })
+  script.Triggers.set('base', { house: USSR, events: [[e.TEVENT_TIME, 1]], actions: [[e.TACTION_BASE_BUILDING, 1]] })
+  for (const [event, type] of [[e.TEVENT_BUILD_UNIT, e.UNIT_JEEP], [e.TEVENT_BUILD_INFANTRY, e.INFANTRY_E1]] as const) {
+    script.Triggers.set(`built${event}`, { events: [[event, type], [e.TEVENT_TIME, 80]], actions: [[e.TACTION_TEXT_TRIGGER, 1]] })
+  }
+  return World(3, script, { INFANTRY: GUARDS })
+}
+
+/** Nobody moves for more than a hundred minutes. Then each crate holds an earthquake, if somebody has little left. */
+const LATE: Mission = {
+  ground: (x, y) => (x + y > 78 && x + y < 100 ? [ra.TEMPLATE_WATER, 0] : null),
+  sections: {
+    Basic: { Name: 'Made up' }, Map: { Theater: 'TEMPERATE', X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(26, 26), 1: Cell(70, 70), 2: Cell(66, 72), 3: Cell(72, 66) },
+    General: { CrateMinimum: 250, CrateMaximum: 250, CrateRegen: 200, OreGrows: 'no', OreSpreads: 'no' }, Powerups: { TimeQuake: '100,TQUAKE' },
+  },
+}
+
 /** A vortex in a map so small that it turns at each edge. A harvester for each crate, one after the other. A wall in the water, and names that nothing has. */
 const SMALL: Mission = {
   ground: (x) => (x === 13 ? [ra.TEMPLATE_WATER, 0] : null),
@@ -549,18 +574,24 @@ if (import.meta.filename === process.argv[1]) {
   const missions: Record<string, Mission> = {
     SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
     SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
-    SCG78EA: Expansion(), SCG70EA: FULL, SCG69EA: SMALL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
+    SCG78EA: Expansion(), SCG70EA: FULL, SCG69EA: SMALL, SCG68EA: Traces(), SCM74EA: LATE, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
   }
   const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
     // It is lost at 9925
     SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]],
     SCG74EA: [14000, Play(missions.SCG74EA!)], SCG70EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
     SCA05EA: [1000, [['475', 'NEXT 0']]],
+    SCG68EA: [8000, [
+      ['20', `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`], ['20', `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`],
+      ['1000', `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_HARVESTER}`], ['1000', `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E3}`],
+    ]],
+    SCM74EA: [93000, Array.from({ length: 20 }, (_, i) => [String(91500 + 10 * i), `MEGAMISSION INFANTRY:${i} ${ra.MISSION_MOVE} 0 CELL:${Cell(58 + 5 * (i % 4), 60 + 4 * Math.floor(i / 4))}`])],
     SCG69EA: [16000, Array.from({ length: 8 }, (_, i) => [String(20 + 2000 * i), `MEGAMISSION UNIT:${i} ${ra.MISSION_MOVE} 0 CELL:${Cell(22, 14 + i)}`])],
   }
   for (const [name, mission] of Object.entries(missions)) {
     const [ticks, orders] = plays[name] ?? []
-    Write_File(name, mission, orders && `# ${name} -seed 1 -difficulty 1 -ticks ${ticks}\n${orders.map((order) => `${order.join(' ')}\n`).join('')}`, folder)
+    const map = name === 'SCM74EA' ? '-skirmish "2 0 10000 0 10 1 1 0 1 0" ' : ''
+    Write_File(name, mission, orders && `# ${name} -seed 1 -difficulty 1 ${map}-ticks ${ticks}\n${orders.map((order) => `${order.join(' ')}\n`).join('')}`, folder)
   }
   Write_Shapes(folder)
 }
