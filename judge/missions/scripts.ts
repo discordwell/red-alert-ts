@@ -457,12 +457,14 @@ const FULL: Mission = {
   },
 }
 
-/** A vortex in a map so small that it turns at each edge. A tank for each crate, one after the other. */
+/** A vortex in a map so small that it turns at each edge. A harvester for each crate, one after the other. A wall in the water, and names that nothing has. */
 const SMALL: Mission = {
-  overlay: (x, y) => (x === 20 && y >= 14 && y < 22 ? ra.OVERLAY_WOOD_CRATE : -1),
+  ground: (x) => (x === 13 ? [ra.TEMPLATE_WATER, 0] : null),
+  overlay: (x, y) => (x === 20 && y >= 14 && y < 22 ? ra.OVERLAY_WOOD_CRATE : x === 13 && y > 18 ? ra.OVERLAY_SANDBAG_WALL : -1),
   sections: {
     Basic: { Name: 'Made up', Player: 'Greece' }, Map: { Theater: 'TEMPERATE', X: 12, Y: 12, Width: 14, Height: 12 }, Waypoints: { 98: Cell(16, 16) }, ...HOUSES,
-    General: { WoodCrate: 'ChronalVortex' }, UNITS: Array.from({ length: 8 }, (_, i) => Line('Greece', 18, 14 + i, 'HARV')).flat(),
+    General: { WoodCrate: 'ChronalVortex' }, TERRAIN: { [Cell(15, 14)]: 'NOBODY' }, OVERLAY: { [Cell(15, 16)]: 'NOBODY' },
+    CellTriggers: { [Cell(15, 17)]: 'NOBODY' }, SMUDGE: { [Cell(15, 15)]: `NOBODY,${Cell(15, 15)},0` }, UNITS: Array.from({ length: 8 }, (_, i) => Line('Greece', 18, 14 + i, 'HARV')).flat(),
   },
 }
 
