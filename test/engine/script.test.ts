@@ -72,3 +72,13 @@ test('a dog that dies while it leaps does not come back when its bullet ends', {
   assert.equal(bullet.Payback, null)
   assert.ok(!dog.IsActive)
 })
+
+test('a plane that retreated from its airfield is gone from the ground too when it is gone', { skip }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const plane = ra.AircraftClass.New(ra.AIRCRAFT_MIG, ra.HOUSE_USSR)!
+  plane.Height = 0
+  plane.Unlimbo(ra.Cell_Coord(ra.Map.Nearby_Location(ra.Scen.Waypoint[ra.WAYPT_HOME]!, ra.SPEED_TRACK)), ra.DIR_N)
+  while (plane.Height < ra.FLIGHT_LEVEL) plane.Mission_Retreat()
+  plane.Delete()
+  for (const layer of ra.DisplayClass.Layer) assert.ok(!layer!.Objects.slice(0, layer!.Count()).includes(plane))
+})

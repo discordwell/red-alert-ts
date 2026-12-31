@@ -180,6 +180,8 @@ export class AircraftClass extends FootClass {
       // Leaving its team it called an airfield, and Limbo is silent for cargo.
       if (this.IsInLimbo) this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
       this.Limbo()
+      // A plane that retreats from its airfield is still in this layer when it flies, and Limbo looks into the other. The original went on drawing it when it was gone.
+      Map.Remove(this, LAYER_GROUND)
       this.Class = -1
     }
     this.ID = -1

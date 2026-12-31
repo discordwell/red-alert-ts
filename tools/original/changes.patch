@@ -23,7 +23,7 @@ index 6395cb5..f404df2 100644
  	set_target_properties(rasdl PROPERTIES
  		SUFFIX ".html"
 diff --git a/RA/aircraft.cpp b/RA/aircraft.cpp
-index f884aab..4a0aff4 100644
+index f884aab..a8c8f92 100644
 --- a/RA/aircraft.cpp
 +++ b/RA/aircraft.cpp
 @@ -3286,7 +3286,7 @@ int AircraftClass::Mission_Enter(void)
@@ -35,15 +35,17 @@ index f884aab..4a0aff4 100644
  						Assign_Destination(TARGET_NONE);
  						Enter_Idle_Mode();
  					}
-@@ -3602,6 +3602,7 @@ AircraftClass::~AircraftClass(void)
+@@ -3602,7 +3602,9 @@ AircraftClass::~AircraftClass(void)
  			delete Detach_Object();
  		}
  
 +		if (IsInLimbo) Transmit_Message(RADIO_OVER_OUT);	// leaving its team it called an airfield, and Limbo is silent for cargo
  		AircraftClass::Limbo();
++		Map.Remove(this, LAYER_GROUND);	// a plane that retreats from its airfield is still in this layer when it flies, and Limbo looks into the other
  		Class = 0;
  	}
-@@ -4363,7 +4364,6 @@ LayerType AircraftClass::In_Which_Layer(void) const
+ 	ID = -1;
+@@ -4363,7 +4365,6 @@ LayerType AircraftClass::In_Which_Layer(void) const
  void AircraftClass::Look(bool incremental)
  {
  	assert(IsActive);
