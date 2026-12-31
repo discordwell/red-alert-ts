@@ -141,6 +141,7 @@ function overlay(x: number, y: number): number {
   if (y >= 35 && y <= 37 && x >= 30 && x < 90) return x % 10 < 7 && (y === 36 || x % 3 === 0) ? WALLS[Math.floor(x / 10) - 3]! : -1
   if ((x === 63 || x === 64) && y >= 28 && y <= 33) return x === 63 ? ra.OVERLAY_WOOD_CRATE : ra.OVERLAY_STEEL_CRATE
   if (y === 92 && x % 12 === 6) return ra.OVERLAY_WATER_CRATE
+  if (x === 22 && y === 23) return ra.OVERLAY_STEEL_CRATE
   return -1
 }
 
@@ -297,7 +298,7 @@ function Triggers(format: number, General: Record<string, string>, Greece: Recor
       ...Line('Greece', 38, 30, '2TNK*3 JEEP:hit HARV'), ...Line('Greece', 70, 56, '2TNK*2/Hunt'), ...Line('USSR', 60, 60, '3TNK*3:hit 4TNK V2RL:fall JEEP:doomed'), ...Line('BadGuy', 24, 66, 'APC:dead HARV'),
     ],
     INFANTRY: [
-      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 16, 26, 'E4*8', true), ...Line('Greece', 16, 30, 'E4*8', true), ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen E1:doomed', true),
+      ...Line('Greece', 38, 28, 'E1*4 E3*2 MEDI', true), ...GUARDS, ...Line('Greece', 22, 23, 'E1', true), ...Line('Greece', 22, 25, 'E1', true), ...Line('Greece', 16, 26, 'E4*8', true), ...Line('Greece', 16, 30, 'E4*8', true), ...Line('Greece', 24, 58, 'E6*2/Hunt', true), ...Line('Greece', 94, 24, 'THF*2/Hunt', true), ...Line('USSR', 62, 62, 'E1*4:hit E2*2:any DOG:fall E3:seen E1:doomed', true),
       ...Line('BadGuy', 22, 60, 'E1*5', true), ...Line('Neutral', 42, 18, 'C1/Area_Guard C2 EINSTEIN', true),
     ],
     SHIPS: [...Line('Greece', 20, 90, 'DD LST PT'), ...Line('USSR', 80, 92, 'SS*2'), ...Line('USSR', 24, 89, 'SS:doomed PT*2:doomed')],
@@ -508,6 +509,8 @@ function Play({ sections }: Mission): readonly [string, string][] {
   const { RTTI_BUILDING: BUILDING, RTTI_BUILDINGTYPE: BUILDINGS } = ra
   const [thief, silo] = [[sections.INFANTRY, 'Greece,THF'], [sections.STRUCTURES, 'BadGuy,SILO']].map(([list, who]) => (list as string[]).findLastIndex((line) => line.startsWith(who as string)))
   const burner = (sections.INFANTRY as string[]).findIndex((line) => line.startsWith('Greece,E4'))
+  // He goes where another one stands on a crate already, so the vehicle in it needs another place
+  const second = (sections.INFANTRY as string[]).findIndex((line) => line.startsWith(`Greece,E1,256,${Cell(22, 25)}`))
   const orders = Object.entries({
     50: `MEGAMISSION INFANTRY:${thief} ${ra.MISSION_CAPTURE} 0 BUILDING:${silo}`, 200: `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`, 220: `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`,
     230: `PRODUCE ${BUILDINGS} ${ra.STRUCT_SANDBAG_WALL}`, 600: `PLACE ${BUILDING} ${Cell(14, 17)}`, 610: `PRODUCE ${BUILDINGS} ${ra.STRUCT_POWER}`,
@@ -515,6 +518,7 @@ function Play({ sections }: Mission): readonly [string, string][] {
     1800: `PLACE ${BUILDING} ${Cell(22, 16)}`, 1810: `PRODUCE ${BUILDINGS} ${ra.STRUCT_BRICK_WALL}`, 2400: `PLACE ${BUILDING} ${Cell(18, 18)}`,
   })
   for (let i = 0; i < 16; i++) orders.push(['60', `MEGAMISSION INFANTRY:${burner + i} ${ra.MISSION_ATTACK} TERRAIN:0 0`])
+  orders.push(['40', `MEGAMISSION INFANTRY:${second} ${ra.MISSION_MOVE} 0 CELL:${Cell(22, 23)}`])
   for (let i = 0; i < 3; i++) orders.push(['70', `MEGAMISSION UNIT:${i} ${ra.MISSION_MOVE} 0 CELL:${Cell(70, 28 + 2 * i)}`])
   return orders.sort((a, b) => Number(a[0]) - Number(b[0]))
 }
