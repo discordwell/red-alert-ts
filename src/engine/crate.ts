@@ -80,7 +80,9 @@ export class CrateClass {
     if (Map.In_Radar(cell.Value)) {
       let cellptr = Map.Array[cell.Value]!
 
+      let rounds = 0
       while (cellptr.Overlay !== OVERLAY_NONE && !cellptr.Is_Clear_To_Build(SPEED_FLOAT) && !cellptr.Is_Clear_To_Build(SPEED_FOOT)) {
+        if (++rounds > 1000) break // There is no place for the kind that the rules allow. The original never came back.
         cell.Value = Map.Pick_Random_Location()
 
         if (Percent_Chance(Int_Times_Fixed(100, Rule.WaterCrateChance))) {

@@ -156,6 +156,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   along the edge, where the left side of the world meets the right one, its search went in circles for ever. The patch ends both. So does the port. No mission of the game does that.
 - The sidebar has places for 75 kinds of buildings, and took a 76th, which stood in the memory behind them. Only a mission file that lets the player build that many kinds comes so
   far. The 76th now has a place of its own. So it has in the port, which stopped there.
+- A crate that finds its place taken looks for another one, on land or on water as the rules say. On a map that is all water, with rules that want none there, the original looked for
+  ever. The patch gives up behind a thousand tries. So does the port. No map of the game is like that.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.
 - Who typed the first letter of his name while the last lines of the best scores were still being written waited for ever.
 - An object without a mission reads what lies before an array, and teams of the computer write behind two others. Both now have a place of their own.

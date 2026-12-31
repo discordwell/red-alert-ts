@@ -490,7 +490,7 @@ const MAPS: Record<string, Mission> = {
     ground: () => [ra.TEMPLATE_WATER, 0],
     sections: {
       Basic: { Name: 'Made up' }, Map: { X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(24, 24), 1: Cell(70, 70), 2: Cell(24, 70), 3: Cell(70, 24) },
-      General: { WaterCrateChance: '0%', OreGrows: 'no', OreSpreads: 'no' }, SHIPS: [...Line('Multi1', 24, 26, 'DD*2 PT*2'), ...Line('Multi2', 60, 60, 'SS*2')],
+      General: { WaterCrateChance: '0%', CrateMinimum: 40, CrateRegen: '.5', OreGrows: 'no', OreSpreads: 'no' }, Powerups: { TimeQuake: '50,TQUAKE', Money: '10,DOLLAR,2000', HealBase: '20,INVUN' }, SHIPS: [...Line('Multi1', 24, 26, 'DD*2 PT*2'), ...Line('Multi2', 60, 60, 'SS*2')],
     },
   },
   SCM73EA: {

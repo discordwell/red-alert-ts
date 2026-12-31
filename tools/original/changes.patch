@@ -297,6 +297,20 @@ index b830874..61be69b 100644
  	#ifdef MPEGMOVIE
  	//theme = theme;
  	//clrscrn = clrscrn;
+diff --git a/RA/crate.cpp b/RA/crate.cpp
+index bb17217..a0bb26f 100644
+--- a/RA/crate.cpp
++++ b/RA/crate.cpp
+@@ -127,7 +127,9 @@ bool CrateClass::Put_Crate(CELL & cell)
+ 	if (Map.In_Radar(cell)) {
+ 		CellClass * cellptr = &Map[cell];
+ 
++		int rounds = 0;
+ 		while (cellptr->Overlay != OVERLAY_NONE && !cellptr->Is_Clear_To_Build(SPEED_FLOAT) && !cellptr->Is_Clear_To_Build(SPEED_FOOT)) {
++			if (++rounds > 1000) break;	// there is no place for the kind that the rules allow
+ 			cell = Map.Pick_Random_Location();
+ 
+ 			if (Percent_Chance(100 * Rule.WaterCrateChance)) {
 diff --git a/RA/drive.cpp b/RA/drive.cpp
 index f896427..896d48b 100644
 --- a/RA/drive.cpp
