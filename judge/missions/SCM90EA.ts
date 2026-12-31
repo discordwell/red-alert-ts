@@ -15,7 +15,9 @@ Write(import.meta.filename, {
     Basic: { Name: 'Spies', Official: 'no' },
     Map: { X: 1, Y: 1, Width: 40, Height: 126, Theater: 'TEMPERATE' },
     Waypoints: Object.fromEntries([Cell(8, 8), Cell(30, 8), Cell(8, 30), Cell(30, 30), Cell(18, 4), Cell(4, 18), Cell(34, 18), Cell(18, 34)].map((cell, i) => [i, cell])),
-    STRUCTURES: [building('POWR', 4, 4, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2), `Neutral,V01,256,${Cell(12, 14)},0,None,1,0`],
+    DOME: { Power: -100 },
+    TSLA: { Power: -100 },
+    STRUCTURES: [building('POWR', 4, 4, 1), building('POWR', 7, 4, 1), building('TSLA', 4, 9, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2), `Neutral,V01,256,${Cell(12, 14)},0,None,1,0`],
     UNITS: [unit('JEEP', 14, 12)],
     SHIPS: [unit('DD', 10, 44), unit('SS', 14, 44)],
     INFANTRY: [man('SPY', 18, 13), man('SPY', 18, 19), man('E1', 12, 12)],
@@ -26,12 +28,12 @@ const [CTRL, ALT] = [ra.KN_LCTRL, ra.KN_LALT]
 const { Buildings, Houses, Infantry, Map: map } = ra
 
 export default function* play(hand: Hand): Generator<void> {
-  const [dome, dome_too] = [Buildings.Raw_Ptr(2), Buildings.Raw_Ptr(3)]
+  const [dome, dome_too] = [Buildings.Raw_Ptr(4), Buildings.Raw_Ptr(5)]
   const zoom = ra.SidebarClass.Zoom
   yield* hand.wait(300)
 
   // No friends of the villagers any more, and friends again. The computers want to be nobody's
-  yield* hand.on(Buildings.Raw_Ptr(5))
+  yield* hand.on(Buildings.Raw_Ptr(7))
   yield* hand.key(ra.KN_A)
   yield* hand.wait(9)
   yield* hand.key(ra.KN_A)
@@ -60,4 +62,12 @@ export default function* play(hand: Hand): Generator<void> {
   }
   yield* hand.key(ra.KN_F10, CTRL)
   yield* hand.key(ra.KN_F10, ALT)
+
+  // Without the second power plant the radar goes off, and without the coil it comes back
+  yield* hand.key(ra.KN_Y)
+  yield* hand.on(Buildings.Raw_Ptr(1))
+  while (map.IsRadarActive || map.IsRadarDeactivating) yield
+  yield* hand.on(Buildings.Raw_Ptr(2))
+  while (!map.IsRadarActive) yield
+  yield* hand.on(Buildings.Raw_Ptr(3))
 }
