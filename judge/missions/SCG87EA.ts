@@ -59,7 +59,7 @@ unit(ME, 'QTNK', 48, 12), unit(ME, 'CTNK', 51, 12), unit(ME, 'MCV', 48, 16), man
 man(ME, 'E6', 58, 14), man(ME, 'THF', 58, 16), man(ME, 'C1', 60, 14), man(ME, 'E7', 60, 12), unit(FOE, 'TRUK', 57, 18), man(ME, 'CHAN', 62, 12), man(ME, 'GNRL', 62, 14)
 lay(ra.OVERLAY_FLAG_SPOT, [52, 18])
 // Loaded, and shot while both are selected
-unit(ME, 'APC', 48, 20, 'Sleep', 10), man(ME, 'E1', 48, 22), unit(ME, '1TNK', 52, 21), unit(ME, 'HARV', 62, 20, 'Harvest', 60)
+unit(ME, 'APC', 48, 20, 'Sleep', 10), man(ME, 'E1', 48, 22), unit(ME, '1TNK', 52, 21), unit(ME, 'HARV', 62, 20, 'Harvest', 20)
 lay(ra.OVERLAY_GOLD1, ...Array.from({ length: 40 }, (_, i): [number, number] => [60 + (i % 8), 20 + Math.floor(i / 8)]))
 unit(ME, 'APC', 30, 8), man(ME, 'E1', 32, 8), unit(ME, 'APC', 34, 8), man(ME, 'E1', 32, 9), man(ME, 'E1', 37, 9), man(ME, 'E2', 34, 11)
 
@@ -111,12 +111,10 @@ const [line, column, zone] = [dies(ra.HOUSE_TURKEY, ra.TEVENT_CROSS_HORIZONTAL),
 unit('Turkey', 'JEEP', 100, 115, 'Retreat'), unit('Spain', 'JEEP', 112, 92, 'Retreat'), unit('France', 'JEEP', 110, 100, 'Retreat')
 // Who drops onto a trigger
 const drop = point(100, 110)
-const wet = point(30, 100)
-come(9, team(USSR, wet, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${wet}`)), come(10, team(GREECE, home, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${point(20, 34)}`))
 const landed = trigger(USSR, 2, `${ra.TEVENT_PLAYER_ENTERED},-1,${USSR}`, `${ra.TACTION_DESTROY_OBJECT},-1,-1,0`)
 come(9, team(USSR, drop, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${drop}`)), come(11, team(USSR, drop, 'BADR:1 JEEP:3', `${ra.TMISSION_ATT_WAYPT}:${drop}`))
 // Dogs and strong men, a spy with a gun, and a harvester who shoots back
-man(FOE, 'DOG', 70, 100, 'Hunt'), man(ME, 'E4', 74, 100, 'Guard'), man(ME, 'E4', 75, 100, 'Guard'), man(FRIEND, 'SPY', 70, 106, 'Hunt'), unit(FOE, '3TNK', 73, 106, 'Guard')
+man(FOE, 'DOG', 70, 100, 'Hunt'), man(ME, 'E4', 74, 100, 'Guard'), man(ME, 'E4', 75, 100, 'Guard'), man(FRIEND, 'SPY', 72, 106, 'Guard'), unit(FOE, 'APC', 73, 106, 'Guard')
 for (const [x, y] of around(80, 110)) lay(ra.OVERLAY_STEEL_CRATE, [x, y])
 unit(ME, '1TNK', 80, 110, 'Sleep', 5), unit(ME, '1TNK', 84, 110, 'Sleep', 5), lay(ra.OVERLAY_STEEL_CRATE, ...around(84, 110)), man(ME, 'E1', 88, 110, 'Sleep', 5), lay(ra.OVERLAY_STEEL_CRATE, ...around(88, 110))
 ship(ME, 'PT', 30, 90, 'Sleep', 5), lay(ra.OVERLAY_WATER_CRATE, ...around(30, 90))
@@ -133,12 +131,12 @@ const mission: Mission = {
   sections: {
     ...RULES,
     General: {
-      BuildSpeed: '.05', BuildupTime: '.03', ReloadRate: '.02', TeamDelay: '.2', ChronoTechLevel: 1, OreExplosive: 'yes', TreeTargeting: 'yes', SilverCrate: 'Explosion', WoodCrate: 'Cloak', WaterCrate: 'Explosion',
+      BuildSpeed: '.05', BuildupTime: '.03', ReloadRate: '.02', TeamDelay: '.2', ChronoTechLevel: 1, OreExplosive: 1, TreeTargeting: 'yes', SilverCrate: 'Explosion', WoodCrate: 'Cloak', WaterCrate: 'Explosion',
       CrateMinimum: 0, SupressRadius: 4, FireSupress: 4, MCVUndeploy: 'yes', ChronoDuration: 1,
     },
     Recharge: { Chrono: '.05' },
     APWR: { Power: 1000 },
-    JEEP: { Speed: 17 }, APC: { ROT: 2 }, TRUK: { ROT: 1, Passengers: 3 }, LST: { ROT: 2 }, YAK: { Speed: 3 }, HIND: { Speed: 2, Ammo: 2 }, '2TNK': { ROT: 200 }, HELI: { Ammo: 4, Points: 9000 }, E6: { Primary: 'M1Carbine' }, SPY: { Primary: 'M1Carbine' }, EINSTEIN: { Primary: 'M1Carbine' }, THF: { Primary: 'M1Carbine' }, C1: { Primary: 'M1Carbine' }, MNLY: { Ammo: 3 },
+    JEEP: { Speed: 17 }, APC: { ROT: 2 }, TRUK: { ROT: 1, Passengers: 3 }, LST: { ROT: 2 }, YAK: { Speed: 3 }, HIND: { Speed: 2, Ammo: 2 }, '2TNK': { ROT: 200 }, HELI: { Ammo: 4, Points: 9000 }, E6: { Primary: 'M1Carbine' }, SPY: { Primary: 'M1Carbine' }, EINSTEIN: { Primary: 'M1Carbine' }, THF: { Primary: 'M1Carbine' }, C1: { Primary: 'M1Carbine' }, C3: { Primary: 'M1Carbine' }, MNLY: { Ammo: 1 },
     E4: { Strength: 500 }, V2RL: { Ammo: 3 }, AP: { InfDeath: 5 }, HE: { InfDeath: 9 }, BARR: { Crewed: 'yes' }, PT: { Secondary: 'Stinger' }, Torpedo: { UnderWater: 'no' }, '2Inch': { Damage: 0 }, Catapult: { AG: 'yes' }, CARR: { ...(RULES.CARR as object), Speed: 30 }, ARTY: { Primary: 'DogJaw' },
     Basic: { Name: 'Stations', Player: ME, CarryOverMoney: 0 },
     Map: { Theater: 'TEMPERATE', X: 2, Y: 2, Width: 122, Height: 124 },
@@ -149,6 +147,7 @@ const mission: Mission = {
     [FRIEND]: { Credits: 10, Edge: 'North', TechLevel: 10, Allies: `${ME},${FRIEND}` },
     Waypoints: points,
     CellTriggers,
+    TERRAIN: { [Cell(28, 16)]: 'T01' },
     TeamTypes: Object.fromEntries(teams.map((line, i) => [`t${String(i).padStart(2, '0')}`, line])),
     Trigs: triggers,
     ...lines,
@@ -429,6 +428,8 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
   *others(hand) {
     yield* pick(hand, near('2TNK', 24, 14))
     yield* hand.on(near('WEAP', 20, 24, ra.HOUSE_NEUTRAL), { held: [CTRL] })
+    yield* over(hand, Cell(28, 17))
+    yield* over(hand, Cell(28, 17), CTRL)
     yield* pick(hand, near('HELI', 4, 9))
     yield* hand.on(near('PT', 40, 90, UKRAINE))
     yield* pick(hand, near('DD', 14, 76))
@@ -491,7 +492,7 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
   /** What men say. */
   *voices(hand) {
     const truck = near('TRUK', 57, 18, USSR)
-    for (const type of ['MECH', 'SHOK', 'SPY', 'EINSTEIN', 'E6', 'THF', 'C1', 'E7', 'CHAN', 'GNRL']) {
+    for (const type of ['MECH', 'SHOK', 'SPY', 'EINSTEIN', 'E6', 'THF', 'C1', 'E7', 'CHAN', 'GNRL', 'C3']) {
       const one = near(type, 58, 14)
       yield* pick(hand, one)
       yield* hand.on(Cell(ra.Cell_X(ra.Coord_Cell(one.Coord)), ra.Cell_Y(ra.Coord_Cell(one.Coord)) + 1))

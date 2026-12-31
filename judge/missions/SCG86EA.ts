@@ -11,7 +11,7 @@ const made = mission({
   '4TNK': { NoMovingFire: 'yes', Crewed: 'yes' }, '2TNK': { Tracked: 'no', Explodes: 'yes' },
 })
 Object.assign(made.sections.General!, {
-  CurleyShuffle: 'yes', TreeTargeting: 'yes', PlayerScatter: 'yes', PlayerReturnFire: 'yes', PlayerAutoCrush: 'yes', OreExplosive: 'yes', MineAware: 'no', SeparateAircraft: 'yes', MCVUndeploy: 'yes',
+  CurleyShuffle: 'yes', TreeTargeting: 'yes', PlayerScatter: 'yes', PlayerReturnFire: 'yes', PlayerAutoCrush: 'yes', OreExplosive: 1, MineAware: 'no', SeparateAircraft: 'yes', MCVUndeploy: 'yes',
   NamedCivilians: 'yes', FireSupress: 5, ChronoKillCargo: 'no', UnitCrateType: 'DTRK', WoodCrate: 'Unit', SilverCrate: 'Explosion', WaterCrate: 'Sonar', CrateMinimum: 20,
 })
 Write(import.meta.filename, made)
