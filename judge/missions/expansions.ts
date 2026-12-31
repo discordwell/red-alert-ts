@@ -68,7 +68,7 @@ export const RULES: Mission['sections'] = {
   ANT1: { Primary: 'Mandible', Strength: 110, Armor: 'light', Sight: 4, Speed: 9, ROT: 8, Points: 5 },
   ANT2: { Primary: 'FireballLauncher', Strength: 90, Armor: 'light', Sight: 4, Speed: 8, ROT: 8, Points: 5 },
   ANT3: { Primary: 'Mandible', Strength: 70, Armor: 'light', Sight: 5, Speed: 10, ROT: 8, Points: 5 },
-  Mandible: { Damage: 45, ROF: 20, Range: 1.6, Projectile: 'Invisible', Speed: 100, Warhead: 'HollowPoint' },
+  Mandible: { Damage: 45, ROF: 90, Range: 1.6, Projectile: 'Invisible', Speed: 100, Warhead: 'HollowPoint' },
   MSUB: { ...vehicle, Primary: 'SubSCUD', Strength: 170, Armor: 'light', Sight: 5, Speed: 6, Points: 40, ROT: 6, Cloakable: 'yes', FireAngle: 8 },
   CARR: { ...vehicle, Primary: 'AirAssault', Strength: 850, Armor: 'heavy', Sight: 6, Speed: 4, Points: 90, Passengers: 5 },
   PortaTesla: { Damage: 75, ROF: 60, Range: 4, Projectile: 'Invisible', Speed: 100, Warhead: 'Super', Report: 'TESLA1' },
