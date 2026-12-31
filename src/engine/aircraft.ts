@@ -177,6 +177,8 @@ export class AircraftClass extends FootClass {
         this.Cargo.Detach_Object()?.Delete()
       }
 
+      // Leaving its team it called an airfield, and Limbo is silent for cargo.
+      if (this.IsInLimbo) this.Transmit_Message_Radiomessagetype_Long_Radio(RADIO_OVER_OUT)
       this.Limbo()
       this.Class = -1
     }

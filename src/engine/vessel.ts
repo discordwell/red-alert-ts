@@ -762,6 +762,7 @@ export class VesselClass extends DriveClass {
     **	Handle any combat processing required.
     */
     this.Combat_AI()
+    if (!this.IsActive) return // Its shot showed it, and a trigger destroyed it.
 
     /*
     **	Delete this unit if it finds itself off the edge of the map and it is in
