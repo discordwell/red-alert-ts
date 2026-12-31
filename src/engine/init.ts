@@ -97,6 +97,8 @@ export function Init_Game(folder: FolderType): boolean {
   /*
   **	Find and process any rules for this game.
   */
+  RuleINI.Clear() // The player may have added files with other rules.
+  AftermathINI.Clear()
   const rules = Load_Alloc_Data('RULES.INI')
   if (rules !== null && RuleINI.Load(rules)) {
     Rule.Process(RuleINI)

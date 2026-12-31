@@ -100,8 +100,8 @@ export class INIClass {
   /** The hash of the content, or null when it is not known. */
   private Digest: Uint8Array | null = null
 
-  /** Removes an entry, a section or everything. */
-  Clear(section: string | null = null, entry: string | null = null): void {
+  /** Removes a section or everything. */
+  Clear(section: string | null = null): void {
     if (section === null) {
       this.SectionList.length = 0
       this.SectionIndex.Clear()
@@ -109,13 +109,8 @@ export class INIClass {
     }
     const secptr = this.Find_Section(section)
     if (secptr === null) return
-    if (entry !== null) {
-      const entptr = secptr.Find_Entry(entry)
-      if (entptr !== null) secptr.Remove_Entry(entptr)
-    } else {
-      this.SectionIndex.Remove_Index(Calculate_CRC(secptr.Section))
-      Remove(this.SectionList, secptr)
-    }
+    this.SectionIndex.Remove_Index(Calculate_CRC(secptr.Section))
+    Remove(this.SectionList, secptr)
   }
 
   /**

@@ -33,7 +33,7 @@ const mission: Mission = {
     [ALLY]: { Credits: 100, TechLevel: 15, Allies: `${ALLY},${MINE}` },
     General: { ChronoTechLevel: 1, GPSTechLevel: 1, ParaTech: 1, ParabombTech: 1, SpyPlaneTech: 1, BuildSpeed: '.02', BuildupTime: '.02', ReloadRate: '.02', MCVUndeploy: 'yes', WoodCrate: 'Nothing', TimerWarning: '-1' },
     E1: { Name: 'A man of our own' },
-    Recharge: { Chrono: '.05', GPS: '2.5', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
+    Recharge: { Chrono: '.05', GPS: '2.9', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
     APWR: { Power: 5000 },
     POWR: { Power: 1000 },
     Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38), 2: Cell(44, 31) },
@@ -60,7 +60,7 @@ const mission: Mission = {
       ...[[6, 6], [10, 9], [14, 6], [18, 9], [6, 13], [10, 13], [14, 13], [19, 13]].map(([x, y]) => man('E2', x!, y!)),
     ],
     TERRAIN: { [Cell(40, 14)]: 'T01', [Cell(23, 8)]: 'T01' },
-    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), see: at(1, '17,-1,-1,2'), dark: at(30, '31,-1,-1,-1') },
+    Trigs: { weap: at(1, '34,-1,-1,1', '17,-1,-1,1'), come: at(15, '7,0,-1,-1'), see: at(1, '17,-1,-1,2'), dark: at(35, '31,-1,-1,-1') },
     TeamTypes: { come: '1,0,7,0,1,-1,-1,1,E1:2,1,0:0' },
   },
 }

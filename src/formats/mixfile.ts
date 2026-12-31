@@ -113,18 +113,8 @@ export class MixFileClass {
     return MixFileClass.MixList.find((mixfile) => mixfile.Filename.replace(/^.*[/\\:]/, '').toUpperCase() === name) ?? null
   }
 
-  static Free(filename: string): boolean {
-    const mixfile = MixFileClass.Finder(filename)
-    mixfile?.Free()
-    return mixfile !== null
-  }
-
   static Cache(filename: string): boolean {
     return MixFileClass.Finder(filename)?.Cache() ?? false
-  }
-
-  Free(): void {
-    this.Data = null
   }
 
   /** Loads the data section. Fails when it is cut short or does not match its hash. */
