@@ -4,7 +4,7 @@
 //   RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000
 //   RA_DATA=../made node judge/run.ts ../made/SCG7[0147]EA.txt ../made/SCA05EA.txt     those with a play
 //   RA_DATA=../made node judge/run.ts SCM71EA --skirmish "2 0 10000 1 5 3 1 1 10 0" --player 3 --plan wild --ticks 30000
-//   RA_DATA=../made node judge/run.ts SCM73EA --skirmish "2 0 10000 1 0 3 1 1 1 0" --ticks 6000     a crate with an earthquake
+//   RA_DATA=../made node judge/run.ts SCM73EA --skirmish "2 0 10000 1 0 3 1 1 1 0" --seed 6 --ticks 6000     a crate with an earthquake
 //
 // SCG70EA  a vortex among as many buildings as there can be
 // SCG71EA  each event springs a trigger, and each action follows one; crates with a time quake, a vortex and cloaking
@@ -508,7 +508,7 @@ const MAPS: Record<string, Mission> = {
     sections: {
       Basic: { Name: 'Made up', Official: 'yes' }, Map: { Theater: 'SNOW', X: 20, Y: 20, Width: 60, Height: 60 }, Waypoints: { 0: Cell(24, 24), 1: Cell(70, 70) },
 ...Left().sections(),
-      General: { CrateMinimum: 300, CrateMaximum: 300, UnitCrateType: 'JEEP', OreGrows: 'no', OreSpreads: 'yes' }, Powerups: { Unit: '20,NONE', Money: '10,DOLLAR,2000', TimeQuake: '30,TQUAKE' },
+      General: { CrateMinimum: 300, CrateMaximum: 300, UnitCrateType: 'JEEP', OreGrows: 'no', OreSpreads: 'yes' }, Powerups: { Unit: '20,NONE', Money: '10,DOLLAR,2000', TimeQuake: '30,TQUAKE', Cloak: '30,STEALTH2' },
     },
   },
 }
