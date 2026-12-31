@@ -24,7 +24,7 @@ const OTHERS: Record<string, Mission['sections']> = {
       Cloak: '4,STEALTH2', HealBase: '4,INVUN', Money: '5,DOLLAR,2000', Sonar: '3,SONARBOX', Squad: '3,NONE', Unit: '3,NONE', Invulnerability: '3,INVULBOX,1.0', TimeQuake: '60,TQUAKE',
     },
   },
-  small: { Maximums: { Unit: 18, Aircraft: 12, Infantry: 60, Building: 120, Vessel: 8, Factory: 10, Bullet: 10, Anim: 30, Team: 8 } },
+  small: { Maximums: { Unit: 18, Aircraft: 12, Infantry: 60, Building: 120, Vessel: 8, Factory: 10, Bullet: 1, Anim: 30, Team: 8 } },
   installed: { Aftermath: { ...RULES.Aftermath, NewUnitsEnabled: 0 } },
 }
 
