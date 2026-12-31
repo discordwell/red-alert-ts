@@ -17,12 +17,14 @@
 //
 // Every value is a signed 32-bit number in decimal. An id is the object's place in its heap. Fields that hold a moment of the game
 // (timer, arm, ...) hold the frame at which the timer runs out and 0 when it has run out, so that they stand still while it counts.
+// A house's `counts` and `plans` are sums over many numbers, which say only that one of them differs: how many it has of each kind and has lost, and its limits,
+// what it knows of its enemies and what it wants to build next. `weapons` has three bits for each special weapon: it is there, it is ready, it is for once.
 
 import * as defines from '../src/engine/defines.ts'
 
 const OBJECT = ['type', 'coord', 'strength', 'limbo']
 const TECHNO = [
-  ...OBJECT, 'house', 'mission', 'queue', 'status', 'timer', 'target', 'facing', 'turn', 'arm', 'ammo', 'cloak', 'cargo',
+  ...OBJECT, 'house', 'mission', 'queue', 'status', 'timer', 'target', 'facing', 'turn', 'arm', 'ammo', 'cloak', 'cargo', 'iron',
 ]
 const FOOT = [...TECHNO, 'destination', 'head', 'speed', 'path']
 
@@ -31,15 +33,15 @@ export const FIELDS = {
   GAME: ['speed', 'timer', 'globals', 'bridges'],
   HOUSE: [
     'type', 'credits', 'tiberium', 'capacity', 'power', 'drain', 'units', 'buildings', 'infantry', 'vessels', 'aircraft', 'state', 'enemy',
-    'center', 'timer', 'blockage',
+    'center', 'timer', 'blockage', 'allies', 'spied', 'capture', 'flag', 'home', 'weapons', 'counts', 'plans',
   ],
   TRIGGER: ['type', 'cell', 'attached'],
   TEAM: ['type', 'house', 'step', 'target', 'zone', 'total', 'timeout'],
   FACTORY: ['house', 'object', 'special', 'stage', 'balance', 'suspended'],
-  BUILDING: [...TECHNO, 'state', 'stage', 'repairing'],
-  UNIT: [...FOOT, 'turret', 'turretturn', 'load'],
+  BUILDING: [...TECHNO, 'state', 'stage', 'repairing', 'spied'],
+  UNIT: [...FOOT, 'turret', 'turretturn', 'load', 'moebius', 'flag'],
   INFANTRY: [...FOOT, 'doing', 'fear'],
-  VESSEL: [...FOOT, 'turret', 'turretturn'],
+  VESSEL: [...FOOT, 'turret', 'turretturn', 'moebius'],
   AIRCRAFT: [...FOOT, 'body', 'bodyturn', 'height'],
   BULLET: [...OBJECT, 'target', 'facing', 'turn', 'height'],
   ANIM: [...OBJECT, 'stage', 'loops', 'house', 'attached'],

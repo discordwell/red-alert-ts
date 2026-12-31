@@ -111,6 +111,7 @@ static int *Techno(TechnoClass &t, int type, int *v)
 	*v++ = t.Ammo;
 	*v++ = t.Cloak;
 	*v++ = t.How_Many();
+	*v++ = Until(t.IronCurtainCountDown);
 	return(v);
 }
 
@@ -125,7 +126,7 @@ static int *Foot(FootClass &f, int type, int *v)
 }
 
 #define OBJECT "type coord strength limbo"
-#define TECHNO OBJECT " house mission queue status timer target facing turn arm ammo cloak cargo"
+#define TECHNO OBJECT " house mission queue status timer target facing turn arm ammo cloak cargo iron"
 #define FOOT TECHNO " destination head speed path"
 
 static void Read_Aircraft(void *p, int *v)
@@ -154,6 +155,7 @@ static void Read_Building(void *p, int *v)
 	*v++ = b.BState;
 	*v++ = b.Fetch_Stage();
 	*v++ = b.IsRepairing;
+	*v++ = b.SpiedBy;
 }
 
 static void Read_Bullet(void *p, int *v)
@@ -188,6 +190,8 @@ static void Read_Unit(void *p, int *v)
 	*v++ = u.SecondaryFacing.Current();
 	*v++ = u.SecondaryFacing.Desired();
 	*v++ = u.Tiberium;
+	*v++ = Until(u.MoebiusCountDown);
+	*v++ = u.Flagged;
 }
 
 static void Read_Vessel(void *p, int *v)
@@ -196,6 +200,7 @@ static void Read_Vessel(void *p, int *v)
 	v = Foot(s, s.Class.Raw(), v);
 	*v++ = s.SecondaryFacing.Current();
 	*v++ = s.SecondaryFacing.Desired();
+	*v++ = Until(s.MoebiusCountDown);
 }
 
 static void Read_Factory(void *p, int *v)
@@ -229,6 +234,11 @@ static void Read_Trigger(void *p, int *v)
 	*v++ = t.AttachCount;
 }
 
+/** One number for many. It says that something differs, and not what. */
+template<class List> static void Add(unsigned &sum, List const &list)
+{
+	for (auto one : list) sum = sum * 31 + (unsigned)one;
+}
 static void Read_House(void *p, int *v)
 {
 	HouseClass &h = *(HouseClass *)p;
@@ -248,6 +258,34 @@ static void Read_House(void *p, int *v)
 	*v++ = h.Center;
 	*v++ = Until(h.AITimer);
 	*v++ = h.Blockage;
+	*v++ = h.Allies;
+	*v++ = h.RadarSpied;
+	*v++ = h.ToCapture;
+	*v++ = h.FlagLocation;
+	*v++ = h.FlagHome;
+	int weapons = 0;
+	for (int i = 0; i < SPC_COUNT; i++) weapons |= (h.SuperWeapon[i].Is_Present() | h.SuperWeapon[i].Is_Ready() << 1 | h.SuperWeapon[i].Is_One_Time() << 2) << 3 * i;
+	*v++ = weapons;
+	unsigned counts = 0;
+	unsigned long const scans[] = {h.BScan, h.ActiveBScan, h.OldBScan, h.UScan, h.ActiveUScan, h.IScan, h.ActiveIScan, h.AScan, h.ActiveAScan, h.VScan, h.ActiveVScan};
+	Add(counts, scans);
+	int const factories[] = {h.AircraftFactories, h.InfantryFactories, h.UnitFactories, h.VesselFactories, h.BuildingFactories, (int)h.UnitsLost, (int)h.BuildingsLost};
+	Add(counts, factories);
+	Add(counts, h.BQuantity);
+	Add(counts, h.UQuantity);
+	Add(counts, h.IQuantity);
+	Add(counts, h.AQuantity);
+	Add(counts, h.VQuantity);
+	Add(counts, h.UnitsKilled);
+	Add(counts, h.BuildingsKilled);
+	*v++ = counts;
+	unsigned plans = 0;
+	unsigned const most[] = {h.Control.MaxUnit, h.Control.MaxBuilding, h.Control.MaxInfantry, h.Control.MaxVessel, h.Control.MaxAircraft};
+	Add(plans, most);
+	int const more[] = {h.IsStarted, h.IsAlerted, h.IsBaseBuilding, h.IsDefeated, h.IsParanoid, h.IsGPSActive, h.Radius, h.LATime, h.LAEnemy,
+		h.BuildStructure, h.BuildUnit, h.BuildInfantry, h.BuildAircraft, h.BuildVessel};
+	Add(plans, more);
+	*v++ = plans;
 }
 
 static void Read_Cell(void *p, int *v)
@@ -286,14 +324,14 @@ struct KindType {
 
 static KindType Kinds[] = {
 	{"GAME", NULL, Read_Game, "speed timer globals bridges"},
-	{"HOUSE", &Houses, Read_House, "type credits tiberium capacity power drain units buildings infantry vessels aircraft state enemy center timer blockage"},
+	{"HOUSE", &Houses, Read_House, "type credits tiberium capacity power drain units buildings infantry vessels aircraft state enemy center timer blockage allies spied capture flag home weapons counts plans"},
 	{"TRIGGER", &Triggers, Read_Trigger, "type cell attached"},
 	{"TEAM", &Teams, Read_Team, "type house step target zone total timeout"},
 	{"FACTORY", &Factories, Read_Factory, "house object special stage balance suspended"},
-	{"BUILDING", &Buildings, Read_Building, TECHNO " state stage repairing"},
-	{"UNIT", &Units, Read_Unit, FOOT " turret turretturn load"},
+	{"BUILDING", &Buildings, Read_Building, TECHNO " state stage repairing spied"},
+	{"UNIT", &Units, Read_Unit, FOOT " turret turretturn load moebius flag"},
 	{"INFANTRY", &Infantry, Read_Infantry, FOOT " doing fear"},
-	{"VESSEL", &Vessels, Read_Vessel, FOOT " turret turretturn"},
+	{"VESSEL", &Vessels, Read_Vessel, FOOT " turret turretturn moebius"},
 	{"AIRCRAFT", &Aircraft, Read_Aircraft, FOOT " body bodyturn height"},
 	{"BULLET", &Bullets, Read_Bullet, OBJECT " target facing turn height"},
 	{"ANIM", &Anims, Read_Anim, OBJECT " stage loops house attached"},

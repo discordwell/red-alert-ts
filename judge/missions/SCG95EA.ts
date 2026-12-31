@@ -43,7 +43,7 @@ const [ME, FOE] = ['Greece', 'USSR']
 
 // The player's base, with a yard that packs up
 building(ME, 'FACT', 6, 6, 'yard')
-building(ME, 'FACT', 14, 6, 'yard2')
+building(ME, 'FACT', 14, 6, 'yard2', 150)
 building(ME, 'APWR', 20, 6), building(ME, 'APWR', 24, 6), building(ME, 'APWR', 28, 6)
 building(ME, 'PDOX', 32, 6, 'chronosphere')
 building(ME, 'SILO', 36, 6, 'silo'), building(ME, 'KENN', 38, 6, 'kennel'), building(ME, 'SILO', 40, 6, 'silo2'), building(ME, 'KENN', 42, 6, 'kennel2')
@@ -160,7 +160,7 @@ const mission: Mission = {
     England: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('Germany') },
     Germany: { Credits: 200, TechLevel: 15, IQ: 5, MaxBuilding: 1, MaxUnit: 1, MaxInfantry: 1, MaxVessel: 1, Allies: but('England') },
     France: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
-    Ukraine: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
+    Ukraine: { Credits: 200, TechLevel: 15, IQ: 5, Allies: 'Ukraine' },
     Spain: { Credits: 200, TechLevel: 15, IQ: 5, MaxVessel: 0, Allies: but() },
     BadGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
     GoodGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
@@ -179,6 +179,8 @@ const mission: Mission = {
     Super: { Verses: '100%,90%' },
     TeamTypes: { dog1: '7,24,7,0,0,-1,-1,1,DOG:5,0', heli: '6,24,7,0,1,-1,-1,1,HELI:2,1,5:100' },
     Trigs: {
+      // A computer chooses an enemy only when every house that is not its ally has begun, those of a skirmish too
+      ...Object.fromEntries(Array.from({ length: 20 }, (_, house) => [`all${house}`, at(1, `3,-1,-1,${house}`)])),
       prod: at(1, '3,-1,-1,7'), sell: at(2, '9,-1,-1,7'), heli: at(3, '4,1,-1,-1'), fire: at(30, '9,-1,-1,6'),
     },
     STRUCTURES: structures.lines,

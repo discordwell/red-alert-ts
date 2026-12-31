@@ -14,7 +14,9 @@ const clock = Object.fromEntries(minutes.map((minute, i) => [`t${i}`, `0,2,0,1,1
 const play = `# SCG99EA -seed 1 -difficulty 1 -ticks 1800
 20 SELECT BUILDING:3
 30 SELECT BUILDING:4
+50 PRODUCE ${ra.RTTI_BUILDINGTYPE} ${ra.STRUCT_WEAP}
 200 SELL BUILDING:4
+210 SELECT BUILDING:3
 300 MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(20, 12)}
 `
 

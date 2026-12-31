@@ -23,6 +23,7 @@ Write(import.meta.filename, {
   ground: (x, y) => (x >= 30 && x < 45 && y >= 5 && y < 20 ? [1, 0] : null),
   sections: {
     ...RULES,
+    Aftermath: { ...RULES.Aftermath, ChronoTankDuration: '.2' },
     Basic: { Name: 'Trucks', Player: ME, Percent: 0, Theme: 'No theme', CarryOverMoney: 0 },
     Map: { X: 1, Y: 1, Width: 62, Height: 62, Theater: 'TEMPERATE' },
     [ME]: { TechLevel: 15, Allies: ME },

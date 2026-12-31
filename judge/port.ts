@@ -45,10 +45,16 @@ const until = (timer: ra.CDTimerClass): number => {
   return left ? ra.Frame + left : 0
 }
 type Values = (number | boolean)[]
+/** One number for many, as Sum in judge.cpp. */
+const sum = (...lists: ArrayLike<number | boolean>[]): number => {
+  let all = 0
+  for (const list of lists) for (let i = 0; i < list.length; i++) all = (Math.imul(all, 31) + Number(list[i])) | 0
+  return all
+}
 const object = (o: ra.ObjectClass & { Class: number }): Values => [o.Class, o.Coord, o.Strength, o.IsInLimbo]
 const techno = (t: ra.TechnoClass & { Class: number }): Values => [
   ...object(t), t.House, t.Mission, t.MissionQueue, t.Status, until(t.Timer), t.TarCom, t.PrimaryFacing.Current(), t.PrimaryFacing.Desired(),
-  until(t.Arm), t.Ammo, t.Cloak, t.Cargo.How_Many(),
+  until(t.Arm), t.Ammo, t.Cloak, t.Cargo.How_Many(), until(t.IronCurtainCountDown),
 ]
 const foot = (f: ra.FootClass & { Class: number }): Values => [...techno(f), f.NavCom, f.HeadToCoord, f.Speed, f.Path[0]!]
 
@@ -66,17 +72,26 @@ const READ: Record<Kind, { ids?: () => number[]; row: (id: number) => Values }> 
   },
   HOUSE: heap(ra.Houses, (h) => [
     h.Class, h.Credits, h.Tiberium, h.Capacity, h.Power, h.Drain, h.CurUnits, h.CurBuildings, h.CurInfantry, h.CurVessels, h.CurAircraft, h.State,
-    h.Enemy, h.Center, until(h.AITimer), h.Blockage,
+    h.Enemy, h.Center, until(h.AITimer), h.Blockage, h.Allies, h.RadarSpied, h.ToCapture, h.FlagLocation, h.FlagHome,
+    h.SuperWeapon.reduce((all, one, i) => all | ((Number(one.Is_Present()) | (Number(one.Is_Ready()) << 1) | (Number(one.Is_One_Time()) << 2)) << (3 * i)), 0),
+    sum([
+      h.BScan, h.ActiveBScan, h.OldBScan, h.UScan, h.ActiveUScan, h.IScan, h.ActiveIScan, h.AScan, h.ActiveAScan, h.VScan, h.ActiveVScan,
+      h.AircraftFactories, h.InfantryFactories, h.UnitFactories, h.VesselFactories, h.BuildingFactories, h.UnitsLost, h.BuildingsLost,
+    ], h.BQuantity, h.UnitsKilled, h.BuildingsKilled), // BQuantity goes on with the quantities of the other kinds
+    sum([
+      h.Control.MaxUnit, h.Control.MaxBuilding, h.Control.MaxInfantry, h.Control.MaxVessel, h.Control.MaxAircraft, h.IsStarted, h.IsAlerted, h.IsBaseBuilding,
+      h.IsDefeated, h.IsParanoid, h.IsGPSActive, h.Radius, h.LATime, h.LAEnemy, h.BuildStructure, h.BuildUnit, h.BuildInfantry, h.BuildAircraft, h.BuildVessel,
+    ]),
   ]),
   TRIGGER: heap(ra.Triggers, (t) => [t.Class, t.Cell, t.AttachCount]),
   TEAM: heap(ra.Teams, (t) => [t.Class, t.House, t.CurrentMission, t.Target, t.Zone, t.Total, until(t.TimeOut)]),
   FACTORY: heap(ra.Factories, (f) => [
     f.House ? f.House.Class : -1, f.Object ? f.Object.As_Target() : 0, f.SpecialItem, f.Stage.Fetch_Stage(), f.Balance, f.IsSuspended,
   ]),
-  BUILDING: heap(ra.Buildings, (b) => [...techno(b), b.BState, b.Stage.Fetch_Stage(), b.IsRepairing]),
-  UNIT: heap(ra.Units, (u) => [...foot(u), u.SecondaryFacing.Current(), u.SecondaryFacing.Desired(), u.Tiberium]),
+  BUILDING: heap(ra.Buildings, (b) => [...techno(b), b.BState, b.Stage.Fetch_Stage(), b.IsRepairing, b.SpiedBy]),
+  UNIT: heap(ra.Units, (u) => [...foot(u), u.SecondaryFacing.Current(), u.SecondaryFacing.Desired(), u.Tiberium, until(u.MoebiusCountDown), u.Flagged]),
   INFANTRY: heap(ra.Infantry, (i) => [...foot(i), i.Doing, i.Fear]),
-  VESSEL: heap(ra.Vessels, (v) => [...foot(v), v.SecondaryFacing.Current(), v.SecondaryFacing.Desired()]),
+  VESSEL: heap(ra.Vessels, (v) => [...foot(v), v.SecondaryFacing.Current(), v.SecondaryFacing.Desired(), until(v.MoebiusCountDown)]),
   AIRCRAFT: heap(ra.Aircraft, (a) => [...foot(a), a.SecondaryFacing.Current(), a.SecondaryFacing.Desired(), a.Height]),
   BULLET: heap(ra.Bullets, (b) => [...object(b), b.TarCom, b.PrimaryFacing.Current(), b.PrimaryFacing.Desired(), b.Height]),
   ANIM: heap(ra.Anims, (a) => [...object(a), a.Stage.Fetch_Stage(), a.Loops, a.OwnerHouse, a.xObject]),
