@@ -2,7 +2,7 @@
 //
 //   node judge/missions/scripts.ts ../made
 //   RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000
-//   RA_DATA=../made node judge/run.ts ../made/SCG7[1479]EA.txt     those with a play
+//   RA_DATA=../made node judge/run.ts ../made/SCG7[1479]EA.txt ../made/SCA05EA.txt     those with a play
 //   RA_DATA=../made node judge/run.ts SCM71EA --skirmish "2 0 10000 1 5 3 1 1 10 0" --player 3 --plan wild --ticks 30000
 //   RA_DATA=../made node judge/run.ts SCM73EA --skirmish "2 0 10000 1 0 3 1 1 1 0" --ticks 6000     a crate with an earthquake
 //
@@ -12,6 +12,7 @@
 // SCG75EA  a small map in the corner of the world, whose last trigger springs while a team ends
 // SCG76EA  bridges of every kind come down piece by piece
 // SCG77EA  is won at once, and what is left goes on into SCG77EB
+// SCA05EA  an ant mission without SkipMapSelect goes on into SCA06EA
 // SCG78EA  teams with the units of the expansions
 // SCG79EA  a vortex among as many buildings as there can be
 // SCM71EA  crates that the usual rules never have, SCM72EA a sea without a shore, SCM73EA more crates than there is room for
@@ -468,6 +469,13 @@ function Carried(variation: 'A' | 'B'): Mission {
   return world
 }
 
+/** An ant mission that does not say SkipMapSelect, as all those of the game do. The next one follows all the same. */
+function Ants(): Mission {
+  const world = Carried('A')
+  Object.assign(world.sections.Basic!, { SkipMapSelect: 'no' })
+  return world
+}
+
 /** A team and a trigger of a house that has no player in a skirmish, so they go with it, and a trigger that stays. */
 function Left(): Script {
   const script = new Script(1)
@@ -528,10 +536,13 @@ const folder = process.argv[2]
 const missions: Record<string, Mission> = {
   SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
   SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
-  SCG78EA: Expansion(), SCG79EA: FULL, ...MAPS,
+  SCG78EA: Expansion(), SCG79EA: FULL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
 }
 const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
-  SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]], // when it is lost SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+  // It is lost at 9925
+  SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]],
+  SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+  SCA05EA: [1000, [['475', 'NEXT 0']]],
 }
 for (const [name, mission] of Object.entries(missions)) {
   const [ticks, orders] = plays[name] ?? []
