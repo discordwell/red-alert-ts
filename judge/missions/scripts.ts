@@ -21,7 +21,7 @@ import * as ra from '../../src/engine/defines.ts'
 import { Cell, Write_File, type Mission } from '../made.ts'
 import { RULES, Write_Shapes } from './expansions.ts'
 
-const [GREECE, USSR, ENGLAND, UKRAINE, GERMANY, FRANCE, TURKEY, , BAD] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+export const [GREECE, USSR, ENGLAND, UKRAINE, GERMANY, FRANCE, TURKEY, , BAD] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 interface Team {
   readonly house: number
@@ -35,8 +35,8 @@ interface Team {
   readonly max?: number
   readonly trigger?: string
 }
-type Event = readonly [event: number, data?: number, team?: string]
-type Action = readonly [action: number, data?: number, name?: string]
+export type Event = readonly [event: number, data?: number, team?: string]
+export type Action = readonly [action: number, data?: number, name?: string]
 interface Trigger {
   readonly house?: number
   readonly persistent?: number
@@ -47,7 +47,7 @@ interface Trigger {
 }
 
 /** The teams and triggers of a mission, by name, and their two sections in the file. */
-class Script {
+export class Script {
   readonly Teams = new Map<string, Team>()
   readonly Triggers = new Map<string, Trigger>()
   private readonly format: number
@@ -152,7 +152,7 @@ const PLACES: Record<number, readonly [x: number, y: number]> = {
   0: [16, 16], 1: [36, 32], 2: [66, 30], 3: [36, 58], 4: [90, 58], 5: [60, 92], 6: [20, 92], 7: [79, 69], 8: [48, 84], 9: [38, 44], 10: [3, 30], 12: [40, 36],
   13: [94, 46], 14: [98, 74], 15: [20, 72], 16: [58, 72], 17: [100, 12], 18: [111, 60], 19: [81, 85], 20: [83, 69], 21: [24, 80], 22: [30, 92], 23: [68, 56], 24: [30, 15], 98: [22, 18], 99: [44, 26],
 }
-const Place = (number: number): number => Cell(...PLACES[number]!)
+export const Place = (number: number): number => Cell(...PLACES[number]!)
 
 const HOUSES: Mission['sections'] = {
   Greece: { Credits: 200, Edge: 'West', TechLevel: 12, Allies: 'England,France,GoodGuy' },
@@ -171,7 +171,7 @@ function Row(house: string, x: number, y: number, list: string): string[] {
 }
 
 /** Vehicles, ships or men beside each other: `2TNK*3:trigger/Hunt`. */
-function Line(house: string, x: number, y: number, list: string, men = false): string[] {
+export function Line(house: string, x: number, y: number, list: string, men = false): string[] {
   return list.split(' ').flatMap((entry) => {
     const [, type, count = '1', trigger = 'None', mission = 'Guard'] = /^(\w+)(?:\*(\d+))?(?::(\w+))?(?:\/([\w ]+))?$/.exec(entry.replace('_', ' '))!
     return Array.from({ length: Number(count) }, () => {
@@ -190,7 +190,7 @@ const BASES = [
   ...Row('BadGuy', 20, 62, 'POWR SILO WEAF FACF'), ...Row('BadGuy', 94, 20, 'SILO'), ...Row('Neutral', 40, 14, 'V01 V05 V08 BARL'),
 ]
 
-function World(format: number, script: Script, changes: Partial<Mission['sections']> = {}): Mission {
+export function World(format: number, script: Script, changes: Partial<Mission['sections']> = {}): Mission {
   return {
     format, ground, overlay,
     sections: {
@@ -532,20 +532,22 @@ function Play({ sections }: Mission): readonly [string, string][] {
   return orders.sort((a, b) => Number(a[0]) - Number(b[0]))
 }
 
-const folder = process.argv[2]
-const missions: Record<string, Mission> = {
-  SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
-  SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
-  SCG78EA: Expansion(), SCG79EA: FULL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
+if (import.meta.filename === process.argv[1]) {
+  const folder = process.argv[2]!
+  const missions: Record<string, Mission> = {
+    SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
+    SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
+    SCG78EA: Expansion(), SCG79EA: FULL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
+  }
+  const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
+    // It is lost at 9925
+    SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]],
+    SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
+    SCA05EA: [1000, [['475', 'NEXT 0']]],
+  }
+  for (const [name, mission] of Object.entries(missions)) {
+    const [ticks, orders] = plays[name] ?? []
+    Write_File(name, mission, orders && `# ${name} -seed 1 -difficulty 1 -ticks ${ticks}\n${orders.map((order) => `${order.join(' ')}\n`).join('')}`, folder)
+  }
+  Write_Shapes(folder)
 }
-const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
-  // It is lost at 9925
-  SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]],
-  SCG74EA: [14000, Play(missions.SCG74EA!)], SCG79EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
-  SCA05EA: [1000, [['475', 'NEXT 0']]],
-}
-for (const [name, mission] of Object.entries(missions)) {
-  const [ticks, orders] = plays[name] ?? []
-  Write_File(name, mission, orders && `# ${name} -seed 1 -difficulty 1 -ticks ${ticks}\n${orders.map((order) => `${order.join(' ')}\n`).join('')}`, folder)
-}
-Write_Shapes(folder!)

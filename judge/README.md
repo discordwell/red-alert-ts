@@ -32,6 +32,7 @@ node judge/run.ts --clicker 7 --ticks 2000     # a player with mouse and keyboar
 node judge/missions/SCU90EA.ts ../made && RA_DATA=../made node judge/run.ts SCU90EA --clicker 0 --ticks 4200   # a mission of our own, and its own player
 node judge/missions/SCG95EA.ts ../made && RA_DATA=../made node judge/run.ts ../made/SCG95EA.txt        # one whose play is a file of orders
 node judge/missions/scripts.ts ../made && RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000    # and those with every trigger and team
+RA_DATA=../chance node judge/run.ts $(node judge/missions/chance.ts ../chance 400 32) --ticks 9000    # missions by chance, full of teams and triggers: they look for what stops the game
 node judge/missions/SCM97EA.ts ../made && RA_DATA=../made node judge/run.ts SCM97EA --clicker 0 --ticks 6000 --skirmish "2 0 10000 1 0 1 0 1 10 0"    # and a map
 node judge/missions/rules.ts ../flags flags && RA_DATA=../flags node judge/run.ts --skirmish random --player 3 --plan wild    # other rules for all missions and maps: capture the flag, crates everywhere, little room, or the expansions installed
 node judge/run.ts judge/clicks/SCM02EA-won.txt   # and a whole play with the mouse, made in a browser: here a skirmish, won against two computers
