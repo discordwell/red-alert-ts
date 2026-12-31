@@ -36,7 +36,7 @@ const mission: Mission = {
     Recharge: { Chrono: '.05', GPS: '2.9', IronCurtain: '.05', Nuke: '.05', ParaBomb: '.05', Paratrooper: '.05', Sonar: '.05', SpyPlane: '.05' },
     APWR: { Power: 5000 },
     POWR: { Power: 1000 },
-    Waypoints: { 98: Cell(12, 10), 0: Cell(56, 40), 1: Cell(36, 38), 2: Cell(44, 31) },
+    Waypoints: { 0: Cell(56, 40), 1: Cell(36, 38), 2: Cell(44, 31) },
     STRUCTURES: [
       building('FACT', 3, 3), building('FACT', 7, 3), building('APWR', 11, 3), building('PROC', 15, 3), building('SILO', 19, 3),
       building('DOME', 11, 7), building('PDOX', 14, 7), building('IRON', 17, 7), building('AFLD', 3, 7), building('STEK', 7, 7),
@@ -79,8 +79,8 @@ function find(type: string, house = ra.HOUSE_USSR, nth = 0): ra.TechnoClass {
 }
 const [CTRL, ALT, SHIFT] = [ra.KN_LCTRL, ra.KN_LALT, ra.KN_LSHIFT]
 
-/** Nobody has been there. */
-const SHROUD = Cell(12, 45)
+/** Nobody has been there, nor goes there. */
+const SHROUD = Cell(24, 50)
 
 /** Puts the pointer on a cell or an object, and leaves it there for a moment. */
 function* over(hand: Hand, what: ra.ObjectClass | number, ...held: number[]): Generator<void> {
@@ -128,7 +128,7 @@ export default function* play(hand: Hand): Generator<void> {
   yield* over(hand, find('SILO', GREECE))
   yield* radar(hand, find('POWR')) // no such action there
   yield* radar(hand, Cell(30, 14))
-  yield* radar(hand, SHROUD)
+  yield* radar(hand, Cell(12, 45)) // he goes under the shroud
   yield* pick(hand, find('MEDI'))
   yield* hand.on(find('E1', USSR, 1))
   yield* pick(hand, find('MCV', USSR, 1))
@@ -194,6 +194,23 @@ export default function* play(hand: Hand): Generator<void> {
   yield* hand.key(ra.KN_F9)
   yield* hand.key(ra.KN_F10)
   yield* hand.key(ra.KN_F9)
+
+  // Who is in a team leaves it when it is made anew, and who has been in a formation goes on without one
+  yield* pick(hand, find('SS'))
+  yield* hand.key(ra.KN_1, CTRL)
+  yield* pick(hand, find('E1'))
+  yield* hand.key(ra.KN_1)
+  yield* hand.on(find('DD'), { held: [SHIFT] })
+  yield* hand.key(ra.KN_3, CTRL)
+  yield* hand.key(ra.KN_F)
+  yield* hand.key(ra.KN_F)
+  yield* hand.on(Cell(54, 20))
+  yield* pick(hand, find('2TNK'))
+  yield* hand.on(find('E7'), { held: [SHIFT] })
+  yield* hand.key(ra.KN_4, CTRL)
+  yield* hand.key(ra.KN_F)
+  yield* hand.key(ra.KN_F)
+  yield* hand.on(Cell(30, 19))
 
   // Repairs and sales
   yield* hand.key(ra.KN_T)
@@ -269,6 +286,7 @@ export default function* play(hand: Hand): Generator<void> {
   yield* weapon(hand, ra.SPC_CHRONOSPHERE, find('2TNK'))
   yield* over(hand, SHROUD)
   yield* over(hand, Cell(40, 15)) // a tree
+  yield* hand.on(SHROUD) // not there
   yield* hand.on(Cell(30, 24))
   yield* hand.wait(60)
 

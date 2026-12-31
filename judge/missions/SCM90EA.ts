@@ -17,9 +17,10 @@ Write(import.meta.filename, {
     Waypoints: Object.fromEntries([Cell(8, 8), Cell(30, 8), Cell(8, 30), Cell(30, 30), Cell(18, 4), Cell(4, 18), Cell(34, 18), Cell(18, 34)].map((cell, i) => [i, cell])),
     DOME: { Power: -100 },
     TSLA: { Power: -100 },
-    STRUCTURES: [building('POWR', 4, 4, 1), building('POWR', 7, 4, 1), building('TSLA', 4, 9, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2), `Neutral,V01,256,${Cell(12, 14)},0,None,1,0`],
+    STRUCTURES: [building('POWR', 4, 4, 1), building('POWR', 7, 4, 1), building('TSLA', 4, 9, 1), building('DOME', 12, 4, 1), building('DOME', 20, 12, 2), building('DOME', 20, 18, 3), building('POWR', 24, 12, 2), `Neutral,V01,256,${Cell(12, 14)},0,None,1,0`,
+      building('V01', 34, 26, 1), building('V02', 36, 30, 1), building('V03', 34, 34, 1), building('V04', 36, 38, 1)], // The first view is not at the corner of the map.
     UNITS: [unit('JEEP', 14, 12)],
-    SHIPS: [unit('DD', 10, 44), unit('SS', 14, 44)],
+    SHIPS: [unit('DD', 10, 44), unit('SS', 14, 44), ...[18, 22, 26, 30, 34, 38].map((x) => unit('DD', x, 60))], // Enough of them to move it
     INFANTRY: [man('SPY', 18, 13), man('SPY', 18, 19), man('E1', 12, 12)],
   },
 })
