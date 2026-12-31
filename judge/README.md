@@ -159,6 +159,8 @@ The C++ is not quite the game of 1996, because today's compilers read it in anot
   far. The 76th now has a place of its own. So it has in the port, which stopped there.
 - A plane that dies as the cargo of a transport calls an airfield when it leaves its team, and the airfield stayed in contact with it. The original stopped when one of the two next had
   something to say. The patch ends the contact. So does the port. None of the 42 missions judged here puts a plane into a transport.
+- A dog flies with its bullet. When something kills it on the way, such as the vortex out of a crate that it reaches as it leaps, the bullet still put it back on the map, and the original
+  crashed. The patch lets the bullet forget it. So does the port.
 - A crate that finds its place taken looks for another one, on land or on water as the rules say. On a map that is all water, with rules that want none there, the original looked for
   ever. The patch gives up behind a thousand tries. So does the port. No map of the game is like that.
 - The ant missions show texts that came with them. A `TUTORIAL.INI` from before has none, and the original crashes at the first. The patch shows nothing then.

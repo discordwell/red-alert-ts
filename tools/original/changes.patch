@@ -213,6 +213,18 @@ index 77fdcda..6c786e4 100644
  		}
  
  		/*
+diff --git a/RA/bullet.h b/RA/bullet.h
+index bf38e52..94c924b 100644
+--- a/RA/bullet.h
++++ b/RA/bullet.h
+@@ -56,6 +56,7 @@ class BulletClass :	public ObjectClass,
+ 		CCPtr<BulletTypeClass> Class;
+ 
+ 	private:
++		friend class InfantryClass;
+ 		/*
+ 		**	Records who sent this "present" so that an appropriate "thank you" can
+ 		**	be returned.
 diff --git a/RA/cell.cpp b/RA/cell.cpp
 index 7a6087f..c4b53de 100644
 --- a/RA/cell.cpp
@@ -524,6 +536,21 @@ index d56c47b..9d7d149 100644
  			break;
  	}
  
+diff --git a/RA/infantry.cpp b/RA/infantry.cpp
+index 1e20999..f82b1f6 100644
+--- a/RA/infantry.cpp
++++ b/RA/infantry.cpp
+@@ -238,6 +238,10 @@ InfantryClass::~InfantryClass(void)
+ 
+ 		House->Tracking_Remove(this);
+ 		Limbo();
++		// A dog that dies while it flies with its bullet: it must not come back at the end of the flight.
++		for (int index = 0; index < Bullets.Count(); index++) {
++			if (Bullets.Ptr(index)->Payback == this) Bullets.Ptr(index)->Payback = NULL;
++		}
+ 	}
+ 	ID = -1;
+ }
 diff --git a/RA/init.cpp b/RA/init.cpp
 index ec6986e..d7eaa84 100644
 --- a/RA/init.cpp

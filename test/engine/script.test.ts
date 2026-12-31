@@ -43,3 +43,32 @@ test('an airfield that is sold does not wait for a plane that died as the cargo 
   for (let tick = 0; tick < 200; tick++) Main_Loop(() => {}, () => {}) // Here both stopped.
   assert.ok(!field.IsActive)
 })
+
+test('a helicopter does not land outside of the part of the map that is played on', { skip }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const chopper = ra.AircraftClass.New(ra.AIRCRAFT_TRANSPORT, ra.HOUSE_USSR)!
+  chopper.Height = ra.FLIGHT_LEVEL
+  ra.G.ScenarioInit++
+  chopper.Unlimbo(ra.Cell_Coord(ra.XY_Cell(ra.Map.MapCellX - 2, ra.Map.MapCellY + 10)), ra.DIR_N)
+  ra.G.ScenarioInit--
+  chopper.IsLanding = true
+  let lowest = chopper.Height
+  for (let tick = 0; tick < 100; tick++) {
+    chopper.Landing_Takeoff_AI()
+    lowest = Math.min(lowest, chopper.Height)
+  }
+  assert.ok(lowest > 0)
+})
+
+test('a dog that dies while it leaps does not come back when its bullet ends', { skip }, () => {
+  Start_Mission('SCU02EA', 1, 1, data)
+  const place = ra.Cell_Coord(ra.Map.Nearby_Location(ra.Scen.Waypoint[ra.WAYPT_HOME]!, ra.SPEED_TRACK))
+  const dog = ra.InfantryClass.New(ra.INFANTRY_DOG, ra.HOUSE_USSR)!
+  dog.Unlimbo(place, ra.DIR_N)
+  const bullet = dog.Fire_At(ra.As_Target_Coordinate(ra.Coord_Move(place, ra.DIR_S, 0x0200)))!
+  dog.Limbo() // It flies with the bullet.
+  dog.Delete()
+  bullet.Delete() // Here both stopped.
+  assert.equal(bullet.Payback, null)
+  assert.ok(!dog.IsActive)
+})

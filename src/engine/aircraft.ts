@@ -2242,7 +2242,16 @@ export class AircraftClass extends FootClass {
 
       // Make adjustments for altitude by moving from one layer to another as necessary.
       if (layer !== this.In_Which_Layer()) {
-        // The C++ asks here once more whether the place is free, and always hears that it is: Cell_Object() finds this aircraft itself.
+        // Nobody lands outside of the part of the map that is played on. The helicopter takes off again, and stays in the layer that it came from. (Who stands
+        // below does not matter: Cell_Object() finds this aircraft first.)
+        if (this.In_Which_Layer() === LAYER_GROUND && !this.IsTakingOff && !Class.IsFixedWing && !this.Is_LZ_Clear(As_Target_Cell(Coord_Cell(this.Coord)))) {
+          this.IsTakingOff = true
+          this.Mark(MARK_UP)
+          this.Height += Pixel_To_Lepton(1)
+          this.Mark(MARK_DOWN)
+          return false
+        }
+
         Map.Remove(this, layer)
         Map.Submit(this, this.In_Which_Layer())
 

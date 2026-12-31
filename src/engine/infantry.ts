@@ -46,7 +46,7 @@ import {
   WARHEAD_AP, WARHEAD_HE,
   AnimClass, BuildingClass, BulletClass, CCINIClass, CellClass, FootClass, HouseTypeClass, InfantryTypeClass, MissionClass, ObjectClass,
   OverlayTypeClass, TechnoClass, TriggerTypeClass, UnitClass, VesselClass, WarheadTypeClass,
-  Adjacent_Cell, Adjacent_Coord, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, BuildingTypes, Cell_Coord, Combat_Anim,
+  Adjacent_Cell, Adjacent_Coord, As_Building, As_Cell, As_Coord, As_Object, As_Target_Cell, As_Techno, Bullets, BuildingTypes, Cell_Coord, Combat_Anim,
   Coord_Add, Coord_Cell, Coord_Fraction, Coord_Move, Coord_Spillage_List, Coord_Spillage_List_Rect, Coord_Whole, Coord_X, Coord_Y, Desired_Facing8,
   Dir_Facing, Dir_To_32, Direction8, Distance, Explosion_Damage, Facing_Dir, Find_Or_Make, G, Ground, HouseTypes, Houses, Infantry, InfantryTypes,
   Int_Times_Fixed, Is_Target_Cell, Is_Target_Unit, Keyboard, Lepton_To_Cell, Map, MissionControl, Options, Random_Pick, Retrieve,
@@ -155,6 +155,11 @@ export class InfantryClass extends FootClass {
 
       Houses.Raw_Ptr(this.House).Tracking_Remove(this)
       this.Limbo()
+      // A dog that dies while it flies with its bullet: it must not come back at the end of the flight. The original crashed there.
+      for (let index = 0; index < Bullets.Count(); index++) {
+        const bullet = Bullets.Ptr(index)
+        if (bullet.Payback === this) bullet.Payback = null
+      }
     }
     this.ID = -1
     this.Destruct_Foot()
