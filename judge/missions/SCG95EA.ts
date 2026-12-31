@@ -146,9 +146,8 @@ building('Turkey', 'BARR', 104, 50), building('Turkey', 'KENN', 108, 50)
 // What no house has, and what stands beside the map: it leaves its number to the next one, so it comes last
 building(ME, 'POWR', 0, 60), building(ME, 'NONE', 50, 30), building('Nobody', 'POWR', 50, 30)
 
-/** Who is at peace with everybody but these. A line of the file holds 126 letters, so the three Soviet houses stand together. */
-const but = (...enemies: string[]): string =>
-  [...['Spain', 'Greece', 'England', 'Germany', 'France', 'Turkey', 'GoodGuy'].filter((house) => !enemies.includes(house)), 'Soviet', 'Special', ...Array.from({ length: 8 }, (_, i) => `Multi${i + 1}`)].join()
+/** Who is at peace with everybody but these. The file cannot name the houses of a skirmish, which are there too. */
+const but = (...enemies: string[]): string => [...['Spain', 'Greece', 'England', 'Germany', 'France', 'Turkey', 'GoodGuy'].filter((house) => !enemies.includes(house)), 'Soviet', 'Special'].join()
 
 const mission: Mission = {
   overlay: (x, y) => (x === 110 && y === 22 ? ra.OVERLAY_STEEL_CRATE : -1),
@@ -160,11 +159,11 @@ const mission: Mission = {
     [FOE]: { Credits: 200, TechLevel: 15, Allies: FOE },
     England: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('Germany') },
     Germany: { Credits: 200, TechLevel: 15, IQ: 5, MaxBuilding: 1, MaxUnit: 1, MaxInfantry: 1, MaxVessel: 1, Allies: but('England') },
-    France: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
-    Ukraine: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
-    Spain: { Credits: 200, TechLevel: 15, IQ: 5, MaxVessel: 0, Allies: but('GoodGuy') },
-    BadGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
-    GoodGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but('GoodGuy') },
+    France: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
+    Ukraine: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
+    Spain: { Credits: 200, TechLevel: 15, IQ: 5, MaxVessel: 0, Allies: but() },
+    BadGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
+    GoodGuy: { Credits: 200, TechLevel: 15, IQ: 5, Allies: but() },
     Turkey: { Credits: 200, TechLevel: 15, IQ: 9, Allies: 'Turkey' },
     General: { MCVUndeploy: 'yes', C4Delay: '.3', BuildSpeed: '.05', BuildupTime: '.03', ChronoTechLevel: 1, SilverCrate: 'Cloak', BaseDefenseDelay: '.05' },
     IQ: { GuardArea: 1 },

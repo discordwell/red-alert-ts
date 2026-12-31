@@ -25,7 +25,7 @@ Write(import.meta.filename, {
       building('FACT', 3, 3), building('APWR', 7, 3), building('PDOX', 11, 3), building('IRON', 14, 3), building('MSLO', 17, 3), building('BARR', 24, 4),
       building('GUN', 4, 12), building('SAM', 8, 12),
       building('POWR', 6, 16, 'Multi2'), building('SPEN', 20, 45, 'Multi2'), building('V01', 16, 14, 'Neutral'),
-      building('POWR', 40, 30, 'Multi5'),
+      building('POWR', 40, 30, 'Multi5'), building('HPAD', 48, 30, 'Multi5'),
     ],
     UNITS: [`Multi5,JEEP,256,${Cell(44, 30)},64,Guard,None`],
     SHIPS: [`Multi5,DD,256,${Cell(44, 56)},64,Guard,None`],
