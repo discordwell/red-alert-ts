@@ -44,6 +44,7 @@ export function Write_Shapes(folder: string): void {
   mkdirSync(folder, { recursive: true })
   const files: Record<string, Uint8Array> = {}
   for (const name of ['STNK', 'CTNK', 'TTNK', 'QTNK', 'DTRK']) files[`${name}.SHP`] = Shape(36, 36, 104)
+  for (const name of ['ANT1', 'ANT2', 'ANT3']) files[`${name}.SHP`] = Shape(28, 28, 104)
   for (const name of ['SHOK', 'MECH']) files[`${name}.SHP`] = Shape(28, 28, 640)
   for (const name of ['MSUB', 'CARR']) files[`${name}.SHP`] = Shape(48, 48, 16)
   for (const name of ['STNK', 'CTNK', 'TTNK', 'QTNK', 'DTRK', 'SHOK', 'MECH', 'MSUB', 'CARR']) files[`${name}ICON.SHP`] = Shape(64, 48, 1)

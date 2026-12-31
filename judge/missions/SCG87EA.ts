@@ -32,10 +32,8 @@ const trigger = (house: number, persistent: number, event: string, action: strin
 }
 /** Brings a team over the edge of the map, some tenths of a minute from the start. */
 const come = (tenths: number, id: number): unknown => trigger(ra.HOUSE_USSR, 0, `${ra.TEVENT_TIME},-1,${tenths}`, `${ra.TACTION_REINFORCEMENTS},${id},-1,0`)
-/** Makes a team of who is there. */
-const gather = (tenths: number, id: number): unknown => trigger(ra.HOUSE_USSR, 0, `${ra.TEVENT_TIME},-1,${tenths}`, `${ra.TACTION_CREATE_TEAM},${id},-1,0`)
 const { TMISSION_ATTACK: ATTACK, TMISSION_MOVE: MOVE, TMISSION_DO: DO, TMISSION_UNLOAD: UNLOAD, TMISSION_GUARD: GUARD, TMISSION_LOOP: LOOP } = ra
-const { HOUSE_GREECE: GREECE, HOUSE_USSR: USSR, HOUSE_UKRAINE: UKRAINE, MISSION_UNLOAD, MISSION_RETREAT, MISSION_HUNT, MISSION_ENTER, MISSION_GUARD_AREA } = ra
+const { HOUSE_GREECE: GREECE, HOUSE_USSR: USSR, HOUSE_UKRAINE: UKRAINE, MISSION_UNLOAD, MISSION_RETREAT, MISSION_HUNT, MISSION_ENTER } = ra
 trigger(GREECE, 0, `${ra.TEVENT_TIME},-1,1`, `${ra.TACTION_REVEAL_ALL},-1,-1,0`)
 
 // The player's base
@@ -46,15 +44,16 @@ unit(ME, '2TNK', 24, 14), unit(ME, '2TNK', 26, 14, 'Sleep', 120), unit(ME, 'JEEP
 for (let x = 30; x < 42; x += 2) unit(ME, 'MNLY', x, 14, 'Sleep', 3)
 for (let i = 0; i < 6; i++) man(ME, 'E1', 30 + i, 17)
 man(ME, 'C2', 36, 17), man(ME, 'C3', 37, 17)
+man(ME, 'E1', 10, 13), lay(ra.OVERLAY_WOOD_CRATE, [9, 11])
 const home = point(12, 18)
 come(2, team(GREECE, home, 'TRAN:1', `${MOVE}:${home}`)), come(3, team(GREECE, home, 'TRAN:1', `${MOVE}:${point(16, 18)}`)), come(4, team(GREECE, home, 'TRAN:1', `${MOVE}:${point(20, 18)}`))
-come(5, team(GREECE, home, 'HELI:3')), come(6, team(GREECE, home, 'TRAN:1', `${MOVE}:${point(24, 18)}`))
+come(6, team(GREECE, home, 'TRAN:1', `${MOVE}:${point(24, 18)}`))
 // A place to land between walls
 lay(ra.OVERLAY_BRICK_WALL, ...around(33, 22)), man(ME, 'E1', 36, 22)
 // A way out of a ring that a jeep stops up
 lay(ra.OVERLAY_BRICK_WALL, ...around(43, 22).filter((_, i) => i !== 3)), unit(ME, 'APC', 43, 22), unit(ME, 'JEEP', 45, 22), man(ME, 'E1', 44, 22)
 // Tanks and mines
-unit(ME, 'MNLY', 48, 5), build(FOE, 'MINV', 50, 5), man(ME, 'E1', 48, 8), build(ME, 'MINP', 50, 8)
+unit(ME, 'MNLY', 48, 5), build(FOE, 'MINV', 50, 5), man(ME, 'E1', 48, 8), build(FOE, 'MINP', 50, 8)
 // The expansions: whom the player deploys
 unit(ME, 'QTNK', 48, 12), unit(ME, 'CTNK', 51, 12), unit(ME, 'MCV', 48, 16), man(ME, 'MECH', 54, 12), unit(ME, 'APC', 56, 12, 'Sleep', 100), man(ME, 'SHOK', 54, 14), man(ME, 'SPY', 56, 15), man(ME, 'EINSTEIN', 58, 12)
 man(ME, 'E6', 58, 14), man(ME, 'THF', 58, 16), man(ME, 'C1', 60, 14), man(ME, 'E7', 60, 12), unit(FOE, 'TRUK', 57, 18), man(ME, 'CHAN', 62, 12), man(ME, 'GNRL', 62, 14)
@@ -64,45 +63,60 @@ unit(ME, 'APC', 48, 20, 'Sleep', 10), man(ME, 'E1', 48, 22), unit(ME, '1TNK', 52
 lay(ra.OVERLAY_GOLD1, ...Array.from({ length: 40 }, (_, i): [number, number] => [60 + (i % 8), 20 + Math.floor(i / 8)]))
 unit(ME, 'APC', 30, 8), man(ME, 'E1', 32, 8), unit(ME, 'APC', 34, 8), man(ME, 'E1', 32, 9), man(ME, 'E1', 37, 9), man(ME, 'E2', 34, 11)
 
+// A bridge over a river, 5 cells by 3, and the southern end of a long one at the edge of the map, where nobody can step aside from its last cell. Both have suffered already
+const { TEMPLATE_BRIDGE1H, TEMPLATE_BRIDGE_2B: END, TEMPLATE_WATER } = ra
+const ends = new Map([1, 2, 5, 6, 7, 8].map((icon) => [Cell(icon % 5, 40 + Math.floor(icon / 5)), icon]))
+function span(x: number, y: number): readonly [number, number] | null {
+  if (ends.has(Cell(x, y))) return [END, ends.get(Cell(x, y))!]
+  if (x < 6 && y >= 37 && y < 41) return [TEMPLATE_WATER, 0]
+  if (x < 73 || x >= 78 || y < 26 || y >= 37) return null
+  const icon = (y - 30) * 5 + x - 73
+  return icon < 0 || icon >= 15 ? [TEMPLATE_WATER, 0] : [0, 10, 11, 13, 14].includes(icon) ? null : [TEMPLATE_BRIDGE1H, icon] // it has no picture for these: ground
+}
+man(ME, 'E7', 3, 45)
+for (const x of [70, 71, 72]) man(ME, 'E1', x, 30)
+man(ME, 'E7', 70, 32)
+
 // The sea
 const is_sea = (x: number, y: number): boolean => x < 60 && y >= 70 && !(x >= 40 && y < 74)
-ship(ME, 'CARR', 6, 76), ship(ME, 'CARR', 12, 76, 'Sleep', 20), ship(ME, 'DD', 14, 76), ship(ME, 'LST', 20, 76), ship(FOE, 'SS', 20, 90), ship(FOE, 'LST', 24, 82)
+ship(ME, 'CARR', 6, 76), ship(ME, 'CARR', 12, 76, 'Sleep', 20), ship(ME, 'DD', 14, 76), ship(ME, 'LST', 44, 74), ship(FOE, 'SS', 20, 90), ship(FOE, 'LST', 24, 82)
 ship(ODD, 'PT', 40, 90, 'Sticky'), ship(ODD, 'LST', 44, 90, 'Hunt'), ship(ODD, 'PT', 48, 90, 'None'), ship(FOE, 'PT', 40, 94, 'Hunt'), ship(ODD, 'LST', 80, 80)
 const shore = point(50, 74)
 const sea = point(30, 110)
 come(6, team(UKRAINE, sea, 'LST:1', `${MOVE}:${shore}`, `${DO}:${MISSION_UNLOAD}`)), come(8, team(UKRAINE, sea, 'PT:2', `${MOVE}:${point(20, 110)}`, `${DO}:${MISSION_RETREAT}`))
-come(7, team(USSR, sea, 'LST:1 JEEP:1 E1:2', `${MOVE}:${shore}`, `${UNLOAD}:${shore}`)), man(ME, 'E1', 51, 72), man(ME, 'E1', 48, 72)
+come(7, team(USSR, sea, 'LST:1 JEEP:1 E1:2', `${MOVE}:${shore}`, `${UNLOAD}:${shore}`)), man(ME, 'E1', 45, 73), man(ME, 'E1', 47, 73), man(ME, 'E1', 49, 73), man(ME, 'E1', 51, 73), man(ME, 'E1', 53, 73)
 
 // What the teams of the computers do in the air
 const field = point(100, 20)
 const far = point(110, 40)
 come(4, team(USSR, field, 'TRAN:1 JEEP:1', `${MOVE}:${field}`, `${DO}:${MISSION_RETREAT}`)), come(6, team(USSR, field, 'TRAN:1 C1:2', `${MOVE}:${field}`, `${DO}:${MISSION_RETREAT}`))
-come(8, team(USSR, field, 'YAK:1', `${MOVE}:${field}`, `${DO}:${MISSION_UNLOAD}`)), come(10, team(USSR, field, 'HELI:1', `${MOVE}:${far}`, `${DO}:${MISSION_UNLOAD}`)), come(12, team(USSR, field, 'HIND:1', `${MOVE}:${far}`, `${DO}:${MISSION_HUNT}`))
-come(14, team(USSR, field, 'MIG:1', `${MOVE}:${far}`, `${DO}:${MISSION_ENTER}`)), come(16, team(GREECE, field, 'YAK:1', `${MOVE}:${far}`, `${DO}:${MISSION_ENTER}`)), come(18, team(USSR, field, 'TRAN:1 E1:2', `${MOVE}:${far}`, `${DO}:${MISSION_UNLOAD}`, `${DO}:${MISSION_UNLOAD}`))
+come(8, team(USSR, field, 'YAK:1', `${DO}:${MISSION_UNLOAD}`)), come(10, team(USSR, field, 'HELI:1', `${MOVE}:${far}`, `${DO}:${MISSION_UNLOAD}`)), come(12, team(USSR, field, 'HIND:1', `${MOVE}:${far}`, `${DO}:${MISSION_HUNT}`))
+come(14, team(USSR, field, 'MIG:1', `${DO}:${MISSION_ENTER}`)), come(4, team(GREECE, field, 'YAK:1')), come(16, team(GREECE, field, 'YAK:1', `${DO}:${MISSION_ENTER}`)), come(18, team(USSR, field, 'TRAN:1 E1:2', `${MOVE}:${far}`, `${DO}:${MISSION_UNLOAD}`, `${DO}:${MISSION_UNLOAD}`))
 come(20, team(USSR, field, 'HELI:1 HIND:1', `${ATTACK}:${ra.QUARRY_VEHICLES}`)), come(22, team(USSR, field, 'HELI:2', `${MOVE}:${point(104, 30)}`, `${GUARD}:5`, `${MOVE}:${field}`)), unit(ME, 'JEEP', 105, 30), unit(ME, 'JEEP', 103, 30)
 for (const [i, men] of ['TRAN:1 E1:2', 'HELI:1'].entries()) come(24 + 14 * i, team(USSR, field, men, `${i ? MOVE : UNLOAD}:${point(30, 29)}`))
 build(ODD, 'HPAD', 116, 10), build(ODD, 'HPAD', 120, 10), build(ODD, 'AFLD', 114, 16), build(ODD, 'HPAD', 116, 6)
-gather(5, team(UKRAINE, -1, 'HIND:1', `${DO}:${MISSION_GUARD_AREA}`, `${GUARD}:20`))
 trigger(UKRAINE, 0, `${ra.TEVENT_TIME},-1,40`, `${ra.TACTION_ALL_HUNT},-1,-1,0`)
 
 // On the ground: who has nothing to unload, a mine where one lies, turns that take long, retreats that end behind the edge
 const yard = point(80, 60)
 come(3, team(UKRAINE, yard, 'APC:1', `${MOVE}:${yard}`, `${DO}:${MISSION_UNLOAD}`)), come(4, team(UKRAINE, yard, 'TRUK:1', `${MOVE}:${point(84, 60)}`, `${DO}:${MISSION_UNLOAD}`))
-come(5, team(UKRAINE, yard, 'MNLY:1', `${MOVE}:${point(88, 60)}`, ...Array.from({ length: 8 }, (_, i) => (i % 2 ? `${GUARD}:2` : `${DO}:${MISSION_UNLOAD}`)), `${LOOP}:1`)), come(6, team(UKRAINE, yard, 'TRUK:1 E1:2', `${MOVE}:${point(92, 60)}`, `${UNLOAD}:${yard}`))
+come(5, team(UKRAINE, yard, 'MNLY:1', ...[86, 87, 88, 89].flatMap((x) => [`${MOVE}:${point(x, 60)}`, `${DO}:${MISSION_UNLOAD}`, `${GUARD}:2`]), `${LOOP}:0`)), come(6, team(UKRAINE, yard, 'TRUK:1 E1:2', `${MOVE}:${point(92, 60)}`, `${UNLOAD}:${yard}`))
 come(7, team(UKRAINE, yard, '3TNK:1 E1:2', `${MOVE}:${point(96, 60)}`, `${DO}:${MISSION_RETREAT}`)), come(8, team(UKRAINE, yard, 'APC:1 E1:2', `${MOVE}:${point(100, 60)}`, `${UNLOAD}:${yard}`))
 unit(ODD, 'JEEP', 76, 70, 'None'), man(ODD, 'E1', 78, 70, 'None'), unit(ODD, 'JEEP', 80, 70, 'Retreat'), unit(ODD, 'JEEP', 0, 0), unit(ODD, 'JEEP', 82, 70, 'Guard', 0), man(ODD, 'E1', 20, 95), man(ODD, 'E1', 84, 70, 'Retreat')
 for (let i = 0; i < 6; i++) man(ODD, 'E3', 86, 70, 'Sleep', 256, i % 5)
-unit(FRIEND, 'HARV', 100, 76, 'Repair'), build(FRIEND, 'PROC', 106, 74), unit(FRIEND, 'JEEP', 100, 79, 'Repair'), build('Neutral', 'BARR', 90, 80, 20), man(FOE, 'E3', 90, 84, 'Attack')
+unit(ODD, 'ARTY', 104, 60, 'Guard'), build(ODD, 'SILO', 106, 60), unit(ME, '1TNK', 106, 64, 'Hunt'), unit(FRIEND, 'HARV', 100, 76, 'Repair'), build(FRIEND, 'PROC', 106, 74), unit(FRIEND, 'JEEP', 100, 79, 'Repair'), build('Neutral', 'BARR', 90, 80, 20), build('Neutral', 'WEAP', 20, 24, 30)
 // Two lines across the map and a zone, each for one house: its men die there
 const dies = (house: number, event: number): string => trigger(house, 2, `${event},-1,${house}`, `${ra.TACTION_DESTROY_OBJECT},-1,-1,0`)
 const [line, column, zone] = [dies(ra.HOUSE_TURKEY, ra.TEVENT_CROSS_HORIZONTAL), dies(ra.HOUSE_SPAIN, ra.TEVENT_CROSS_VERTICAL), dies(ra.HOUSE_FRANCE, ra.TEVENT_ENTERS_ZONE)]
-unit('Turkey', 'JEEP', 110, 86, 'Retreat'), unit('Spain', 'JEEP', 112, 92, 'Retreat'), unit('France', 'JEEP', 110, 100, 'Retreat')
+unit('Turkey', 'JEEP', 100, 115, 'Retreat'), unit('Spain', 'JEEP', 112, 92, 'Retreat'), unit('France', 'JEEP', 110, 100, 'Retreat')
 // Who drops onto a trigger
 const drop = point(100, 110)
+const wet = point(30, 100)
+come(9, team(USSR, wet, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${wet}`)), come(10, team(GREECE, home, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${point(20, 34)}`))
 const landed = trigger(USSR, 2, `${ra.TEVENT_PLAYER_ENTERED},-1,${USSR}`, `${ra.TACTION_DESTROY_OBJECT},-1,-1,0`)
 come(9, team(USSR, drop, 'BADR:1 E1:5', `${ra.TMISSION_ATT_WAYPT}:${drop}`)), come(11, team(USSR, drop, 'BADR:1 JEEP:3', `${ra.TMISSION_ATT_WAYPT}:${drop}`))
 // Dogs and strong men, a spy with a gun, and a harvester who shoots back
-man(FOE, 'DOG', 70, 100, 'Hunt'), man(ODD, 'E4', 74, 100, 'Guard'), man(ODD, 'E4', 75, 100, 'Guard'), man(FRIEND, 'SPY', 70, 106, 'Attack'), unit(FOE, '3TNK', 73, 106, 'Guard')
+man(FOE, 'DOG', 70, 100, 'Hunt'), man(ME, 'E4', 74, 100, 'Guard'), man(ME, 'E4', 75, 100, 'Guard'), man(FRIEND, 'SPY', 70, 106, 'Hunt'), unit(FOE, '3TNK', 73, 106, 'Guard')
 for (const [x, y] of around(80, 110)) lay(ra.OVERLAY_STEEL_CRATE, [x, y])
 unit(ME, '1TNK', 80, 110, 'Sleep', 5), unit(ME, '1TNK', 84, 110, 'Sleep', 5), lay(ra.OVERLAY_STEEL_CRATE, ...around(84, 110)), man(ME, 'E1', 88, 110, 'Sleep', 5), lay(ra.OVERLAY_STEEL_CRATE, ...around(88, 110))
 ship(ME, 'PT', 30, 90, 'Sleep', 5), lay(ra.OVERLAY_WATER_CRATE, ...around(30, 90))
@@ -110,11 +124,11 @@ ship(ME, 'PT', 30, 90, 'Sleep', 5), lay(ra.OVERLAY_WATER_CRATE, ...around(30, 90
 unit(ODD, 'JEEP', 70, 116, 'Ambush'), man(ODD, 'E1', 72, 116, 'Ambush')
 
 const CellTriggers: Record<string, string> = {
-  [Cell(60, 82)]: line, [Cell(118, 122)]: column, [Cell(60, 124)]: zone,
+  [Cell(60, 122)]: line, [Cell(118, 122)]: column, [Cell(60, 124)]: zone,
   ...Object.fromEntries(Array.from({ length: 63 }, (_, i) => [Cell(96 + (i % 9), 107 + Math.floor(i / 9)), landed])),
 }
 const mission: Mission = {
-  ground: (x, y) => (is_sea(x, y) ? [ra.TEMPLATE_WATER, 0] : null),
+  ground: (x, y) => (is_sea(x, y) ? [ra.TEMPLATE_WATER, 0] : span(x, y)),
   overlay: (x, y) => overlays.get(Cell(x, y)) ?? -1,
   sections: {
     ...RULES,
@@ -124,14 +138,14 @@ const mission: Mission = {
     },
     Recharge: { Chrono: '.05' },
     APWR: { Power: 1000 },
-    JEEP: { Speed: 17 }, APC: { ROT: 2 }, TRUK: { ROT: 1, Passengers: 3 }, LST: { ROT: 2 }, YAK: { Speed: 3 }, HIND: { Speed: 2, Ammo: 2 }, '2TNK': { ROT: 200 }, HELI: { Ammo: 4, Points: 9000 }, E6: { Primary: 'M1Carbine' }, SPY: { Primary: 'M1Carbine' },
-    E4: { Strength: 500 }, V2RL: { Ammo: 3 }, AP: { InfDeath: 5 }, HE: { InfDeath: 9 }, BARR: { Crewed: 'yes' }, PT: { Secondary: 'Stinger' }, Torpedo: { UnderWater: 'no' }, '2Inch': { Damage: 0 },
+    JEEP: { Speed: 17 }, APC: { ROT: 2 }, TRUK: { ROT: 1, Passengers: 3 }, LST: { ROT: 2 }, YAK: { Speed: 3 }, HIND: { Speed: 2, Ammo: 2 }, '2TNK': { ROT: 200 }, HELI: { Ammo: 4, Points: 9000 }, E6: { Primary: 'M1Carbine' }, SPY: { Primary: 'M1Carbine' }, EINSTEIN: { Primary: 'M1Carbine' }, THF: { Primary: 'M1Carbine' }, C1: { Primary: 'M1Carbine' }, MNLY: { Ammo: 3 },
+    E4: { Strength: 500 }, V2RL: { Ammo: 3 }, AP: { InfDeath: 5 }, HE: { InfDeath: 9 }, BARR: { Crewed: 'yes' }, PT: { Secondary: 'Stinger' }, Torpedo: { UnderWater: 'no' }, '2Inch': { Damage: 0 }, Catapult: { AG: 'yes' }, CARR: { ...(RULES.CARR as object), Speed: 30 }, ARTY: { Primary: 'DogJaw' },
     Basic: { Name: 'Stations', Player: ME, CarryOverMoney: 0 },
     Map: { Theater: 'TEMPERATE', X: 2, Y: 2, Width: 122, Height: 124 },
-    [ME]: { Credits: 500, Edge: 'West', TechLevel: 15, Allies: `${ME},${FRIEND}` },
-    [FOE]: { Credits: 10, Edge: 'East', TechLevel: 10, Allies: `${FOE},${ODD}` },
-    [ODD]: { Credits: 10, Edge: 'East', TechLevel: 10, Allies: `${ODD},${FOE}` },
-    Turkey: { Edge: 'North', TechLevel: 1, Allies: `Turkey,${ODD}` }, Spain: { Edge: 'East', TechLevel: 1, Allies: `Spain,${ODD}` }, France: { Edge: 'East', TechLevel: 1, Allies: `France,${ODD}` },
+    [ME]: { Credits: 500, Edge: 'West', TechLevel: 15, Allies: `${ME},${FRIEND},Turkey,Spain,France` },
+    [FOE]: { Credits: 10, Edge: 'East', TechLevel: 10, IQ: 3, Allies: `${FOE},${ODD},Turkey,Spain,France` },
+    [ODD]: { Credits: 10, Edge: 'East', TechLevel: 10, Allies: `${ODD},${FOE},Turkey,Spain,France` },
+    ...Object.fromEntries(['Turkey', 'Spain', 'France'].map((name) => [name, { TechLevel: 1, Allies: `${ME},${FOE},${ODD},${FRIEND},Turkey,Spain,France` }])),
     [FRIEND]: { Credits: 10, Edge: 'North', TechLevel: 10, Allies: `${ME},${FRIEND}` },
     Waypoints: points,
     CellTriggers,
@@ -308,18 +322,19 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* until(() => heli.IsInLimbo, 900)
     yield* hand.on(near('LST', 24, 82, USSR))
     yield* until(() => !heli.IsInLimbo, 600)
-    yield* pick(hand, heli)
-    yield* hand.on(ship)
-    yield* pick(hand, ship)
-    yield* until(down(60), 1500)
-    yield* hand.on(Cell(8, 90))
+    // When he comes back the ship sails away under him
+    yield* until(() => heli.Mission === ra.MISSION_ENTER && heli.In_Radio_Contact(), 3000)
+    const other = heli.Contact_With_Whom()!
+    yield* pick(hand, other)
+    yield* hand.view(ra.Cell_Coord(Cell(8, 90)))
+    yield* hand.move(...hand.pixel(ra.Cell_Coord(Cell(8, 90))))
+    yield* until(() => heli.Status === 7, 1500) // over the ship, and about to sink
+    yield* hand.key(ra.KN_LMOUSE)
     yield* hand.wait(600)
   },
   *pads(hand) {
-    const heli = all('HELI', 12, 9).find((one) => one.IsActive) as Thing & ra.AircraftClass
-    const free = (): Thing | undefined => all('HPAD', 16, 9).find((one) => !one.In_Radio_Contact())
-    yield* until(() => free() !== undefined)
-    const pad = free() ?? fail('no free pad')
+    const heli = near('HELI', 12, 9) as Thing & ra.AircraftClass
+    const pad = near('HPAD', 12, 9)
     yield* pick(hand, heli)
     yield* hand.on(Cell(30, 30))
     yield* until(() => landed_at(heli) && ra.Coord_Cell(heli.Coord) === Cell(30, 30), 900)
@@ -329,14 +344,19 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* hand.on(pad)
     yield* hand.click(240, 200, { button: KN_RMOUSE })
     yield* hand.wait(300)
+  },
+  *bay(hand) {
+    const heli = near('HELI', 4, 9)
     // On the bay, when the work is done and again
     const bay = near('FIX', 24, 4)
     yield* pick(hand, heli)
+    yield* hand.key(ra.KN_1, CTRL) // under the bay's roof only his number finds him
     yield* over(hand, bay)
     yield* hand.on(bay)
     yield* until(() => landed_at(heli) && heli.Distance_Abstract(bay) < 200, 900)
     yield* hand.wait(200)
-    yield* pick(hand, heli)
+    yield* pick(hand)
+    yield* hand.key(ra.KN_1)
     yield* over(hand, bay)
     yield* hand.on(Cell(34, 30))
     yield* hand.wait(300)
@@ -345,7 +365,9 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* pick(hand, tank)
     yield* hand.on(bay)
     yield* until(() => tank.Strength > 210, 900)
-    yield* pick(hand, near('JEEP', 30, 28))
+    yield* pick(hand, near('JEEP', 28, 14))
+    yield* over(hand, bay)
+    yield* pick(hand, near('HELI', 8, 9))
     yield* over(hand, bay)
     yield* pick(hand, tank)
     yield* hand.on(Cell(28, 18))
@@ -374,6 +396,46 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
       yield* hand.wait(20)
     }
     yield* until(() => aboard(car) > 2, 900)
+  },
+  /** A crate that cloaks whoever is near: men, and choppers on their pads. */
+  *cloak(hand) {
+    const man = near('E1', 10, 13)
+    yield* pick(hand, man)
+    yield* hand.on(Cell(9, 11))
+    yield* until(() => man.IsCloakable, 600)
+    const chopper = all('HELI', 10, 10).find((one) => one.IsCloakable) ?? fail('no chopper cloaks')
+    const truck = near('TRUK', 57, 18, USSR)
+    yield* until(() => chopper.Cloak === ra.CLOAKED && man.Cloak === ra.CLOAKED, 900)
+    yield* pick(hand, chopper)
+    yield* hand.on(truck)
+    yield* pick(hand, man)
+    yield* hand.on(truck)
+    yield* hand.wait(3000)
+  },
+  /** A bridge goes while men are on it, and one under her who blows it up. */
+  *bridge(hand) {
+    yield* pick(hand, near('E7', 70, 32))
+    yield* hand.on(Cell(75, 31))
+    yield* hand.wait(30)
+    for (const x of [70, 71, 72]) {
+      yield* pick(hand, near('E1', x, 30))
+      yield* hand.on(Cell(80, 31))
+    }
+    yield* pick(hand, near('E7', 3, 45))
+    yield* hand.on(Cell(2, 40))
+    yield* hand.wait(900)
+  },
+  /** Somebody nobody owns, and a ship that may not get out of the way. */
+  *others(hand) {
+    yield* pick(hand, near('2TNK', 24, 14))
+    yield* hand.on(near('WEAP', 20, 24, ra.HOUSE_NEUTRAL), { held: [CTRL] })
+    yield* pick(hand, near('HELI', 4, 9))
+    yield* hand.on(near('PT', 40, 90, UKRAINE))
+    yield* pick(hand, near('DD', 14, 76))
+    yield* hand.on(near('LST', 24, 82, USSR))
+    yield* pick(hand, near('TSLA', 26, 9))
+    yield* over(hand, near('2TNK', 24, 14), CTRL)
+    yield* hand.wait(4000)
   },
   *mines(hand) {
     yield* pick(hand, near('MNLY', 48, 5))
@@ -414,6 +476,18 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* hand.on(yard)
     yield* until(() => !yard.IsActive, 600)
   },
+  /** He is to be sent through time, and somebody shoots him before the player has said where to. */
+  *lost(hand) {
+    const one = near('MNLY', 40, 14)
+    yield* pick(hand, near('2TNK', 24, 14))
+    yield* hand.on(one, { held: [CTRL] })
+    yield* until(() => ra.G.PlayerPtr!.SuperWeapon[ra.SPC_CHRONOSPHERE]!.Is_Ready())
+    yield* pick(hand)
+    yield* hand.icon(ra.RTTI_SPECIAL, ra.SPC_CHRONOSPHERE)
+    yield* hand.on(one)
+    yield* until(() => !one.IsActive, 900)
+    yield* hand.wait(100)
+  },
   /** What men say. */
   *voices(hand) {
     const truck = near('TRUK', 57, 18, USSR)
@@ -443,10 +517,12 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* hand.on(car, { held: [CTRL] })
     yield* until(() => !car.IsActive, 600)
     const harvester = near('HARV', 62, 20)
+    yield* pick(hand, harvester)
+    yield* hand.on(Cell(64, 22))
     yield* until(() => (harvester as unknown as ra.UnitClass).Tiberium > 3, 900)
     yield* pick(hand, near('1TNK', 52, 21))
     yield* hand.on(harvester, { held: [CTRL] })
-    yield* until(() => !harvester.IsActive, 900)
+    yield* until(() => !harvester.IsActive, 1800)
   },
   /** Crates that kill whoever sets out. */
   *crates(hand) {

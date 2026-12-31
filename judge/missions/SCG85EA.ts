@@ -42,6 +42,7 @@ rows('C1 C2 C3 C4 C5 C6 C7 C8 C9 C10', 70, 94, 2, 10, (name, x, y) => man('Neutr
 
 rows('ANT1 ANT2 ANT3', 64, 62, 4, 3, (name, x, y) => unit('Ukraine', name, x, y, 'Hunt'))
 rows('ANT1 ANT2 ANT3', 70, 110, 6, 3, (name, x, y) => unit('Ukraine', name, x, y))
+unit('USSR', 'V2RL', 90, 62, 'Hunt') // soon without his rocket
 
 /** The teams of the computers: who, and what they do. */
 const teams: string[] = []
