@@ -382,7 +382,7 @@ function Teams(format: number): Mission {
   come(USSR, 'E1:0,E1:3', [[move, 3]])
   come(BAD, '', [[move, 3]])
   // As many steps as there can be, and at once to the last one
-  come(GREECE, 'HELI:1', [[loop, 19], ...Array.from({ length: 19 }, (_, i): [number, number] => [move, i % 2 ? 9 : 1])], { origin: -1 })
+  come(GREECE, 'HELI:1', [[loop, 19], ...Array.from({ length: 19 }, (_, i): [number, number] => [move, i % 2 ? 9 : 1])], { origin: -1, priority: 15 })
   const reinforcements = made
   // Those who are recruited: a transport brings its passengers along
   come(GREECE, 'APC:1', [[move, 2]], { priority: 15, max: 1 })
