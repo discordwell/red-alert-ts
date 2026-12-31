@@ -547,5 +547,11 @@ export default function* play(hand: Hand): Generator<void> {
   }
 }
 
-Write(import.meta.filename, mission)
+// Orders that no mouse gives: two choppers of a computer are to guard, one from its pad and one from the bare ground, onto which it sinks just then
+const orders = `# SCG87EA -seed 1 -difficulty 1 -ticks 1500
+2 MEGAMISSION AIRCRAFT:4 ${ra.MISSION_GUARD_AREA} 0 0
+2 MEGAMISSION AIRCRAFT:5 ${ra.MISSION_MOVE} 0 CELL:${Cell(119, 12)}
+420 MEGAMISSION AIRCRAFT:5 ${ra.MISSION_GUARD_AREA} 0 0
+`
+Write(import.meta.filename, mission, orders)
 if (import.meta.filename === process.argv[1]) Write_Shapes(process.argv[2]!)
