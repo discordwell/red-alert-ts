@@ -470,7 +470,9 @@ function Traces(): Mission {
   for (const [event, type] of [[e.TEVENT_BUILD_UNIT, e.UNIT_JEEP], [e.TEVENT_BUILD_INFANTRY, e.INFANTRY_E1]] as const) {
     script.Triggers.set(`built${event}`, { events: [[event, type], [e.TEVENT_TIME, 80]], actions: [[e.TACTION_TEXT_TRIGGER, 1]] })
   }
-  return World(3, script, { INFANTRY: GUARDS })
+  // Only the second event of a pair happens, and a damaged fence loses the last one beside it
+  script.Triggers.set('second', { events: [[e.TEVENT_TIME, 900], [e.TEVENT_TIME, 2]], actions: [[e.TACTION_SET_GLOBAL, 1], [e.TACTION_SET_GLOBAL, 2]], control: [e.MULTI_LINKED, 0] })
+  return World(3, script, { INFANTRY: GUARDS, UNITS: Line('Greece', 84, 32, 'ARTY*3') })
 }
 
 /** Nobody moves for more than a hundred minutes. Then each crate holds an earthquake, if somebody has little left. */
@@ -582,6 +584,7 @@ if (import.meta.filename === process.argv[1]) {
     SCG74EA: [14000, Play(missions.SCG74EA!)], SCG70EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
     SCA05EA: [1000, [['475', 'NEXT 0']]],
     SCG68EA: [8000, [
+      ...[86, 85, 85].map((x, i): [string, string] => ['10', `MEGAMISSION UNIT:${i} ${ra.MISSION_ATTACK} CELL:${Cell(x, 36)} 0`]),
       ['20', `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_JEEP}`], ['20', `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E1}`],
       ['1000', `PRODUCE ${ra.RTTI_UNITTYPE} ${ra.UNIT_HARVESTER}`], ['1000', `PRODUCE ${ra.RTTI_INFANTRYTYPE} ${ra.INFANTRY_E3}`],
     ]],
