@@ -1,5 +1,10 @@
 // The mission SCG85EA on dangerous ground: crates that explode, cells whose trigger destroys whoever comes, and vehicles so fast that they cross a cell in a moment. Whoever
 // drives, scatters, waits or unloads is gone in the middle of it.
+//
+//   node judge/run.ts SCG88EA --player 66 --seed 66 --plan wild --ticks 4000
+//
+// These bring about what is rare: 66 wild (a vehicle that looks for something to do is gone), 57 chance (one that gets a new goal, and a ship), 37 wild (one that comes home
+// lets go of the other), 14 wild (a guard who fires as he fidgets), 4 wild (a target that comes back into range at a chopper's second shot).
 
 import * as ra from '../../src/engine/all.ts'
 import { Cell, Write } from '../made.ts'

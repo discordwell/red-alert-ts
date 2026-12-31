@@ -97,8 +97,10 @@ type Thing = ra.TechnoClass & { Class: number }
 const HEAPS = [ra.Aircraft, ra.Vessels, ra.Units, ra.Infantry, ra.Buildings, ra.Bullets] as unknown as { ActivePointers: Thing[] }[]
 /** What is to be seen of it: its type, and what it is doing. */
 function look(one: Thing): string {
-  const { What_Am_I, IsDumping, IsHarvesting, Doing, Door, Ammo } = one as Thing & Partial<ra.UnitClass & ra.InfantryClass>
-  return [What_Am_I.call(one), one.Class, IsDumping, IsHarvesting, Doing, Door?.State, Ammo === 0, one.Height > 0, one.Cloak, one.Is_Techno() && one.Owner() === GREECE, one.Is_Techno() && one.Cargo.How_Many() > 0].join()
+  const { What_Am_I, IsDumping, IsHarvesting, Doing, Door, Ammo, IsDriving, Arm } = one as Thing & Partial<ra.UnitClass & ra.InfantryClass>
+  // Ants move their legs, and look otherwise when they bite
+  const ant = What_Am_I.call(one) === ra.RTTI_UNIT && ra.UnitTypes.Raw_Ptr(one.Class).Rotation === 8 ? [IsDriving, Arm!.Value() > 0] : []
+  return [...ant, What_Am_I.call(one), one.Class, IsDumping, IsHarvesting, Doing, Door?.State, Ammo === 0, one.Height > 0, one.Cloak, one.Is_Techno() && one.Owner() === GREECE, one.Is_Techno() && one.Cargo.How_Many() > 0].join()
 }
 
 /** A visitor: he goes wherever something is to be seen that he has not seen, and selects it if it is the player's. For judge/picture.ts. */

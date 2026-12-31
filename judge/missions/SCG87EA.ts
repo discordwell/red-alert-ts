@@ -385,6 +385,15 @@ const STATIONS: Record<string, (hand: Hand) => Generator<void>> = {
     yield* hand.key(ra.KN_Y)
     yield* hand.on(car)
     yield* hand.click(240, 200, { button: KN_RMOUSE })
+    // The bay is sold, and a chopper is sent there while it goes: it says no, but the pointer still says yes
+    const last = near('HELI', 8, 9)
+    yield* pick(hand)
+    yield* hand.key(ra.KN_Y)
+    yield* hand.on(bay)
+    yield* hand.click(240, 200, { button: KN_RMOUSE })
+    yield* pick(hand, last)
+    yield* hand.on(bay)
+    yield* hand.wait(300)
   },
   /** Two from two sides into a car that turns slowly. */
   *doors(hand) {
