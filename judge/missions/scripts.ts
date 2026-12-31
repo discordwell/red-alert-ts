@@ -2,10 +2,11 @@
 //
 //   node judge/missions/scripts.ts ../made
 //   RA_DATA=../made node judge/run.ts SCG72EA SCG73EA SCG75EA SCG76EA SCG78EA --ticks 14000
-//   RA_DATA=../made node judge/run.ts ../made/SCG7[0147]EA.txt ../made/SCA05EA.txt     those with a play
+//   RA_DATA=../made node judge/run.ts ../made/SCG69EA.txt ../made/SCG7[0147]EA.txt ../made/SCA05EA.txt     those with a play
 //   RA_DATA=../made node judge/run.ts SCM71EA --skirmish "2 0 10000 1 5 3 1 1 10 0" --player 3 --plan wild --ticks 30000
 //   RA_DATA=../made node judge/run.ts SCM73EA --skirmish "2 0 10000 1 0 3 1 1 1 0" --seed 6 --ticks 6000     a crate with an earthquake
 //
+// SCG69EA  a vortex in a small map
 // SCG70EA  a vortex among as many buildings as there can be
 // SCG71EA  each event springs a trigger, and each action follows one; crates with a time quake, a vortex and cloaking
 // SCG72EA  teams: each team mission, formation, quarry, kind of member and way onto the map
@@ -456,6 +457,15 @@ const FULL: Mission = {
   },
 }
 
+/** A vortex in a map so small that it turns at each edge. A tank for each crate, one after the other. */
+const SMALL: Mission = {
+  overlay: (x, y) => (x === 20 && y >= 14 && y < 22 ? ra.OVERLAY_WOOD_CRATE : -1),
+  sections: {
+    Basic: { Name: 'Made up', Player: 'Greece' }, Map: { Theater: 'TEMPERATE', X: 12, Y: 12, Width: 14, Height: 12 }, Waypoints: { 98: Cell(16, 16) }, ...HOUSES,
+    General: { WoodCrate: 'ChronalVortex' }, UNITS: Array.from({ length: 8 }, (_, i) => Line('Greece', 18, 14 + i, 'HARV')).flat(),
+  },
+}
+
 /** Won at once. What stands on the map comes along into the next mission, which is the second one again and again. */
 function Carried(variation: 'A' | 'B'): Mission {
   const script = new Script(3)
@@ -537,13 +547,14 @@ if (import.meta.filename === process.argv[1]) {
   const missions: Record<string, Mission> = {
     SCG71EA: Triggers(3, { SilverCrate: 'TimeQuake', WoodCrate: 'ChronalVortex', WaterCrate: 'Cloak' }), SCG72EA: Teams(3), SCG73EA: Teams(0),
     SCG74EA: Triggers(1, { SilverCrate: 'Unit', WoodCrate: 'Squad', WaterCrate: 'Reveal' }, { Edge: 'Air' }), SCG75EA: Corner(), SCG76EA: Bridges(), SCG77EA: Carried('A'), SCG77EB: Carried('B'),
-    SCG78EA: Expansion(), SCG70EA: FULL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
+    SCG78EA: Expansion(), SCG70EA: FULL, SCG69EA: SMALL, SCA05EA: Ants(), SCA06EA: Ants(), ...MAPS,
   }
   const plays: Record<string, readonly [ticks: number, orders: readonly [string, string][]]> = {
     // It is lost at 9925
     SCG71EA: [14000, [...Play(missions.SCG71EA!), ['9925', 'AGAIN']]],
     SCG74EA: [14000, Play(missions.SCG74EA!)], SCG70EA: [6000, [['20', `MEGAMISSION UNIT:0 ${ra.MISSION_MOVE} 0 CELL:${Cell(30, 24)}`]]], SCG77EA: [2600, [475, 950, 1425, 1900].map((tick) => [String(tick), 'NEXT 0'])],
     SCA05EA: [1000, [['475', 'NEXT 0']]],
+    SCG69EA: [16000, Array.from({ length: 8 }, (_, i) => [String(20 + 2000 * i), `MEGAMISSION UNIT:${i} ${ra.MISSION_MOVE} 0 CELL:${Cell(22, 14 + i)}`])],
   }
   for (const [name, mission] of Object.entries(missions)) {
     const [ticks, orders] = plays[name] ?? []
