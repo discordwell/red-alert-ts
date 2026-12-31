@@ -1,6 +1,6 @@
 // The time of the game. The engine never sees the clock: it is told when a sixtieth of a second has gone by.
 
-import { FrameTimer, G, Interludes, Process_Input, SDLG_NONE, Scen, SoundQueue, Tick } from '../../engine/all.ts'
+import { FrameTimer, G, Interludes, Process_Input, SDLG_NONE, Scen, Set_System_Ticks, SoundQueue, SystemTicks, Tick } from '../../engine/all.ts'
 import { Scroll_By_Arrows } from '../comfort.ts'
 import { Show_Interludes } from '../draw/interlude.ts'
 
@@ -109,6 +109,7 @@ export class LoopClass {
     this.TickCount++
     if (this.Interlude !== null) {
       this.Left--
+      Set_System_Ticks(SystemTicks + 1)
       if (this.Interlude.next().done) this.End_Tick()
     } else if (this.IsRunning) {
       Scroll_By_Arrows()

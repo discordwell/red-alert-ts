@@ -48,7 +48,7 @@ const mission: Mission = {
     ],
     UNITS: [
       unit('MCV', 24, 4), unit('MCV', 24, 9), unit('APC', 28, 4), unit('2TNK', 28, 7), unit('2TNK', 30, 7, MINE, 'Sleep', 100), unit('HARV', 28, 10), unit('MNLY', 30, 10),
-      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 20, ENEMY), unit('JEEP', 30, 16, FRIEND), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY),
+      unit('TRUK', 30, 13), unit('JEEP', 32, 13), unit('MRJ', 12, 20, ENEMY), unit('JEEP', 30, 16, FRIEND), unit('TRUK', 38, 7, ENEMY), unit('ARTY', 38, 10, ENEMY), unit('TRUK', 30, 50, ALLY),
     ],
     SHIPS: [unit('LST', 47, 15), unit('SS', 50, 15), unit('DD', 52, 15), unit('LST', 47, 18), unit('LST', 54, 36, ENEMY)],
     INFANTRY: [
@@ -282,6 +282,14 @@ export default function* play(hand: Hand): Generator<void> {
   yield* weapon(hand, ra.SPC_CHRONOSPHERE, truck, true)
   while (truck.IsActive) yield
   yield* hand.wait(6)
+  // The same with the truck of an ally. When it goes nobody tells the player's pointer, which finds out by itself
+  const his = find('TRUK', ra.HOUSE_UKRAINE)
+  yield* hand.wait(200) // until the silo is closed
+  yield* weapon(hand, ra.SPC_NUCLEAR_BOMB, his, true)
+  yield* weapon(hand, ra.SPC_CHRONOSPHERE, his, true)
+  while (his.IsActive) yield
+  yield* hand.wait(6)
+  yield* hand.on(Cell(24, 46)) // sends nobody there
 
   yield* weapon(hand, ra.SPC_CHRONOSPHERE, find('2TNK'))
   yield* over(hand, SHROUD)
